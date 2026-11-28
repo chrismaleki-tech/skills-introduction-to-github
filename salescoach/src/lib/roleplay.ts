@@ -129,7 +129,9 @@ export function voiceAvailable(): boolean {
   return aiAvailable();
 }
 
-export const REALTIME_MODEL = process.env.OPENAI_REALTIME_MODEL ?? "gpt-realtime";
+// Temporary check against the stronger Realtime model. gpt-realtime is
+// deprecated. OPENAI_REALTIME_MODEL still overrides this.
+export const REALTIME_MODEL = process.env.OPENAI_REALTIME_MODEL ?? "gpt-realtime-2.1";
 
 // Default to the two newest, most natural voices; a scenario can pin any
 // supported voice, and OPENAI_REALTIME_VOICE forces one server-wide.

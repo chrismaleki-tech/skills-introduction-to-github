@@ -67,7 +67,7 @@ describe("AI role-play prospect instructions", () => {
         transcriptionPrompt: "Sales call between a salesperson and Riley Chen at Northwind Logistics.",
       });
       assert.equal(session.instructions, instructions);
-      assert.equal(session.model, "gpt-realtime");
+      assert.equal(session.model, "gpt-realtime-2.1");
       assert.equal(session.audio.output.voice, "marin");
       assert.equal(session.audio.input.turn_detection.type, "semantic_vad");
       assert.equal(session.audio.input.turn_detection.interrupt_response, true);
