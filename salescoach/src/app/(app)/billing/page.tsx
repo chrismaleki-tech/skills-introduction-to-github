@@ -245,7 +245,7 @@ function PlanCard({ plan, current }: { plan: "trial" | "enterprise"; current: bo
       </ul>
       {plan === "enterprise" && (
         <a
-          href="mailto:hello@erota.io?subject=Erota%20Sales%20Intelligence%20Enterprise"
+          href="mailto:johnny.davis@erota.io?subject=Erota%20Sales%20Intelligence%20Enterprise"
           className="mt-6 rounded-lg border border-line px-4 py-2.5 text-center text-sm font-semibold hover:bg-surface"
         >
           Book a demo
