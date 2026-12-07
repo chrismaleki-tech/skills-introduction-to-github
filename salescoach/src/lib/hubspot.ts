@@ -1,5 +1,5 @@
 import { describeDemoRequest } from "./demo-leads";
-import { prismaHubspotLinkStore, type HubspotLinkStore } from "./hubspot-link";
+import { isHubspotOwner, prismaHubspotLinkStore, type HubspotLinkStore } from "./hubspot-link";
 
 // Homepage demo requests become a HubSpot contact, company, and an open deal
 // so the portal's pipeline and deal workflows can enroll them. A private-app
@@ -203,12 +203,18 @@ async function findOrCreateDeal(
 ): Promise<{ id: string; created: boolean }> {
   const key = `deal:${placement.pipelineId}:${dealName.trim().toLowerCase()}`;
   let created = false;
-  const id = await claimRecord(linkStore, key, "dealId", async () => {
-    const found = await findOpenDeal(dealName, placement.pipelineId, fetchImpl);
-    if (found) return found;
-    created = true;
-    return createDeal(dealProperties(lead, placement.pipelineId, placement.stageId), fetchImpl);
-  });
+  const id = await claimRecord(
+    linkStore,
+    key,
+    "dealId",
+    async () => {
+      const found = await findOpenDeal(dealName, placement.pipelineId, fetchImpl);
+      if (found) return found;
+      created = true;
+      return createDeal(dealProperties(lead, placement.pipelineId, placement.stageId), fetchImpl);
+    },
+    (dealId) => dealIsOpen(dealId, fetchImpl),
+  );
   return { id, created };
 }
 
@@ -219,19 +225,51 @@ async function claimRecord(
   key: string,
   field: "companyId" | "dealId",
   create: () => Promise<string>,
+  stillUsable?: (id: string) => Promise<boolean>,
 ): Promise<string> {
   const claim = await linkStore.claim(key);
-  if (claim !== "owner") {
+  if (!isHubspotOwner(claim)) {
     const existing = claim[field];
-    if (existing) return existing;
-    throw new Error(`HubSpot ${field} for ${key} is still being created.`);
+    if (!existing) throw new Error(`HubSpot ${field} for ${key} is still being created.`);
+    if (!stillUsable || (await stillUsable(existing))) return existing;
+    const reopened = await linkStore.reopen(key, field, existing);
+    if (!reopened || !isHubspotOwner(reopened)) {
+      const replacement = reopened?.[field];
+      if (replacement && replacement !== existing) return replacement;
+      throw new Error(`HubSpot ${field} for ${key} changed while it was being replaced.`);
+    }
+    return finishClaim(linkStore, key, reopened.claimId, field, create);
   }
+  return finishClaim(linkStore, key, claim.claimId, field, create);
+}
+
+async function finishClaim(
+  linkStore: HubspotLinkStore,
+  key: string,
+  claimId: string,
+  field: "companyId" | "dealId",
+  create: () => Promise<string>,
+): Promise<string> {
   try {
     const id = await create();
-    await linkStore.complete(key, { [field]: id });
+    await linkStore.complete(key, claimId, { [field]: id });
     return id;
   } catch (error) {
-    await linkStore.release(key);
+    await linkStore.release(key, claimId);
+    throw error;
+  }
+}
+
+async function dealIsOpen(dealId: string, fetchImpl: FetchLike): Promise<boolean> {
+  try {
+    const deal = await hubspot<{ properties?: { hs_is_closed?: string } }>(
+      `/crm/v3/objects/deals/${encodeURIComponent(dealId)}?properties=hs_is_closed`,
+      { method: "GET" },
+      fetchImpl,
+    );
+    return deal.properties?.hs_is_closed !== "true";
+  } catch (error) {
+    if (error instanceof HubspotRequestError && error.status === 404) return false;
     throw error;
   }
 }

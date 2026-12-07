@@ -419,6 +419,10 @@ model RateLimitBucket {
 // both miss search (HubSpot's index lags) and open a second record.
 model HubspotLink {
   key        String   @id
+  // Identifies the request that currently owns an empty claim. Release and
+  // complete only touch a row that still has this id, so an older failure
+  // cannot delete a newer claim.
+  claimId    String
   contactId  String?
   companyId  String?
   dealId     String?

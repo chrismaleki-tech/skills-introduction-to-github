@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { memoryHubspotLinkStore } from "../hubspot-link";
+import { isHubspotOwner, memoryHubspotLinkStore } from "../hubspot-link";
 import {
   chooseOpenStage,
   choosePipeline,
@@ -208,6 +208,9 @@ describe("hubspot lead sync", () => {
       if (method === "GET" && url.pathname === "/crm/v3/pipelines/deals") {
         return jsonResponse(200, { results: [{ id: "pipe_1", stages: [{ id: "stage_1", displayOrder: 0 }] }] });
       }
+      if (method === "GET" && url.pathname.startsWith("/crm/v3/objects/deals/")) {
+        return jsonResponse(200, { properties: { hs_is_closed: "false" } });
+      }
       if (method === "POST" && url.pathname === "/crm/v3/objects/contacts") return jsonResponse(201, { id: "contact_1" });
       if (method === "POST" && url.pathname === "/crm/v3/objects/companies/search") return jsonResponse(200, { results: [] });
       if (method === "POST" && url.pathname === "/crm/v3/objects/companies") {
@@ -234,6 +237,59 @@ describe("hubspot lead sync", () => {
     }
     assert.equal(deals, 1);
     assert.equal(companies, 1);
+  });
+
+  it("opens a new deal when the saved one is closed", async () => {
+    process.env.HUBSPOT_ACCESS_TOKEN = "pat-test";
+    process.env.HUBSPOT_PIPELINE_ID = "pipe_1";
+    process.env.HUBSPOT_DEAL_STAGE_ID = "stage_1";
+    const links = memoryHubspotLinkStore();
+    let createdDeals = 0;
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = new URL(String(input));
+      const method = init?.method ?? "GET";
+      if (method === "GET" && url.pathname === "/crm/v3/pipelines/deals") {
+        return jsonResponse(200, { results: [{ id: "pipe_1", stages: [{ id: "stage_1", displayOrder: 0 }] }] });
+      }
+      if (method === "GET" && url.pathname.startsWith("/crm/v3/objects/deals/")) {
+        const closed = url.pathname.endsWith("/deal_1");
+        return jsonResponse(closed ? 200 : 404, closed ? { properties: { hs_is_closed: "true" } } : { message: "not found" });
+      }
+      if (method === "POST" && url.pathname === "/crm/v3/objects/contacts") return jsonResponse(201, { id: "contact_1" });
+      if (method === "POST" && url.pathname === "/crm/v3/objects/companies/search") return jsonResponse(200, { results: [{ id: "company_1" }] });
+      if (method === "POST" && url.pathname === "/crm/v3/objects/deals/search") return jsonResponse(200, { results: [] });
+      if (method === "POST" && url.pathname === "/crm/v3/objects/deals") {
+        createdDeals += 1;
+        return jsonResponse(201, { id: createdDeals === 1 ? "deal_1" : "deal_2" });
+      }
+      if (method === "PUT") return jsonResponse(200, {});
+      return jsonResponse(500, { message: `unexpected ${method} ${url.pathname}` });
+    };
+    const first = await syncLeadToHubSpot(lead, fetchImpl, links);
+    const second = await syncLeadToHubSpot(lead, fetchImpl, links);
+    assert.equal(first.status, "synced");
+    assert.equal(second.status, "synced");
+    if (first.status === "synced" && second.status === "synced") {
+      assert.equal(first.dealId, "deal_1");
+      assert.equal(second.dealId, "deal_2");
+      assert.equal(second.createdDeal, true);
+    }
+  });
+
+  it("does not let an older claim release delete a newer one", async () => {
+    const links = memoryHubspotLinkStore();
+    const first = await links.claim("deal:pipe:ada");
+    assert.equal(isHubspotOwner(first), true);
+    if (!isHubspotOwner(first)) return;
+    await links.release("deal:pipe:ada", first.claimId);
+    const second = await links.claim("deal:pipe:ada");
+    assert.equal(isHubspotOwner(second), true);
+    if (!isHubspotOwner(second)) return;
+    await links.release("deal:pipe:ada", first.claimId);
+    await links.complete("deal:pipe:ada", second.claimId, { dealId: "deal_2" });
+    const saved = await links.claim("deal:pipe:ada");
+    assert.equal(isHubspotOwner(saved), false);
+    if (!isHubspotOwner(saved)) assert.equal(saved.dealId, "deal_2");
   });
 
   it("keeps the access token out of a failed request error", async () => {
