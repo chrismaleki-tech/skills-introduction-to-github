@@ -3,18 +3,25 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 const tag = readFileSync(new URL("../google-tag.ts", import.meta.url), "utf8");
-const layout = readFileSync(new URL("../../app/layout.tsx", import.meta.url), "utf8");
+const marketing = readFileSync(new URL("../../app/(marketing)/layout.tsx", import.meta.url), "utf8");
+const root = readFileSync(new URL("../../app/layout.tsx", import.meta.url), "utf8");
+const app = readFileSync(new URL("../../app/(app)/layout.tsx", import.meta.url), "utf8");
+const admin = readFileSync(new URL("../../app/admin/(console)/layout.tsx", import.meta.url), "utf8");
 
 describe("Google tag", () => {
-  it("installs the single tag Google Ads provided, in the root layout", () => {
+  it("installs the single tag Google Ads provided, only on the public website", () => {
     assert.match(tag, /export const GOOGLE_TAG_ID = "GTM-PXZHJSWD"/);
     assert.match(tag, /https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=\$\{GOOGLE_TAG_ID\}/);
     assert.match(tag, /gtag\('js', new Date\(\)\);/);
     assert.equal(tag.split("function gtag").length, 2);
 
-    assert.equal(layout.split("GOOGLE_TAG_SRC").length, 3);
-    assert.equal(layout.split("GOOGLE_TAG_INLINE").length, 3);
-    assert.equal(layout.includes("<Script"), true);
-    assert.equal(layout.includes("GTM-"), false);
+    assert.equal(marketing.split("GOOGLE_TAG_SRC").length, 3);
+    assert.equal(marketing.split("GOOGLE_TAG_INLINE").length, 3);
+    assert.equal(marketing.includes("GTM-"), false);
+
+    for (const source of [root, app, admin]) {
+      assert.equal(source.includes("GOOGLE_TAG"), false);
+      assert.equal(source.includes("googletagmanager"), false);
+    }
   });
 });

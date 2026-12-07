@@ -81,8 +81,9 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-lg font-semibold">Cookies</h2>
           <p className="mt-2 text-muted">
-            Authentication cookies are required to keep signed-in users secure. Every page loads one Google tag,
-            GTM-PXZHJSWD, to measure site visits and advertising. Google may set its own cookies for that measurement.
+            Authentication cookies are required to keep signed-in users secure. The public website loads one Google
+            tag, GTM-PXZHJSWD, to measure visits and advertising. Signed-in pages, admin, and invite links do not load
+            it. Google may set its own cookies for that measurement.
             With your permission, we also store a first-party attribution cookie for up to 30 days to understand which
             campaign introduced you to Erota. You may decline that optional cookie from the website notice.
           </p>

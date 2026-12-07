@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import Script from "next/script";
-import { GOOGLE_TAG_INLINE, GOOGLE_TAG_SRC } from "@/lib/google-tag";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -37,12 +35,6 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${plusJakarta.variable} h-full antialiased`}>
-      <head>
-        <Script src={GOOGLE_TAG_SRC} strategy="beforeInteractive" />
-        <Script id="google-tag" strategy="beforeInteractive">
-          {GOOGLE_TAG_INLINE}
-        </Script>
-      </head>
       <body className="min-h-full font-sans">{children}</body>
     </html>
   );
