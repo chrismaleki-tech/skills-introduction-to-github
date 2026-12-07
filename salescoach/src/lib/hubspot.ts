@@ -1,4 +1,5 @@
 import { describeDemoRequest } from "./demo-leads";
+import { prismaHubspotLinkStore, type HubspotLinkStore } from "./hubspot-link";
 
 // Homepage demo requests become a HubSpot contact, company, and an open deal
 // so the portal's pipeline and deal workflows can enroll them. A private-app
@@ -94,8 +95,7 @@ export function choosePipeline(pipelines: Pipeline[], preferredId?: string): Pip
   return pipelines.find((pipeline) => pipeline.id === "default") ?? pipelines[0];
 }
 
-export function chooseOpenStage(pipeline: Pipeline, preferredId?: string): string {
-  if (preferredId) return preferredId;
+export function chooseOpenStage(pipeline: Pipeline): string {
   const stages = [...(pipeline.stages ?? [])].sort(
     (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0),
   );
@@ -104,16 +104,46 @@ export function chooseOpenStage(pipeline: Pipeline, preferredId?: string): strin
   return open.id;
 }
 
+// A stage id on its own belongs to whichever pipeline actually contains it.
+// Pairing it with the portal default makes HubSpot reject the deal.
+export function placementFromPipelines(
+  pipelines: Pipeline[],
+  preferredPipeline?: string,
+  preferredStage?: string,
+): { pipelineId: string; stageId: string } {
+  if (!pipelines.length) throw new Error("HubSpot has no deal pipelines.");
+  if (preferredStage && !preferredPipeline) {
+    const owner = pipelines.find((pipeline) => pipeline.stages?.some((stage) => stage.id === preferredStage));
+    if (!owner) {
+      throw new Error(
+        `HubSpot stage "${preferredStage}" was not found in any pipeline. Set HUBSPOT_PIPELINE_ID to the pipeline that contains it.`,
+      );
+    }
+    return { pipelineId: owner.id, stageId: preferredStage };
+  }
+  const pipeline = choosePipeline(pipelines, preferredPipeline);
+  if (preferredStage) {
+    if (!pipeline.stages?.some((stage) => stage.id === preferredStage)) {
+      throw new Error(`HubSpot stage "${preferredStage}" is not in pipeline "${pipeline.id}".`);
+    }
+    return { pipelineId: pipeline.id, stageId: preferredStage };
+  }
+  return { pipelineId: pipeline.id, stageId: chooseOpenStage(pipeline) };
+}
+
 export async function syncLeadToHubSpot(
   lead: HubspotLead,
   fetchImpl: FetchLike = fetch,
+  linkStore: HubspotLinkStore = prismaHubspotLinkStore(),
 ): Promise<HubspotSyncResult> {
   if (!hubspotConfigured()) return { status: "skipped" };
 
   const [placement, contactId, companyId] = await Promise.all([
     resolveDealPlacement(fetchImpl),
     upsertContact(lead, fetchImpl),
-    lead.company.trim() ? findOrCreateCompany(lead.company.trim(), fetchImpl) : Promise.resolve(null),
+    lead.company.trim()
+      ? findOrCreateCompany(lead.company.trim(), fetchImpl, linkStore)
+      : Promise.resolve(null),
   ]);
 
   if (companyId) {
@@ -121,10 +151,13 @@ export async function syncLeadToHubSpot(
   }
 
   const dealName = hubspotDealName(lead);
-  const existingDealId = await findOpenDeal(dealName, placement.pipelineId, fetchImpl);
-  const dealId =
-    existingDealId ??
-    (await createDeal(dealProperties(lead, placement.pipelineId, placement.stageId), fetchImpl));
+  const { id: dealId, created } = await findOrCreateDeal(
+    dealName,
+    placement,
+    lead,
+    fetchImpl,
+    linkStore,
+  );
 
   await associate("deals", dealId, "contacts", contactId, fetchImpl);
   if (companyId) await associate("deals", dealId, "companies", companyId, fetchImpl);
@@ -134,23 +167,73 @@ export async function syncLeadToHubSpot(
     contactId,
     companyId,
     dealId,
-    createdDeal: !existingDealId,
+    createdDeal: created,
   };
 }
 
 async function resolveDealPlacement(fetchImpl: FetchLike): Promise<{ pipelineId: string; stageId: string }> {
   const preferredPipeline = process.env.HUBSPOT_PIPELINE_ID?.trim();
   const preferredStage = process.env.HUBSPOT_DEAL_STAGE_ID?.trim();
-  if (preferredPipeline && preferredStage) {
-    return { pipelineId: preferredPipeline, stageId: preferredStage };
-  }
   const body = await hubspot<{ results?: Pipeline[] }>(
     "/crm/v3/pipelines/deals",
     { method: "GET" },
     fetchImpl,
   );
-  const pipeline = choosePipeline(body.results ?? [], preferredPipeline);
-  return { pipelineId: pipeline.id, stageId: chooseOpenStage(pipeline, preferredStage) };
+  return placementFromPipelines(body.results ?? [], preferredPipeline, preferredStage);
+}
+
+async function findOrCreateCompany(
+  name: string,
+  fetchImpl: FetchLike,
+  linkStore: HubspotLinkStore,
+): Promise<string> {
+  const key = `company:${name.trim().toLowerCase()}`;
+  return claimRecord(linkStore, key, "companyId", async () => {
+    const found = await searchCompany(name, fetchImpl);
+    return found ?? (await createCompany(name, fetchImpl));
+  });
+}
+
+async function findOrCreateDeal(
+  dealName: string,
+  placement: { pipelineId: string; stageId: string },
+  lead: HubspotLead,
+  fetchImpl: FetchLike,
+  linkStore: HubspotLinkStore,
+): Promise<{ id: string; created: boolean }> {
+  const key = `deal:${placement.pipelineId}:${dealName.trim().toLowerCase()}`;
+  let created = false;
+  const id = await claimRecord(linkStore, key, "dealId", async () => {
+    const found = await findOpenDeal(dealName, placement.pipelineId, fetchImpl);
+    if (found) return found;
+    created = true;
+    return createDeal(dealProperties(lead, placement.pipelineId, placement.stageId), fetchImpl);
+  });
+  return { id, created };
+}
+
+// The first caller creates the HubSpot record. Anyone else waits for that id
+// instead of searching an index that does not show new records yet.
+async function claimRecord(
+  linkStore: HubspotLinkStore,
+  key: string,
+  field: "companyId" | "dealId",
+  create: () => Promise<string>,
+): Promise<string> {
+  const claim = await linkStore.claim(key);
+  if (claim !== "owner") {
+    const existing = claim[field];
+    if (existing) return existing;
+    throw new Error(`HubSpot ${field} for ${key} is still being created.`);
+  }
+  try {
+    const id = await create();
+    await linkStore.complete(key, { [field]: id });
+    return id;
+  } catch (error) {
+    await linkStore.release(key);
+    throw error;
+  }
 }
 
 async function upsertContact(lead: HubspotLead, fetchImpl: FetchLike): Promise<string> {
@@ -172,7 +255,7 @@ async function upsertContact(lead: HubspotLead, fetchImpl: FetchLike): Promise<s
   return updated.id;
 }
 
-async function findOrCreateCompany(name: string, fetchImpl: FetchLike): Promise<string> {
+async function searchCompany(name: string, fetchImpl: FetchLike): Promise<string | null> {
   const found = await hubspot<{ results?: { id: string }[] }>(
     "/crm/v3/objects/companies/search",
     {
@@ -184,7 +267,10 @@ async function findOrCreateCompany(name: string, fetchImpl: FetchLike): Promise<
     },
     fetchImpl,
   );
-  if (found.results?.[0]?.id) return found.results[0].id;
+  return found.results?.[0]?.id ?? null;
+}
+
+async function createCompany(name: string, fetchImpl: FetchLike): Promise<string> {
   const created = await hubspot<{ id: string }>(
     "/crm/v3/objects/companies",
     { method: "POST", body: JSON.stringify({ properties: { name } }) },

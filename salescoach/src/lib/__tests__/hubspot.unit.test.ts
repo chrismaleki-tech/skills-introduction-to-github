@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
+import { memoryHubspotLinkStore } from "../hubspot-link";
 import {
   chooseOpenStage,
   choosePipeline,
   contactProperties,
   dealProperties,
   HubspotRequestError,
+  placementFromPipelines,
   splitPersonName,
   syncLeadToHubSpot,
 } from "../hubspot";
@@ -71,6 +73,21 @@ describe("hubspot lead sync", () => {
     assert.equal(pipeline.id, "default");
     assert.equal(chooseOpenStage(pipeline), "new");
     assert.throws(() => choosePipeline([{ id: "custom" }], "missing"), /not found/);
+    assert.deepEqual(
+      placementFromPipelines(
+        [
+          { id: "default", stages: [{ id: "appointmentscheduled", displayOrder: 0 }] },
+          { id: "custom", stages: [{ id: "new-demo", displayOrder: 0 }] },
+        ],
+        undefined,
+        "new-demo",
+      ),
+      { pipelineId: "custom", stageId: "new-demo" },
+    );
+    assert.throws(
+      () => placementFromPipelines([{ id: "default", stages: [{ id: "appointmentscheduled" }] }], "default", "new-demo"),
+      /not in pipeline/,
+    );
   });
 
   it("skips HubSpot when the token is unset", async () => {
@@ -79,7 +96,7 @@ describe("hubspot lead sync", () => {
     const result = await syncLeadToHubSpot(lead, async () => {
       called = true;
       return jsonResponse(500, {});
-    });
+    }, memoryHubspotLinkStore());
     assert.equal(result.status, "skipped");
     assert.equal(called, false);
   });
@@ -116,7 +133,7 @@ describe("hubspot lead sync", () => {
       if (method === "POST" && url.pathname === "/crm/v3/objects/deals") return jsonResponse(201, { id: "deal_1" });
       if (method === "PUT") return jsonResponse(200, {});
       return jsonResponse(500, { message: `unexpected ${method} ${url.pathname}` });
-    });
+    }, memoryHubspotLinkStore());
 
     assert.deepEqual(result, {
       status: "synced",
@@ -150,6 +167,9 @@ describe("hubspot lead sync", () => {
       const url = new URL(String(input));
       const method = init?.method ?? "GET";
       calls.push(`${method} ${url.pathname}`);
+      if (method === "GET" && url.pathname === "/crm/v3/pipelines/deals") {
+        return jsonResponse(200, { results: [{ id: "pipe_1", stages: [{ id: "stage_1", displayOrder: 0 }] }] });
+      }
       if (method === "POST" && url.pathname === "/crm/v3/objects/contacts") {
         return jsonResponse(409, { message: "Contact already exists. Existing ID: 99" });
       }
@@ -163,7 +183,7 @@ describe("hubspot lead sync", () => {
       if (url.pathname === "/crm/v3/objects/deals/search") return jsonResponse(200, { results: [{ id: "deal_9" }] });
       if (method === "PUT") return jsonResponse(200, {});
       return jsonResponse(500, { message: `unexpected ${method} ${url.pathname}` });
-    });
+    }, memoryHubspotLinkStore());
     assert.deepEqual(result, {
       status: "synced",
       contactId: "contact_9",
@@ -172,7 +192,48 @@ describe("hubspot lead sync", () => {
       createdDeal: false,
     });
     assert.equal(calls.includes("POST /crm/v3/objects/deals"), false);
-    assert.equal(calls.includes("GET /crm/v3/pipelines/deals"), false);
+    assert.equal(calls.includes("GET /crm/v3/pipelines/deals"), true);
+  });
+
+  it("opens one deal when two submissions overlap", async () => {
+    process.env.HUBSPOT_ACCESS_TOKEN = "pat-test";
+    process.env.HUBSPOT_PIPELINE_ID = "pipe_1";
+    process.env.HUBSPOT_DEAL_STAGE_ID = "stage_1";
+    const links = memoryHubspotLinkStore();
+    let deals = 0;
+    let companies = 0;
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = new URL(String(input));
+      const method = init?.method ?? "GET";
+      if (method === "GET" && url.pathname === "/crm/v3/pipelines/deals") {
+        return jsonResponse(200, { results: [{ id: "pipe_1", stages: [{ id: "stage_1", displayOrder: 0 }] }] });
+      }
+      if (method === "POST" && url.pathname === "/crm/v3/objects/contacts") return jsonResponse(201, { id: "contact_1" });
+      if (method === "POST" && url.pathname === "/crm/v3/objects/companies/search") return jsonResponse(200, { results: [] });
+      if (method === "POST" && url.pathname === "/crm/v3/objects/companies") {
+        companies += 1;
+        return jsonResponse(201, { id: "company_1" });
+      }
+      if (method === "POST" && url.pathname === "/crm/v3/objects/deals/search") return jsonResponse(200, { results: [] });
+      if (method === "POST" && url.pathname === "/crm/v3/objects/deals") {
+        deals += 1;
+        return jsonResponse(201, { id: "deal_1" });
+      }
+      if (method === "PUT") return jsonResponse(200, {});
+      return jsonResponse(500, { message: `unexpected ${method} ${url.pathname}` });
+    };
+    const [first, second] = await Promise.all([
+      syncLeadToHubSpot(lead, fetchImpl, links),
+      syncLeadToHubSpot(lead, fetchImpl, links),
+    ]);
+    assert.equal(first.status, "synced");
+    assert.equal(second.status, "synced");
+    if (first.status === "synced" && second.status === "synced") {
+      assert.equal(first.dealId, second.dealId);
+      assert.equal(first.companyId, second.companyId);
+    }
+    assert.equal(deals, 1);
+    assert.equal(companies, 1);
   });
 
   it("keeps the access token out of a failed request error", async () => {
@@ -180,7 +241,12 @@ describe("hubspot lead sync", () => {
     process.env.HUBSPOT_PIPELINE_ID = "pipe_1";
     process.env.HUBSPOT_DEAL_STAGE_ID = "stage_1";
     await assert.rejects(
-      () => syncLeadToHubSpot(lead, async () => jsonResponse(401, { message: "Authentication credentials not found" })),
+      () =>
+        syncLeadToHubSpot(
+          lead,
+          async () => jsonResponse(401, { message: "Authentication credentials not found" }),
+          memoryHubspotLinkStore(),
+        ),
       (error: unknown) => {
         assert.ok(error instanceof HubspotRequestError);
         assert.equal(error.status, 401);

@@ -40,7 +40,7 @@ See [`PHASE0.md`](./PHASE0.md) for full Phase 0 setup.
 
 ## Release sequence
 
-1. Apply the reviewed Prisma schema to the target database with `npm run db:push`.
+1. Apply the reviewed Prisma schema to the target database with `npm run db:push`. This includes `HubspotLink`, which keeps overlapping demo requests from opening two HubSpot deals.
 2. Deploy the reviewed commit.
 3. Check `https://www.erota.io/api/health`.
 4. Run protected diagnostics:
