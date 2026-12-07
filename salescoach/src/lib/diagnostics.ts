@@ -20,6 +20,16 @@ async function probeDeepgram() {
   if (!response.ok) throw new Error(`Deepgram returned ${response.status}`);
 }
 
+async function probeHubspot() {
+  const token = process.env.HUBSPOT_ACCESS_TOKEN?.trim();
+  if (!token) return;
+  const response = await fetch("https://api.hubapi.com/crm/v3/pipelines/deals", {
+    headers: { authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(`HubSpot returned ${response.status}`);
+}
+
 async function probeStripe() {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is missing");
@@ -45,7 +55,7 @@ async function result(check: () => Promise<unknown>) {
 }
 
 export async function runDiagnostics() {
-  const [database, storage, openai, deepgram, stripe] = await Promise.all([
+  const [database, storage, openai, deepgram, stripe, hubspot] = await Promise.all([
     result(async () => {
       await db.$queryRaw`SELECT 1`;
     }),
@@ -53,9 +63,10 @@ export async function runDiagnostics() {
     result(probeOpenAI),
     result(probeDeepgram),
     result(probeStripe),
+    result(probeHubspot),
   ]);
   const configurationIssues = productionConfigIssues();
-  const checks = { database, storage, openai, deepgram, stripe };
+  const checks = { database, storage, openai, deepgram, stripe, hubspot };
   return {
     ok:
       Object.values(checks).every((check) => check.ok) &&

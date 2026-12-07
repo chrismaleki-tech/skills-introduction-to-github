@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { syncLeadToHubSpot } from "@/lib/hubspot";
+import { captureError } from "@/lib/monitoring";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
@@ -46,6 +48,14 @@ export async function POST(req: Request) {
   const lead = await db.lead.create({
     data: { name, email, company, source },
   });
+
+  // The visitor already has a saved request. A HubSpot outage must not fail
+  // the form; the error is logged so the deal can be created by hand.
+  try {
+    await syncLeadToHubSpot(lead);
+  } catch (error) {
+    await captureError(error, { scope: "hubspot-lead", leadId: lead.id });
+  }
 
   return NextResponse.json({ ok: true, id: lead.id });
 }
