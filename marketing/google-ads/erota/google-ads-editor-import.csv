@@ -1,6 +1,6 @@
 Campaign,Campaign Type,Networks,Budget,Budget type,Bid Strategy Type,Maximum CPC bid limit,Languages,Targeting method,Campaign Status,Location,Ad Group,Ad Group Status,Final URL suffix,Keyword,Criterion Type,Ad type,Headline 1,Headline 2,Headline 3,Headline 4,Headline 5,Headline 6,Headline 7,Headline 8,Headline 9,Headline 10,Headline 11,Headline 12,Headline 13,Headline 14,Headline 15,Description 1,Description 2,Description 3,Description 4,Path 1,Path 2,Final URL,Status,Link Text,Description Line 1,Description Line 2,Callout text,Header,Snippet Values
-Erota | Search | Non-Brand | US,Search,Google Search,50.00,Daily,Maximize clicks,6.00,en,Location of presence,Paused,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
-Erota | Search | Brand | US,Search,Google Search,5.00,Daily,Maximize clicks,2.00,en,Location of presence,Paused,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Erota | Search | Non-Brand | US,Search,Google Search,10.00,Daily,Maximize clicks,2.00,en,Location of presence,Paused,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+Erota | Search | Brand | US,Search,Google Search,2.00,Daily,Maximize clicks,1.00,en,Location of presence,Paused,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Erota | Search | Non-Brand | US,,,,,,,,,,United States,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Erota | Search | Brand | US,,,,,,,,,,United States,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 Erota | Search | Non-Brand | US,,,,,,,,,,,AI Sales Role Play,Enabled,utm_source=google&utm_medium=cpc&utm_campaign=search_nonbrand_us&utm_content=ai_sales_role_play&utm_term={keyword},,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

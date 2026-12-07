@@ -12,8 +12,8 @@ These are starting values, not decisions. Each is one cell in `campaigns.csv` or
 
 | Setting | Value in the files | Why it needs your eye |
 | --- | --- | --- |
-| Daily budget | $50 non-brand, $5 brand | A placeholder. Set it to what you want to spend. |
-| Max CPC limit | $6.00 non-brand, $2.00 brand | A placeholder. Search volumes and click prices were not checked in Keyword Planner; check the forecast there first. |
+| Daily budget | $10 non-brand, $2 brand | The account limit is $10 a day. Brand stays paused, so enabling it later adds $2. |
+| Max CPC limit | $2.00 non-brand, $1.00 brand | A $6 cap would let one click spend most of the $10 day. $2 leaves room for several clicks. These are not Keyword Planner prices. |
 | Location | United States, people located there | Chosen because pricing is in USD. |
 | Language | English | |
 
