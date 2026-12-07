@@ -1,0 +1,6 @@
+Campaign,Ad Group,Ad Group Status,Final URL suffix
+Erota | Search | Non-Brand | US,AI Sales Role Play,Enabled,utm_source=google&utm_medium=cpc&utm_campaign=search_nonbrand_us&utm_content=ai_sales_role_play&utm_term={keyword}
+Erota | Search | Non-Brand | US,Cold Call Practice,Enabled,utm_source=google&utm_medium=cpc&utm_campaign=search_nonbrand_us&utm_content=cold_call_practice&utm_term={keyword}
+Erota | Search | Non-Brand | US,Objection Handling Practice,Enabled,utm_source=google&utm_medium=cpc&utm_campaign=search_nonbrand_us&utm_content=objection_handling_practice&utm_term={keyword}
+Erota | Search | Non-Brand | US,Sales Coaching Software,Enabled,utm_source=google&utm_medium=cpc&utm_campaign=search_nonbrand_us&utm_content=sales_coaching_software&utm_term={keyword}
+Erota | Search | Brand | US,Erota Brand,Enabled,utm_source=google&utm_medium=cpc&utm_campaign=search_brand_us&utm_content=erota_brand&utm_term={keyword}
