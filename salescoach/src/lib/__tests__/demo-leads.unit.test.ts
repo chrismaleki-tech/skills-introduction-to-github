@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DemoRequestsTable } from "../../components/admin/demo-requests-table";
-import { describeDemoRequest } from "../demo-leads";
+import { demoRequestSummary, describeDemoRequest } from "../demo-leads";
 import { GET as leads } from "../../app/api/admin/leads/route";
 import { isClerkEnabled } from "../auth-mode";
 
@@ -24,6 +24,17 @@ describe("homepage demo requests", () => {
       teamSize: "1–5 reps",
       channel: "Homepage form",
     });
+  });
+
+  it("says when the visible list is shorter than the full homepage count", () => {
+    assert.equal(
+      demoRequestSummary(200, 200),
+      "200 from the homepage form, newest first. Stored in the same database as the rest of this dashboard.",
+    );
+    assert.equal(
+      demoRequestSummary(200, 240),
+      "Showing 200 of 240 homepage form submissions, newest first. Older requests remain in the database.",
+    );
   });
 
   it("keeps an unrecognized source from being shown as a role", () => {

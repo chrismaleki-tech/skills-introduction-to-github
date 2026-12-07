@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listDemoRequests } from "@/lib/demo-leads";
+import { countDemoRequests, listDemoRequests } from "@/lib/demo-leads";
 import { requirePlatformOwnerApi } from "@/lib/platform-admin";
 
 export const dynamic = "force-dynamic";
@@ -8,9 +8,10 @@ export async function GET() {
   const gate = await requirePlatformOwnerApi();
   if (gate.response) return gate.response;
 
-  const requests = await listDemoRequests(200);
+  const [requests, count] = await Promise.all([listDemoRequests(), countDemoRequests()]);
   return NextResponse.json({
-    count: requests.length,
+    count,
+    shown: requests.length,
     requests: requests.map((request) => ({
       id: request.id,
       name: request.name,
