@@ -227,20 +227,23 @@ async function claimRecord(
   create: () => Promise<string>,
   stillUsable?: (id: string) => Promise<boolean>,
 ): Promise<string> {
-  const claim = await linkStore.claim(key);
-  if (!isHubspotOwner(claim)) {
+  // A closed deal can be reopened by several overlapping submissions. Only one
+  // wins the claim; the others have to wait for its replacement instead of
+  // failing because the saved id was already cleared.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const claim = await linkStore.claim(key);
+    if (isHubspotOwner(claim)) {
+      return finishClaim(linkStore, key, claim.claimId, field, create);
+    }
     const existing = claim[field];
     if (!existing) throw new Error(`HubSpot ${field} for ${key} is still being created.`);
     if (!stillUsable || (await stillUsable(existing))) return existing;
     const reopened = await linkStore.reopen(key, field, existing);
-    if (!reopened || !isHubspotOwner(reopened)) {
-      const replacement = reopened?.[field];
-      if (replacement && replacement !== existing) return replacement;
-      throw new Error(`HubSpot ${field} for ${key} changed while it was being replaced.`);
+    if (reopened && isHubspotOwner(reopened)) {
+      return finishClaim(linkStore, key, reopened.claimId, field, create);
     }
-    return finishClaim(linkStore, key, reopened.claimId, field, create);
   }
-  return finishClaim(linkStore, key, claim.claimId, field, create);
+  throw new Error(`HubSpot ${field} for ${key} changed while it was being replaced.`);
 }
 
 async function finishClaim(

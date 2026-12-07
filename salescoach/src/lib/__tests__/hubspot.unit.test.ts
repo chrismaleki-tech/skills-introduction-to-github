@@ -276,6 +276,59 @@ describe("hubspot lead sync", () => {
     }
   });
 
+  it("shares one replacement when two submissions reopen a closed deal", async () => {
+    process.env.HUBSPOT_ACCESS_TOKEN = "pat-test";
+    process.env.HUBSPOT_PIPELINE_ID = "pipe_1";
+    process.env.HUBSPOT_DEAL_STAGE_ID = "stage_1";
+    const links = memoryHubspotLinkStore();
+    let createdDeals = 0;
+    let sawClosed = 0;
+    let releaseClosed = () => {};
+    const bothSawClosed = new Promise<void>((resolve) => {
+      releaseClosed = resolve;
+    });
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = new URL(String(input));
+      const method = init?.method ?? "GET";
+      if (method === "GET" && url.pathname === "/crm/v3/pipelines/deals") {
+        return jsonResponse(200, { results: [{ id: "pipe_1", stages: [{ id: "stage_1", displayOrder: 0 }] }] });
+      }
+      if (method === "GET" && url.pathname.startsWith("/crm/v3/objects/deals/")) {
+        if (url.pathname.endsWith("/deal_1")) {
+          sawClosed += 1;
+          if (sawClosed === 2) releaseClosed();
+          await bothSawClosed;
+          return jsonResponse(200, { properties: { hs_is_closed: "true" } });
+        }
+        return jsonResponse(200, { properties: { hs_is_closed: "false" } });
+      }
+      if (method === "POST" && url.pathname === "/crm/v3/objects/contacts") return jsonResponse(201, { id: "contact_1" });
+      if (method === "POST" && url.pathname === "/crm/v3/objects/companies/search") return jsonResponse(200, { results: [{ id: "company_1" }] });
+      if (method === "POST" && url.pathname === "/crm/v3/objects/deals/search") return jsonResponse(200, { results: [] });
+      if (method === "POST" && url.pathname === "/crm/v3/objects/deals") {
+        createdDeals += 1;
+        return jsonResponse(201, { id: createdDeals === 1 ? "deal_1" : "deal_2" });
+      }
+      if (method === "PUT") return jsonResponse(200, {});
+      return jsonResponse(500, { message: `unexpected ${method} ${url.pathname}` });
+    };
+    const first = await syncLeadToHubSpot(lead, fetchImpl, links);
+    const [second, third] = await Promise.all([
+      syncLeadToHubSpot(lead, fetchImpl, links),
+      syncLeadToHubSpot(lead, fetchImpl, links),
+    ]);
+    assert.equal(first.status, "synced");
+    assert.equal(second.status, "synced");
+    assert.equal(third.status, "synced");
+    if (first.status === "synced" && second.status === "synced" && third.status === "synced") {
+      assert.equal(first.dealId, "deal_1");
+      assert.equal(second.dealId, "deal_2");
+      assert.equal(third.dealId, "deal_2");
+    }
+    assert.equal(createdDeals, 2);
+    assert.equal(sawClosed, 2);
+  });
+
   it("does not let an older claim release delete a newer one", async () => {
     const links = memoryHubspotLinkStore();
     const first = await links.claim("deal:pipe:ada");
