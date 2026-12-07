@@ -75,8 +75,8 @@ export function MarketingFooter() {
           <Link href={isClerkEnabled() ? "/sign-up" : "/dashboard"} className="hover:text-marketing-ink">
             {isClerkEnabled() ? "Sign up" : "Open app"}
           </Link>
-          <a href="mailto:hello@erota.io" className="hover:text-marketing-ink">
-            hello@erota.io
+          <a href="mailto:johnny.davis@erota.io" className="hover:text-marketing-ink">
+            johnny.davis@erota.io
           </a>
         </div>
       </div>

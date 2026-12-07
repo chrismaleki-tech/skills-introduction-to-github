@@ -20,6 +20,7 @@ import {
 import { seatLimitFor, TRIAL_SEAT_LIMIT } from "../seats";
 import { limitSecondsForOrg, resolvedPlanKey } from "../usage";
 import { GET as signups } from "../../app/api/admin/signups/route";
+import { GET as demoRequests } from "../../app/api/admin/leads/route";
 import { POST as extendTrial } from "../../app/api/admin/workspaces/[id]/trial/route";
 import { POST as grantAllowance } from "../../app/api/admin/workspaces/[id]/allowance/route";
 import { POST as suspension } from "../../app/api/admin/workspaces/[id]/suspension/route";
@@ -110,6 +111,7 @@ describe("platform owner allowlist", () => {
     };
     const endpoints = [
       signups(),
+      demoRequests(),
       extendTrial(new Request("http://local/trial", { method: "POST", body: form() }), { params: Promise.resolve({ id: "org_missing" }) }),
       grantAllowance(new Request("http://local/allowance", { method: "POST", body: form() }), { params: Promise.resolve({ id: "org_missing" }) }),
       suspension(new Request("http://local/suspension", { method: "POST", body: form() }), { params: Promise.resolve({ id: "org_missing" }) }),

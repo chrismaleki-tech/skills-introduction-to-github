@@ -151,8 +151,8 @@ export default async function GettingStartedPage({
 
       <div className="mt-6 rounded-xl border border-line bg-surface px-4 py-4 text-sm text-muted sm:px-5">
         Still stuck? Email{" "}
-        <a className="font-medium text-brand hover:underline" href="mailto:hello@erota.io">
-          hello@erota.io
+        <a className="font-medium text-brand hover:underline" href="mailto:johnny.davis@erota.io">
+          johnny.davis@erota.io
         </a>
         .
       </div>
