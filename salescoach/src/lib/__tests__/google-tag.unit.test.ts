@@ -13,6 +13,8 @@ describe("Google tag", () => {
     assert.match(tag, /export const GOOGLE_TAG_ID = "GTM-PXZHJSWD"/);
     assert.match(tag, /https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=\$\{GOOGLE_TAG_ID\}/);
     assert.match(tag, /gtag\('js', new Date\(\)\);/);
+    assert.match(tag, /export const GOOGLE_ANALYTICS_ID = "G-D3DGFB0V5S"/);
+    assert.match(tag, /gtag\('config', '\$\{GOOGLE_ANALYTICS_ID\}'\);/);
     assert.equal(tag.split("function gtag").length, 2);
 
     assert.equal(marketing.split("GOOGLE_TAG_SRC").length, 3);
