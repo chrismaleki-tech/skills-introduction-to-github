@@ -9,7 +9,9 @@ import {
   HubspotRequestError,
   placementFromPipelines,
   splitPersonName,
+  signupContactProperties,
   syncLeadToHubSpot,
+  syncSignupToHubSpot,
 } from "../hubspot";
 
 const lead = {
@@ -88,6 +90,43 @@ describe("hubspot lead sync", () => {
       () => placementFromPipelines([{ id: "default", stages: [{ id: "appointmentscheduled" }] }], "default", "new-demo"),
       /not in pipeline/,
     );
+  });
+
+  it("creates a HubSpot contact for a new account and no deal", async () => {
+    process.env.HUBSPOT_ACCESS_TOKEN = "pat-test";
+    const calls: { method: string; path: string; body: { properties?: Record<string, string> } | null }[] = [];
+    const result = await syncSignupToHubSpot({ email: "Ada@Analytical.example", name: "Ada Lovelace" }, async (input, init) => {
+      const url = new URL(String(input));
+      const method = init?.method ?? "GET";
+      const body = init?.body ? (JSON.parse(String(init.body)) as { properties?: Record<string, string> }) : null;
+      calls.push({ method, path: url.pathname, body });
+      if (method === "POST" && url.pathname === "/crm/v3/objects/contacts") return jsonResponse(201, { id: "contact_signup" });
+      return jsonResponse(500, { message: `unexpected ${method} ${url.pathname}` });
+    });
+    assert.deepEqual(result, { status: "synced", contactId: "contact_signup", created: true });
+    assert.deepEqual(calls[0]?.body?.properties, signupContactProperties(
+      { email: "ada@analytical.example", name: "Ada Lovelace" },
+      true,
+    ));
+    assert.equal(calls.some((call) => call.path.includes("/deals")), false);
+  });
+
+  it("updates an existing signup contact without moving its lifecycle", async () => {
+    process.env.HUBSPOT_ACCESS_TOKEN = "pat-test";
+    const result = await syncSignupToHubSpot({ email: "ada@analytical.example", name: "Ada Lovelace" }, async (input, init) => {
+      const url = new URL(String(input));
+      const method = init?.method ?? "GET";
+      if (method === "POST") return jsonResponse(409, { message: "Contact already exists. Existing ID: 42" });
+      if (method === "PATCH") {
+        const body = JSON.parse(String(init?.body)) as { properties: Record<string, string> };
+        assert.equal(body.properties.lifecyclestage, undefined);
+        assert.equal(body.properties.company, undefined);
+        assert.equal(url.searchParams.get("idProperty"), "email");
+        return jsonResponse(200, { id: "contact_42" });
+      }
+      return jsonResponse(500, { message: `unexpected ${method} ${url.pathname}` });
+    });
+    assert.deepEqual(result, { status: "synced", contactId: "contact_42", created: false });
   });
 
   it("skips HubSpot when the token is unset", async () => {

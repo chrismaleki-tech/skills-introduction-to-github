@@ -1,5 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { syncSignupToHubSpot } from "./hubspot";
+import { captureError } from "./monitoring";
 import {
   type Attribution,
   parseAttributionCookie,
@@ -8,6 +10,14 @@ import {
 
 export type { Attribution };
 export { parseAttributionCookie, ATTRIBUTION_COOKIE };
+
+async function mirrorSignupToHubSpot(signup: { clerkUserId: string; email: string; name: string }) {
+  try {
+    await syncSignupToHubSpot({ email: signup.email, name: signup.name });
+  } catch (error) {
+    await captureError(error, { scope: "hubspot-signup", clerkUserId: signup.clerkUserId });
+  }
+}
 
 async function linkLeadIfAny(email: string) {
   const lead = await db.lead.findFirst({
@@ -52,7 +62,7 @@ export async function recordSignup(opts: {
   }
 
   try {
-    return await db.signupEvent.create({
+    const created = await db.signupEvent.create({
       data: {
         clerkUserId: opts.clerkUserId,
         email,
@@ -69,6 +79,8 @@ export async function recordSignup(opts: {
         landingPath: attr.landingPath ?? "",
       },
     });
+    await mirrorSignupToHubSpot(created);
+    return created;
   } catch (error) {
     // Server Components may resolve the layout and page concurrently on the
     // first request. If both attempt to record the same Clerk user, the unique

@@ -2,9 +2,10 @@ import { describeDemoRequest } from "./demo-leads";
 import { isHubspotOwner, prismaHubspotLinkStore, type HubspotLinkStore } from "./hubspot-link";
 
 // Homepage demo requests become a HubSpot contact, company, and an open deal
-// so the portal's pipeline and deal workflows can enroll them. A private-app
-// token is enough: this is Erota's own CRM, not a per-customer connection.
-// With HUBSPOT_ACCESS_TOKEN unset, the form still saves the lead locally.
+// so the portal's pipeline and deal workflows can enroll them. Account signups
+// become contacts, without a deal, so product users stay out of that pipeline.
+// A private-app token is enough: this is Erota's own CRM, not a per-customer
+// connection. With HUBSPOT_ACCESS_TOKEN unset, the form and signup still succeed.
 
 const HUBSPOT_API = "https://api.hubapi.com";
 
@@ -19,6 +20,15 @@ export type HubspotLead = {
 export type HubspotSyncResult =
   | { status: "skipped" }
   | { status: "synced"; contactId: string; companyId: string | null; dealId: string; createdDeal: boolean };
+
+export type HubspotSignup = {
+  email: string;
+  name: string;
+};
+
+export type HubspotSignupResult =
+  | { status: "skipped" }
+  | { status: "synced"; contactId: string; created: boolean };
 
 type FetchLike = typeof fetch;
 
@@ -62,6 +72,19 @@ export function contactProperties(lead: HubspotLead, includeLifecycle: boolean):
   if (lastname) properties.lastname = lastname;
   if (described.role !== "—") properties.jobtitle = described.role;
   if (includeLifecycle) properties.lifecyclestage = "lead";
+  return properties;
+}
+
+export function signupContactProperties(signup: HubspotSignup, includeLifecycle: boolean): Record<string, string> {
+  const { firstname, lastname } = splitPersonName(signup.name);
+  const properties: Record<string, string> = {
+    email: signup.email,
+    firstname: firstname || signup.email.split("@")[0] || signup.email,
+  };
+  if (lastname) properties.lastname = lastname;
+  // Only on create. A demo request may already have marked this person a lead,
+  // and a later signup must not move them backwards.
+  if (includeLifecycle) properties.lifecyclestage = "subscriber";
   return properties;
 }
 
@@ -171,6 +194,24 @@ export async function syncLeadToHubSpot(
   };
 }
 
+// A new Erota account. No company and no deal: invited teammates and solo
+// signups would otherwise open pipeline deals that nobody requested.
+export async function syncSignupToHubSpot(
+  signup: HubspotSignup,
+  fetchImpl: FetchLike = fetch,
+): Promise<HubspotSignupResult> {
+  if (!hubspotConfigured()) return { status: "skipped" };
+  const email = signup.email.trim().toLowerCase();
+  const named = { email, name: signup.name.trim() };
+  const { id, created } = await upsertContactRecord(
+    email,
+    signupContactProperties(named, true),
+    signupContactProperties(named, false),
+    fetchImpl,
+  );
+  return { status: "synced", contactId: id, created };
+}
+
 async function resolveDealPlacement(fetchImpl: FetchLike): Promise<{ pipelineId: string; stageId: string }> {
   const preferredPipeline = process.env.HUBSPOT_PIPELINE_ID?.trim();
   const preferredStage = process.env.HUBSPOT_DEAL_STAGE_ID?.trim();
@@ -278,22 +319,37 @@ async function dealIsOpen(dealId: string, fetchImpl: FetchLike): Promise<boolean
 }
 
 async function upsertContact(lead: HubspotLead, fetchImpl: FetchLike): Promise<string> {
+  const { id } = await upsertContactRecord(
+    lead.email,
+    contactProperties(lead, true),
+    contactProperties(lead, false),
+    fetchImpl,
+  );
+  return id;
+}
+
+async function upsertContactRecord(
+  email: string,
+  createProperties: Record<string, string>,
+  updateProperties: Record<string, string>,
+  fetchImpl: FetchLike,
+): Promise<{ id: string; created: boolean }> {
   try {
     const created = await hubspot<{ id: string }>(
       "/crm/v3/objects/contacts",
-      { method: "POST", body: JSON.stringify({ properties: contactProperties(lead, true) }) },
+      { method: "POST", body: JSON.stringify({ properties: createProperties }) },
       fetchImpl,
     );
-    return created.id;
+    return { id: created.id, created: true };
   } catch (error) {
     if (!(error instanceof HubspotRequestError) || !isExistingRecord(error)) throw error;
   }
   const updated = await hubspot<{ id: string }>(
-    `/crm/v3/objects/contacts/${encodeURIComponent(lead.email)}?idProperty=email`,
-    { method: "PATCH", body: JSON.stringify({ properties: contactProperties(lead, false) }) },
+    `/crm/v3/objects/contacts/${encodeURIComponent(email)}?idProperty=email`,
+    { method: "PATCH", body: JSON.stringify({ properties: updateProperties }) },
     fetchImpl,
   );
-  return updated.id;
+  return { id: updated.id, created: false };
 }
 
 async function searchCompany(name: string, fetchImpl: FetchLike): Promise<string | null> {
