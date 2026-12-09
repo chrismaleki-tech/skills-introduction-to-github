@@ -38,6 +38,7 @@ npm run dev            # http://localhost:3000
 | `DEEPGRAM_API_KEY` | Real audio transcription with speaker diarization |
 | `VAPI_WEBHOOK_SECRET` | Voice role-play ingestion via the Vapi webhook |
 | `STRIPE_*` API, price, and webhook values | Pro/Max per-seat subscriptions |
+| `HUBSPOT_ACCESS_TOKEN` (+ optional pipeline and stage ids) | Demo requests create a HubSpot contact, company, and deal. Signups create a contact |
 | `OPS_SECRET` + `CRON_SECRET` | Protected diagnostics and retention automation |
 
 ## What's implemented

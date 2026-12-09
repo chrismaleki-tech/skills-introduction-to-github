@@ -413,3 +413,19 @@ model RateLimitBucket {
 
   @@index([expiresAt])
 }
+
+// One row per HubSpot company or open deal we create from a demo request.
+// The unique key is claimed before the HubSpot write so two submissions cannot
+// both miss search (HubSpot's index lags) and open a second record.
+model HubspotLink {
+  key        String   @id
+  // Identifies the request that currently owns an empty claim. Release and
+  // complete only touch a row that still has this id, so an older failure
+  // cannot delete a newer claim.
+  claimId    String
+  contactId  String?
+  companyId  String?
+  dealId     String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}

@@ -33,12 +33,14 @@ If visiting the `.vercel.app` URL shows **“Log in to Vercel”** instead of Er
 | `STRIPE_WEBHOOK_SECRET` | Live endpoint signing secret | **Yes** |
 | `OPS_SECRET` / `CRON_SECRET` | Independent random 32-byte secrets | **Yes** |
 | `NEXT_PUBLIC_APP_URL` | `https://www.erota.io` | **Yes** |
+| `HUBSPOT_ACCESS_TOKEN` | Private app token. Demo requests become deals. Signups become contacts | For HubSpot |
+| `HUBSPOT_PIPELINE_ID` / `HUBSPOT_DEAL_STAGE_ID` | Deal pipeline and stage. Omit to use the default pipeline's first open stage | No |
 
 See [`PHASE0.md`](./PHASE0.md) for full Phase 0 setup.
 
 ## Release sequence
 
-1. Apply the reviewed Prisma schema to the target database with `npm run db:push`.
+1. Apply the reviewed Prisma schema to the target database with `npm run db:push`. This includes `HubspotLink`, which keeps overlapping demo requests from opening two HubSpot deals.
 2. Deploy the reviewed commit.
 3. Check `https://www.erota.io/api/health`.
 4. Run protected diagnostics:
