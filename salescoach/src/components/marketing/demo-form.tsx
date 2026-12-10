@@ -13,6 +13,8 @@ export function DemoForm() {
   const [teamSize, setTeamSize] = useState("");
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
+  const [bookingUrl, setBookingUrl] = useState<string | null>(null);
+  const [emailed, setEmailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
@@ -30,11 +32,17 @@ export function DemoForm() {
           source: ["website-team-demo", role, teamSize].filter(Boolean).join("|"),
         }),
       });
-      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+        bookingUrl?: string;
+        emailed?: boolean;
+      } | null;
       if (!res.ok) {
         setError(data?.error ?? "Something went wrong. Try again.");
         return;
       }
+      setBookingUrl(data?.bookingUrl?.startsWith("https://") ? data.bookingUrl : null);
+      setEmailed(data?.emailed === true);
       setDone(true);
     } catch {
       setError("Something went wrong. Try again.");
@@ -48,11 +56,27 @@ export function DemoForm() {
       <div className="rounded-xl border border-brand/25 bg-brand/5 px-5 py-6">
         <p className="font-display text-xl font-semibold text-marketing-ink">Thanks—we have your request.</p>
         <p className="mt-2 text-sm text-muted">
-          We’ll follow up about your team and how you coach. Meanwhile, you can start practicing.
+          {bookingUrl
+            ? emailed
+              ? "We emailed you a link to pick a time. You can also book it here."
+              : "Pick a time for the demo. We’ll use that call to look at how your team coaches."
+            : "We’ll follow up about your team and how you coach. Meanwhile, you can start practicing."}
         </p>
+        {bookingUrl ? (
+          <a
+            href={bookingUrl}
+            className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-hover transition-colors"
+          >
+            Pick a time
+          </a>
+        ) : null}
         <a
           href="/start"
-          className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-hover transition-colors"
+          className={
+            bookingUrl
+              ? "mt-3 inline-flex min-h-11 items-center text-sm font-medium text-brand hover:underline"
+              : "mt-5 inline-flex min-h-11 items-center rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-hover transition-colors"
+          }
         >
           Try AI Role Play
         </a>

@@ -64,7 +64,8 @@ export default function PrivacyPage() {
           <p className="mt-2 text-muted">
             We use service providers to operate the product: Clerk for authentication, Neon for PostgreSQL hosting,
             Cloudflare R2 for encrypted object storage, OpenAI for grading and role-play, Deepgram for transcription,
-            Stripe for billing, Vercel for application hosting, and Google for advertising measurement. These providers
+            Stripe for billing, Vercel for application hosting, Resend for the demo booking email, and Google
+            for advertising measurement and calendar booking. These providers
             process information only to deliver their contracted services.
           </p>
         </section>

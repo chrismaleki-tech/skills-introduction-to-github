@@ -35,6 +35,8 @@ If visiting the `.vercel.app` URL shows **“Log in to Vercel”** instead of Er
 | `NEXT_PUBLIC_APP_URL` | `https://www.erota.io` | **Yes** |
 | `HUBSPOT_ACCESS_TOKEN` | Private app token. Demo requests become deals. Signups become contacts. Paid subscriptions mark that contact as a customer | For HubSpot |
 | `HUBSPOT_PIPELINE_ID` / `HUBSPOT_DEAL_STAGE_ID` | Deal pipeline and stage. Omit to use the default pipeline's first open stage | No |
+| `RESEND_API_KEY` | Sends the demo booking email. The from-address domain must be verified in Resend | For demo email |
+| `DEMO_BOOKING_URL` | Google Calendar booking-page link included in that email and on the thank-you screen | For demo email |
 
 See [`PHASE0.md`](./PHASE0.md) for full Phase 0 setup.
 

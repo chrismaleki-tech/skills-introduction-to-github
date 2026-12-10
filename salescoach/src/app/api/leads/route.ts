@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { demoBookingUrl, sendDemoRequestEmail } from "@/lib/demo-email";
 import { syncLeadToHubSpot } from "@/lib/hubspot";
 import { captureError } from "@/lib/monitoring";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -57,5 +58,15 @@ export async function POST(req: Request) {
     await captureError(error, { scope: "hubspot-lead", leadId: lead.id });
   }
 
-  return NextResponse.json({ ok: true, id: lead.id });
+  // The request is already saved. A mail outage must not fail the form.
+  const bookingUrl = demoBookingUrl();
+  let emailed = false;
+  try {
+    const mail = await sendDemoRequestEmail({ name: lead.name, email: lead.email });
+    emailed = mail.status === "sent";
+  } catch (error) {
+    await captureError(error, { scope: "demo-email", leadId: lead.id });
+  }
+
+  return NextResponse.json({ ok: true, id: lead.id, bookingUrl, emailed });
 }
