@@ -10,8 +10,10 @@ import {
   placementFromPipelines,
   splitPersonName,
   signupContactProperties,
+  subscriptionContactProperties,
   syncLeadToHubSpot,
   syncSignupToHubSpot,
+  syncSubscriptionToHubSpot,
 } from "../hubspot";
 
 const lead = {
@@ -127,6 +129,33 @@ describe("hubspot lead sync", () => {
       return jsonResponse(500, { message: `unexpected ${method} ${url.pathname}` });
     });
     assert.deepEqual(result, { status: "synced", contactId: "contact_42", created: false });
+  });
+
+  it("marks a paid subscriber as a customer and does not open a deal", async () => {
+    process.env.HUBSPOT_ACCESS_TOKEN = "pat-test";
+    const calls: { method: string; path: string; body: { properties?: Record<string, string> } | null }[] = [];
+    const result = await syncSubscriptionToHubSpot(
+      { email: "Ada@Analytical.example", name: "Ada Lovelace" },
+      async (input, init) => {
+        const url = new URL(String(input));
+        const method = init?.method ?? "GET";
+        const body = init?.body ? (JSON.parse(String(init.body)) as { properties?: Record<string, string> }) : null;
+        calls.push({ method, path: url.pathname, body });
+        if (method === "POST" && url.pathname === "/crm/v3/objects/contacts") {
+          return jsonResponse(409, { message: "Contact already exists. Existing ID: 42" });
+        }
+        if (method === "PATCH") return jsonResponse(200, { id: "contact_42" });
+        return jsonResponse(500, { message: `unexpected ${method} ${url.pathname}` });
+      },
+    );
+    assert.deepEqual(result, { status: "synced", contactId: "contact_42", created: false });
+    const patch = calls.find((call) => call.method === "PATCH");
+    assert.deepEqual(
+      patch?.body?.properties,
+      subscriptionContactProperties({ email: "ada@analytical.example", name: "Ada Lovelace" }),
+    );
+    assert.equal(patch?.body?.properties?.lifecyclestage, "customer");
+    assert.equal(calls.some((call) => call.path.includes("/deals")), false);
   });
 
   it("skips HubSpot when the token is unset", async () => {

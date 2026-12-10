@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getStripe } from "@/lib/stripe";
 import { isCheckoutPlan, planForPriceId, priceIdForPlan } from "@/lib/plans";
+import { syncSubscriptionToHubSpot } from "@/lib/hubspot";
 import { captureError } from "@/lib/monitoring";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,28 @@ function appStatus(status: Stripe.Subscription.Status) {
 
 function dateFromSeconds(value: number | null | undefined) {
   return value ? new Date(value * 1000) : null;
+}
+
+async function billingPerson(orgId: string, customerId: string | null) {
+  if (customerId) {
+    try {
+      const customer = await getStripe().customers.retrieve(customerId);
+      if (!customer.deleted && customer.email) {
+        const email = customer.email.trim().toLowerCase();
+        const user = await db.user.findUnique({ where: { email }, select: { name: true } });
+        return { email, name: user?.name?.trim() || "" };
+      }
+    } catch {
+      // The org admin below is enough to update HubSpot.
+    }
+  }
+  const admin = await db.user.findFirst({
+    where: { orgId, removedAt: null, role: { in: ["ADMIN", "MANAGER", "TRAINER"] } },
+    orderBy: { createdAt: "asc" },
+    select: { email: true, name: true },
+  });
+  if (!admin?.email) return null;
+  return { email: admin.email, name: admin.name };
 }
 
 export async function POST(req: Request) {
@@ -111,6 +134,15 @@ export async function POST(req: Request) {
             where: { orgId, status: { not: "converted" } },
             data: { status: "converted", convertedAt: new Date() },
           });
+        }
+
+        if (status === "active") {
+          try {
+            const person = await billingPerson(orgId, customerId);
+            if (person) await syncSubscriptionToHubSpot(person);
+          } catch (error) {
+            await captureError(error, { scope: "hubspot-subscription", orgId });
+          }
         }
       }
     }

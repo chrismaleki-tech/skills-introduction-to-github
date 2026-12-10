@@ -3,9 +3,10 @@ import { isHubspotOwner, prismaHubspotLinkStore, type HubspotLinkStore } from ".
 
 // Homepage demo requests become a HubSpot contact, company, and an open deal
 // so the portal's pipeline and deal workflows can enroll them. Account signups
-// become contacts, without a deal, so product users stay out of that pipeline.
-// A private-app token is enough: this is Erota's own CRM, not a per-customer
-// connection. With HUBSPOT_ACCESS_TOKEN unset, the form and signup still succeed.
+// become contacts, without a deal. A paid subscription marks that same contact
+// as a customer. A private-app token is enough: this is Erota's own CRM, not a
+// per-customer connection. With HUBSPOT_ACCESS_TOKEN unset, the form, signup,
+// and Stripe webhook still succeed.
 
 const HUBSPOT_API = "https://api.hubapi.com";
 
@@ -85,6 +86,12 @@ export function signupContactProperties(signup: HubspotSignup, includeLifecycle:
   // Only on create. A demo request may already have marked this person a lead,
   // and a later signup must not move them backwards.
   if (includeLifecycle) properties.lifecyclestage = "subscriber";
+  return properties;
+}
+
+export function subscriptionContactProperties(person: HubspotSignup): Record<string, string> {
+  const properties = signupContactProperties(person, false);
+  properties.lifecyclestage = "customer";
   return properties;
 }
 
@@ -209,6 +216,21 @@ export async function syncSignupToHubSpot(
     signupContactProperties(named, false),
     fetchImpl,
   );
+  return { status: "synced", contactId: id, created };
+}
+
+// A paid Erota subscription. Updates the existing contact when the email
+// matches a demo request or trial signup, and creates one when it does not.
+// No deal: the sales pipeline stays for demo requests.
+export async function syncSubscriptionToHubSpot(
+  person: HubspotSignup,
+  fetchImpl: FetchLike = fetch,
+): Promise<HubspotSignupResult> {
+  if (!hubspotConfigured()) return { status: "skipped" };
+  const email = person.email.trim().toLowerCase();
+  const named = { email, name: person.name.trim() };
+  const properties = subscriptionContactProperties(named);
+  const { id, created } = await upsertContactRecord(email, properties, properties, fetchImpl);
   return { status: "synced", contactId: id, created };
 }
 
