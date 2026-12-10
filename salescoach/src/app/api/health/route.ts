@@ -22,6 +22,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false }, { status: 503 });
   }
 
+  // Separate from the database ping so uptime checks do not call HubSpot.
   if (new URL(req.url).searchParams.get("hubspot") === "1") {
     const token = process.env.HUBSPOT_ACCESS_TOKEN?.trim();
     if (!token) return NextResponse.json({ ok: true, hubspot: "missing" });
