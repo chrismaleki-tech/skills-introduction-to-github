@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { captureError } from "./monitoring";
 
 export type HubspotLink = {
   contactId: string | null;
@@ -21,6 +22,36 @@ export type HubspotLinkStore = {
 const EMPTY_LINK: HubspotLink = { contactId: null, companyId: null, dealId: null };
 const CLAIM_WAIT_MS = 8_000;
 const STALE_CLAIM_MS = 60_000;
+
+// Production was deployed before this table existed. Create it on first use
+// so a demo request still becomes a deal without a separate schema push.
+const HUBSPOT_LINK_TABLE = `
+  CREATE TABLE IF NOT EXISTS "HubspotLink" (
+    "key" TEXT NOT NULL,
+    "claimId" TEXT NOT NULL,
+    "contactId" TEXT,
+    "companyId" TEXT,
+    "dealId" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "HubspotLink_pkey" PRIMARY KEY ("key")
+  )
+`;
+
+let tableReady: Promise<void> | null = null;
+
+export function ensureHubspotLinkTable(): Promise<void> {
+  if (!tableReady) {
+    tableReady = db
+      .$executeRawUnsafe(HUBSPOT_LINK_TABLE)
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        tableReady = null;
+        throw error;
+      });
+  }
+  return tableReady;
+}
 
 export function isHubspotOwner(value: HubspotOwnership | HubspotLink): value is HubspotOwnership {
   return "claimId" in value;
@@ -84,7 +115,7 @@ export function memoryHubspotLinkStore(): HubspotLinkStore {
   };
 }
 
-export function prismaHubspotLinkStore(): HubspotLinkStore {
+function rawPrismaHubspotLinkStore(): HubspotLinkStore {
   return {
     async claim(key) {
       const started = Date.now();
@@ -140,6 +171,39 @@ export function prismaHubspotLinkStore(): HubspotLinkStore {
       const row = await db.hubspotLink.findUnique({ where: { key } });
       if (!row) return null;
       return { contactId: row.contactId, companyId: row.companyId, dealId: row.dealId };
+    },
+  };
+}
+
+export function prismaHubspotLinkStore(): HubspotLinkStore {
+  const durable = rawPrismaHubspotLinkStore();
+  const memory = memoryHubspotLinkStore();
+  let useMemory = false;
+
+  async function store(): Promise<HubspotLinkStore> {
+    if (useMemory) return memory;
+    try {
+      await ensureHubspotLinkTable();
+      return durable;
+    } catch (error) {
+      useMemory = true;
+      await captureError(error, { scope: "hubspot-link-table" });
+      return memory;
+    }
+  }
+
+  return {
+    async claim(key) {
+      return (await store()).claim(key);
+    },
+    async complete(key, claimId, patch) {
+      return (await store()).complete(key, claimId, patch);
+    },
+    async release(key, claimId) {
+      return (await store()).release(key, claimId);
+    },
+    async reopen(key, field, currentId) {
+      return (await store()).reopen(key, field, currentId);
     },
   };
 }

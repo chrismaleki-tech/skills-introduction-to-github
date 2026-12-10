@@ -18,8 +18,23 @@ export async function GET(req: Request) {
 
   try {
     await db.$queryRaw`SELECT 1`;
-    return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ ok: false }, { status: 503 });
   }
+
+  if (new URL(req.url).searchParams.get("hubspot") === "1") {
+    const token = process.env.HUBSPOT_ACCESS_TOKEN?.trim();
+    if (!token) return NextResponse.json({ ok: true, hubspot: "missing" });
+    try {
+      const response = await fetch("https://api.hubapi.com/crm/v3/pipelines/deals", {
+        headers: { authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10_000),
+      });
+      return NextResponse.json({ ok: true, hubspot: response.ok ? "ok" : `http_${response.status}` });
+    } catch {
+      return NextResponse.json({ ok: true, hubspot: "unreachable" });
+    }
+  }
+
+  return NextResponse.json({ ok: true });
 }
