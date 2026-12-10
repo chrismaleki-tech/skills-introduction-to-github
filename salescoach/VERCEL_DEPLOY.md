@@ -33,7 +33,7 @@ If visiting the `.vercel.app` URL shows **“Log in to Vercel”** instead of Er
 | `STRIPE_WEBHOOK_SECRET` | Live endpoint signing secret | **Yes** |
 | `OPS_SECRET` / `CRON_SECRET` | Independent random 32-byte secrets | **Yes** |
 | `NEXT_PUBLIC_APP_URL` | `https://www.erota.io` | **Yes** |
-| `HUBSPOT_ACCESS_TOKEN` | Private app token. Demo requests become deals. Signups become contacts | For HubSpot |
+| `HUBSPOT_ACCESS_TOKEN` | Private app token. Demo requests become deals. Signups become contacts. Paid subscriptions mark that contact as a customer | For HubSpot |
 | `HUBSPOT_PIPELINE_ID` / `HUBSPOT_DEAL_STAGE_ID` | Deal pipeline and stage. Omit to use the default pipeline's first open stage | No |
 
 See [`PHASE0.md`](./PHASE0.md) for full Phase 0 setup.
