@@ -27,6 +27,10 @@ describe("demo booking email", () => {
       demoBookingUrl("https://calendar.app.google/abc"),
       "https://calendar.app.google/abc",
     );
+    assert.equal(
+      demoBookingUrl(' "https://calendar.app.google/abc" '),
+      "https://calendar.app.google/abc",
+    );
   });
 
   it("asks the person to pick a time and includes the booking link", () => {

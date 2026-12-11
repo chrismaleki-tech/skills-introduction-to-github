@@ -9,7 +9,7 @@ const DEFAULT_REPLY_TO = "johnny.davis@erota.io";
 type FetchLike = typeof fetch;
 
 export function demoBookingUrl(value = process.env.DEMO_BOOKING_URL): string | null {
-  const raw = value?.trim();
+  const raw = value?.trim().replace(/^['"]+|['"]+$/g, "");
   if (!raw) return null;
   try {
     const url = new URL(raw);
@@ -18,6 +18,14 @@ export function demoBookingUrl(value = process.env.DEMO_BOOKING_URL): string | n
   } catch {
     return null;
   }
+}
+
+export function demoEmailStatus(): "ready" | "missing-url" | "bad-url" | "missing-key" {
+  const raw = process.env.DEMO_BOOKING_URL?.trim();
+  if (!raw) return "missing-url";
+  if (!demoBookingUrl()) return "bad-url";
+  if (!process.env.RESEND_API_KEY?.trim()) return "missing-key";
+  return "ready";
 }
 
 export function demoRequestMessage(name: string, bookingUrl: string): { subject: string; text: string } {

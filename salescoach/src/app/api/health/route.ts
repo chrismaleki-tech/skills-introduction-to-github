@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { demoEmailStatus } from "@/lib/demo-email";
 import { runDiagnostics } from "@/lib/diagnostics";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +23,14 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: false }, { status: 503 });
   }
 
+  const params = new URL(req.url).searchParams;
+  // Names only. The booking link and the mail key stay on the server.
+  if (params.get("demoemail") === "1") {
+    return NextResponse.json({ ok: true, demoEmail: demoEmailStatus() });
+  }
+
   // Separate from the database ping so uptime checks do not call HubSpot.
-  if (new URL(req.url).searchParams.get("hubspot") === "1") {
+  if (params.get("hubspot") === "1") {
     const token = process.env.HUBSPOT_ACCESS_TOKEN?.trim();
     if (!token) return NextResponse.json({ ok: true, hubspot: "missing" });
     try {
