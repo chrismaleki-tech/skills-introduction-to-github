@@ -479,8 +479,8 @@ export default function MarketingHomePage() {
             </h2>
             <p className="mt-3 text-sm text-muted">
               Something else?{" "}
-              <a href="mailto:johnny.davis@erota.io" className="font-semibold text-brand hover:underline">
-                johnny.davis@erota.io
+              <a href="mailto:support@erota.io" className="font-semibold text-brand hover:underline">
+                support@erota.io
               </a>
             </p>
           </div>

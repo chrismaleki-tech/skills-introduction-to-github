@@ -62,8 +62,8 @@ export default function TermsPage() {
         </Section>
         <Section title="Contact">
           Questions about these terms may be sent to{" "}
-          <a href="mailto:johnny.davis@erota.io" className="text-brand hover:underline">
-            johnny.davis@erota.io
+          <a href="mailto:support@erota.io" className="text-brand hover:underline">
+            support@erota.io
           </a>
           .
         </Section>
