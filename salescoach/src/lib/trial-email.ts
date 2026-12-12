@@ -111,51 +111,52 @@ export function trialEmailMessage(input: {
   const stop = token
     ? `${home}/api/trial-email/unsubscribe?email=${encodeURIComponent(input.email)}&token=${token}`
     : `mailto:${REPLY_TO}?subject=Stop%20trial%20emails`;
-  const ending = ["", `Stop these notes: ${stop}`, "", "Johnny Davis", "Erota"].join("\n");
+  const reviewHours = TRIAL_ALLOWANCE.callReviewMinutes / 60;
+  const signOff = (lines: string[]) =>
+    [...lines, "", "Johnny Davis", "Erota", "", `Stop these notes: ${stop}`].join("\n");
 
   if (input.kind === "welcome") {
     return {
       subject: "Your Erota trial is ready",
-      text: [
+      text: signOff([
         `Hi ${first},`,
         "",
-        `Your ${TRIAL_ALLOWANCE.days}-day trial is ready. Sign in and run a practice call:`,
+        `Your ${TRIAL_ALLOWANCE.days}-day Erota trial is ready, with up to ${TRIAL_ALLOWANCE.seats} seats, ${TRIAL_ALLOWANCE.roleplayMinutes} shared role-play minutes, and ${reviewHours} shared call-review hours to test it with your team.`,
+        "",
+        "Start with a quick practice call here:",
         home,
         "",
-        "When the trial is doing the job, keep the workspace on Pro or Max:",
-        billing,
-        ending,
-      ].join("\n"),
+        "If you tell me what pitch or call type you want to practice first, I can point you to the best setup.",
+      ]),
     };
   }
   if (input.kind === "nudge") {
     return {
       subject: "Put your Erota trial to work",
-      text: [
+      text: signOff([
         `Hi ${first},`,
         "",
-        "You are a few days into the trial. One scored practice call is the fastest way to see it.",
+        `You're a few days into your ${TRIAL_ALLOWANCE.days}-day trial. One scored practice call is the fastest way to see how the feedback looks on a real pitch or objection.`,
+        "",
+        "Jump in here:",
         home,
         "",
-        "Teams that stay choose a plan before the trial ends:",
-        billing,
-        ending,
-      ].join("\n"),
+        "If you haven't run one yet, reply with the call type or objection you want to test and I can help you set it up.",
+      ]),
     };
   }
   return {
     subject: "Your Erota trial ends soon",
-    text: [
+    text: signOff([
       `Hi ${first},`,
       "",
-      `Your trial ends on ${endLabel(input.createdAt, input.trialEndsAt)}. After that, practice and scoring stop unless you choose a plan.`,
+      `Your ${TRIAL_ALLOWANCE.days}-day trial wraps up soon (on ${endLabel(input.createdAt, input.trialEndsAt)}). Once it ends, practice calls and scoring pause unless you choose a plan.`,
       "",
-      "Keep the workspace:",
+      "Select a plan here to keep your workspace active:",
       billing,
       "",
-      `Reply to this email if you want help choosing Pro or Max.`,
-      ending,
-    ].join("\n"),
+      "If you want help picking between Pro and Max based on how much role-play and call review your team plans to run, reply here and we can match it to your usage.",
+    ]),
   };
 }
 

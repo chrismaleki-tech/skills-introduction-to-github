@@ -93,7 +93,9 @@ describe("trial email sequence", () => {
     });
     assert.equal(message.subject, "Your Erota trial is ready");
     assert.match(message.text, /^Hi Ada,/);
-    assert.match(message.text, /https:\/\/www\.erota\.io\/billing/);
+    assert.match(message.text, /up to 5 seats, 30 shared role-play minutes, and 2 shared call-review hours/);
+    assert.match(message.text, /Start with a quick practice call here:\nhttps:\/\/www\.erota\.io/);
+    assert.match(message.text, /Johnny Davis\nErota\n\nStop these notes:/);
     const token = trialUnsubscribeToken("ada@analytical.example");
     assert.match(message.text, new RegExp(`token=${token}`));
     assert.equal(trialUnsubscribeValid("ada@analytical.example", token), true);
@@ -111,6 +113,7 @@ describe("trial email sequence", () => {
       trialEndsAt: new Date("2026-12-15T00:00:00Z"),
     });
     assert.match(message.subject, /ends soon/);
-    assert.match(message.text, /December 15/);
+    assert.match(message.text, /wraps up soon \(on December 15\)/);
+    assert.match(message.text, /https:\/\/www\.erota\.io\/billing/);
   });
 });
