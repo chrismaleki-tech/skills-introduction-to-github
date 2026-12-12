@@ -392,6 +392,23 @@ model SignupEvent {
   @@index([utmSource, utmCampaign])
 }
 
+// Trial sequence send log. One row per workspace per note, so a retry does not
+// send the welcome, nudge, or close email twice.
+model TrialEmail {
+  id     String   @id @default(cuid())
+  orgId  String
+  kind   String
+  sentAt DateTime @default(now())
+
+  @@unique([orgId, kind])
+}
+
+// Addresses that asked to stop the trial sequence.
+model TrialEmailOptOut {
+  email     String   @id
+  createdAt DateTime @default(now())
+}
+
 // Stripe webhook inbox. stripeEventId is unique, making webhook processing
 // idempotent when Stripe retries delivery.
 model BillingEvent {

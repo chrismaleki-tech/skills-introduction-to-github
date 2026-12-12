@@ -3,6 +3,7 @@ import { db } from "./db";
 import { METHODOLOGY_PRESETS } from "./presets";
 import { EMPTY_COMPANY_PROFILE } from "./types";
 import { markSignupProvisioned, recordSignup, type Attribution } from "./signups";
+import { maybeSendTrialWelcome } from "./trial-email";
 import { hasSeatFor, markInviteAccepted, pendingPlacementFor } from "./invites";
 import { TRIAL_ALLOWANCE } from "./plans";
 
@@ -192,6 +193,7 @@ export async function provisionOrgForUser(opts: {
     userId: user.id,
   });
 
+  await maybeSendTrialWelcome(user);
   return user;
 }
 
@@ -210,5 +212,8 @@ export async function startFreshWorkspace(userId: string) {
       data: { orgId: org.id, role: "ADMIN", title: user.title || "Founder", removedAt: null },
       include: { org: true },
     });
+  }).then(async (user) => {
+    await maybeSendTrialWelcome(user);
+    return user;
   });
 }

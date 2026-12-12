@@ -39,7 +39,7 @@ npm run dev            # http://localhost:3000
 | `VAPI_WEBHOOK_SECRET` | Voice role-play ingestion via the Vapi webhook |
 | `STRIPE_*` API, price, and webhook values | Pro/Max per-seat subscriptions |
 | `HUBSPOT_ACCESS_TOKEN` (+ optional pipeline and stage ids) | Demo requests create a HubSpot contact, company, and deal. Signups create a contact. Paid subscriptions mark that contact as a customer |
-| `RESEND_API_KEY` + `DEMO_BOOKING_URL` | A demo request emails the person a link to book a time on the calendar |
+| `RESEND_API_KEY` + `DEMO_BOOKING_URL` | A demo request emails the person a link to book a time on the calendar. A new trial also gets a welcome, a day-3 nudge, and a day-11 close note. Paying or unsubscribing stops the rest |
 | `OPS_SECRET` + `CRON_SECRET` | Protected diagnostics and retention automation |
 
 ## What's implemented
