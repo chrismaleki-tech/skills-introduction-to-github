@@ -13,7 +13,7 @@ export function GradeView({ grade }: { grade: Grade }) {
   const dims = parseDimensionScores(grade.dimensionScoresJson);
   const mech = parseMechanics(grade.mechanicsJson);
   const strengths = parseStringArray(grade.strengthsJson);
-  const improvements = parseStringArray(grade.improvementsJson);
+  const nextUp = [...dims].filter((d) => d.score <= 3).sort((a, b) => a.score - b.score).slice(0, 3);
   const effective = grade.managerOverrideScore ?? grade.overallScore;
 
   return (
@@ -71,30 +71,38 @@ export function GradeView({ grade }: { grade: Grade }) {
         </div>
       </Card>
 
-      <div className="grid md:grid-cols-2 gap-6">
-        <Card title="Strengths">
-          <ul className="space-y-2 text-sm">
-            {strengths.length === 0 && <li className="text-muted">None identified at 4+ this time.</li>}
-            {strengths.map((s, i) => (
-              <li key={i} className="flex gap-2">
-                <span className="text-emerald-700 shrink-0">+</span>
-                {s}
+      <Card title="Strengths">
+        <ul className="space-y-2 text-sm">
+          {strengths.length === 0 && <li className="text-muted">None identified at 4+ this time.</li>}
+          {strengths.map((s, i) => (
+            <li key={i} className="flex gap-2">
+              <span className="text-emerald-700 shrink-0">+</span>
+              {s}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card title="Work on next">
+        <ul className="space-y-5 text-sm">
+          {nextUp.length === 0 && <li className="text-muted">Nothing scored 3 or below.</li>}
+          {nextUp.map((d) => {
+            const said = d.quotes.find((q) => q.text.trim());
+            return (
+              <li key={d.key}>
+                <div className="font-medium">{d.name}</div>
+                <p className="mt-1 text-muted">{d.rationale}</p>
+                {said && <p className="mt-2">You said: “{said.text.trim()}”</p>}
+                {d.betterLine?.trim() && (
+                  <div className="mt-2">
+                    <div className="font-medium">Practice this next time</div>
+                    <p className="mt-1 whitespace-pre-line">{d.betterLine.trim()}</p>
+                  </div>
+                )}
               </li>
-            ))}
-          </ul>
-        </Card>
-        <Card title="Work on next">
-          <ul className="space-y-2 text-sm">
-            {improvements.length === 0 && <li className="text-muted">Nothing scored 3 or below.</li>}
-            {improvements.map((s, i) => (
-              <li key={i} className="flex gap-2">
-                <span className="text-amber-700 shrink-0">→</span>
-                {s}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
+            );
+          })}
+        </ul>
+      </Card>
 
       <Card title="Mechanics (informational — not part of the score)">
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 text-center">

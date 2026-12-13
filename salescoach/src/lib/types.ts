@@ -104,6 +104,8 @@ export interface DimensionScore {
   weight: number;
   rationale: string;
   quotes: QuoteRef[];
+  /** Spoken practice passage for a weak dimension. Absent when the score is 4 or 5. */
+  betterLine?: string;
 }
 
 export interface Mechanics {
