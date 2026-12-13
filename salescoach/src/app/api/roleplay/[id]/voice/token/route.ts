@@ -7,7 +7,6 @@ import { billingError } from "@/lib/billing";
 import {
   buildProspectSystemPrompt,
   buildVoiceRealtimeSession,
-  REALTIME_MODEL,
   voiceAvailable,
   voiceForPersona,
 } from "@/lib/roleplay";
@@ -105,10 +104,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     });
   } catch (err) {
     console.error("[voice] realtime client secret failed", err);
-    const message = err instanceof Error ? err.message : "unknown error";
     return NextResponse.json(
       {
-        error: `Could not start the voice call (${message}). Check that the OpenAI project has Realtime access, or use the text role-play.`,
+        error: "Could not start the voice call. Try again, or switch to text.",
         code: "VOICE_CONNECT_FAILED",
       },
       { status: 502 },
@@ -122,7 +120,6 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   return NextResponse.json({
     clientSecret: secret.value,
     expiresAt: secret.expires_at,
-    model: REALTIME_MODEL,
     voice,
     personaName: persona.name,
     remainingSeconds: meter.remainingSeconds,

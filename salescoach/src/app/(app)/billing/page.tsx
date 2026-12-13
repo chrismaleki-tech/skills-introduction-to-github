@@ -46,7 +46,7 @@ export default async function BillingPage({
 
       {params.checkout === "success" && (
         <div className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          Payment received. Stripe is activating your subscription; refresh if the status has not updated yet.
+          Payment received. Your subscription is activating; refresh if the status has not updated yet.
         </div>
       )}
       {params.checkout === "canceled" && (
@@ -86,13 +86,13 @@ export default async function BillingPage({
           {access.status === "suspended" && (
             <p className="mt-4 text-sm text-rose-800">
               Erota has paused this workspace.{access.suspendedReason ? ` ${access.suspendedReason}` : ""} This is a
-              platform pause, not a Stripe cancellation. The plan name above was not changed.
+              platform pause, not a cancellation of a paid subscription. The plan name above was not changed.
             </p>
           )}
           {access.status === "comped" && (
             <p className="mt-4 text-sm">
               Complimentary {access.compPlanKey === "max" ? "Max" : "Pro"} access is in effect until{" "}
-              {date(access.compExpiresAt ?? null)} UTC. Stripe remains the record of any paid subscription, and the
+              {date(access.compExpiresAt ?? null)} UTC. Any paid subscription stays on its own record, and the
               plan name above was not changed to match it.
             </p>
           )}
@@ -176,7 +176,7 @@ export default async function BillingPage({
             <li>✓ Custom company profile and rubric</li>
           </ul>
           <p className="mt-6 text-xs text-muted">
-            Receipts, invoices, payment methods, cancellation, and tax details are managed securely by Stripe.
+            Receipts, invoices, payment methods, cancellation, and tax details are managed on the secure billing page.
           </p>
         </Card>
       </div>
@@ -302,7 +302,7 @@ function CheckoutPlanCard({
           >
             Get started
           </button>
-          {!checkoutReady && <p className="text-xs text-amber-700">Awaiting this plan&apos;s Stripe price.</p>}
+          {!checkoutReady && <p className="text-xs text-amber-700">This plan is not available for checkout yet.</p>}
         </form>
       ) : (
         <p className="mt-6 text-xs text-muted">Use Manage subscription above to change an active plan.</p>

@@ -126,7 +126,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               const planName = access.compPlanKey === "max" ? "Max" : "Pro";
               return (
                 <div className="mb-6 rounded-lg border border-brand/30 bg-brand/5 px-4 py-3 text-sm text-marketing-ink">
-                  Complimentary {planName} access until {until} UTC. Your Stripe subscription is unchanged.
+                  Complimentary {planName} access until {until} UTC. Your paid subscription is unchanged.
                 </div>
               );
             }

@@ -33,7 +33,6 @@ export function GradeView({ grade }: { grade: Grade }) {
             <p className="text-sm text-muted mt-2">{grade.summary}</p>
           </div>
           <div className="w-full text-left text-xs text-muted sm:w-auto sm:text-right">
-            <div>Graded by {grade.gradedBy === "mock" ? "heuristic engine (demo mode)" : grade.gradedBy}</div>
             <div>{new Date(grade.createdAt).toLocaleString()}</div>
           </div>
         </div>

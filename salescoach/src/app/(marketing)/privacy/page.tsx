@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         <BrandLockup size="sm" textClassName="text-marketing-ink" />
       </Link>
       <h1 className="mt-6 font-display text-4xl font-semibold tracking-tight text-marketing-ink">Privacy Policy</h1>
-      <p className="mt-3 text-sm text-muted">Last updated: October 19, 2026</p>
+      <p className="mt-3 text-sm text-muted">Last updated: December 13, 2026</p>
 
       <div className="mt-10 space-y-8 text-sm leading-relaxed text-marketing-ink">
         <section>
@@ -44,7 +44,7 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong className="text-marketing-ink">Billing data:</strong> subscription status, plan, seat quantity,
-              and Stripe customer identifiers. Payment-card details are collected and stored by Stripe, not Erota.
+              and billing-account identifiers. Payment-card details are collected and stored by the payment processor, not Erota.
             </li>
           </ul>
         </section>
@@ -62,11 +62,9 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-lg font-semibold">Processors</h2>
           <p className="mt-2 text-muted">
-            We use service providers to operate the product: Clerk for authentication, Neon for PostgreSQL hosting,
-            Cloudflare R2 for encrypted object storage, OpenAI for grading and role-play, Deepgram for transcription,
-            Stripe for billing, Vercel for application hosting, Resend for the demo booking email, and Google
-            for advertising measurement and calendar booking. These providers
-            process information only to deliver their contracted services.
+            We use service providers to operate the product, including authentication, database and file hosting,
+            grading and role-play, transcription, billing, application hosting, email, advertising measurement, and
+            calendar booking. These providers process information only to deliver their contracted services.
           </p>
         </section>
 

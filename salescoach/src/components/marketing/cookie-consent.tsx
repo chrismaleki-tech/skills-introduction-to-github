@@ -24,7 +24,7 @@ export function CookieConsent() {
   return (
     <aside className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-xl border border-line bg-white p-4 shadow-xl sm:bottom-5 sm:flex sm:items-center sm:gap-5">
       <p className="text-xs leading-relaxed text-muted">
-        We use a Google tag to measure visits, including visits from ads. With your permission, we also store an
+        We use a tag to measure visits, including visits from ads. With your permission, we also store an
         optional first-party cookie to remember which campaign brought you here. Authentication cookies are required
         for the app. Learn more in our{" "}
         <Link href="/privacy" className="font-semibold text-brand hover:underline">

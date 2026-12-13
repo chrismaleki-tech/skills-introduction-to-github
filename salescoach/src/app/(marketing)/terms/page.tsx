@@ -38,7 +38,7 @@ export default function TermsPage() {
         <Section title="Plans, trials, and billing">
           Trials are time-limited. Paid plans renew monthly until canceled and are billed per seat at the price shown
           during checkout. Plan allowances reset each billing period. Fees are non-refundable except where required by
-          law. You may manage payment methods and cancellation through the Stripe customer portal.
+          law. You may manage payment methods and cancellation through the billing page.
         </Section>
         <Section title="Acceptable use">
           You may not use the service to break the law, violate privacy or recording rules, infringe rights, distribute
