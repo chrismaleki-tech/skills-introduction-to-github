@@ -2,5 +2,15 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "npm install",
-  "buildCommand": "prisma generate && prisma db push && next build"
+  "buildCommand": "npm run build",
+  "crons": [
+    {
+      "path": "/api/cron/retention",
+      "schedule": "17 3 * * *"
+    },
+    {
+      "path": "/api/cron/trial-emails",
+      "schedule": "15 15 * * *"
+    }
+  ]
 }

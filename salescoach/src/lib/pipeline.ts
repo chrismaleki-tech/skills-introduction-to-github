@@ -1,7 +1,18 @@
 import { db } from "./db";
+import { advanceAssignments } from "./assignments";
+import { rubricForCallType } from "./call-type-rubrics";
+import { callTypeLabel, difficultyLabel } from "./scenario-options";
 import { gradeTranscript } from "./grading";
 import { decideSampling, durationBand, type RepMonthStats } from "./sampling";
 import { mockTranscript, parseProvidedTranscript, transcribeAudio } from "./transcription";
+import {
+  meterSecondsForCall,
+  releaseCallReview,
+  reserveCallReview,
+  settleCallReview,
+  UsageLimitError,
+} from "./usage";
+import { captureError } from "./monitoring";
 import {
   parseCompanyProfile,
   parseDimensions,
@@ -67,6 +78,10 @@ export async function ingestCall(input: IngestCallInput) {
     },
   });
 
+  if (input.source === "UPLOAD") {
+    await advanceAssignments({ repId: input.repId, type: "UPLOAD_CALLS", at: now });
+  }
+
   if (decision.grade) {
     await processCall(call.id, input);
   } else if (input.providedTranscript) {
@@ -79,22 +94,43 @@ export async function ingestCall(input: IngestCallInput) {
 }
 
 // Transcribe (if needed) and grade a call. Also used by "grade this call now".
+//
+// Call-review allowance is reserved before any paid work (transcription or
+// grading) and settled when the grade is stored; a failure releases it. The
+// reservation lives on the Call row, so a retry of a call that is already
+// settled or still reserved does not charge a second time.
 export async function processCall(callId: string, input?: Partial<IngestCallInput>) {
   const call = await db.call.findUniqueOrThrow({
     where: { id: callId },
-    include: { transcript: true, org: { include: { companyContext: true } } },
+    include: {
+      transcript: true,
+      grade: true,
+      org: { include: { companyContext: true } },
+    },
   });
 
   try {
+    // Work out the transcript source first; none of this is paid work.
+    let known: { segments: TranscriptSegment[]; engine: string } | null = null;
+    if (call.transcript) {
+      known = { segments: parseSegments(call.transcript.segmentsJson), engine: call.transcript.engine };
+    } else if (input?.providedTranscript) {
+      known = { segments: parseProvidedTranscript(input.providedTranscript), engine: "provided" };
+    }
+
+    const meter = meterSecondsForCall({
+      source: call.source,
+      durationSec: call.durationSec,
+      hasAudio: Boolean(call.audioPath || input?.audio),
+      segments: known?.segments ?? null,
+    });
+    const reservation = await reserveCallReview(call.id, meter);
+    if (!reservation.reserved) throw reservation.error;
+
     let segments: TranscriptSegment[];
     let engine: string;
-
-    if (call.transcript) {
-      segments = parseSegments(call.transcript.segmentsJson);
-      engine = call.transcript.engine;
-    } else if (input?.providedTranscript) {
-      segments = parseProvidedTranscript(input.providedTranscript);
-      engine = "provided";
+    if (known) {
+      ({ segments, engine } = known);
     } else if (input?.audio) {
       await db.call.update({ where: { id: callId }, data: { status: "TRANSCRIBING" } });
       const result = await transcribeAudio(input.audio.buffer, input.audio.mimeType);
@@ -117,8 +153,18 @@ export async function processCall(callId: string, input?: Partial<IngestCallInpu
       segments,
       callType: call.callType,
     });
+    await settleCallReview(callId);
     await db.call.update({ where: { id: callId }, data: { status: "GRADED" } });
   } catch (err) {
+    if (!(err instanceof UsageLimitError)) {
+      await captureError(err, {
+        operation: "process_call",
+        callId,
+        orgId: call.orgId,
+        repId: call.repId,
+      });
+      await releaseCallReview(callId);
+    }
     await db.call.update({
       where: { id: callId },
       data: { status: "FAILED", failReason: err instanceof Error ? err.message : String(err) },
@@ -144,10 +190,19 @@ export async function gradeRoleplay(sessionId: string) {
 
   const persona = parsePersona(session.scenario.personaJson);
   const winConditions = JSON.parse(session.scenario.winConditionsJson || "[]") as string[];
-  const scenarioContext =
-    `The rep was practicing against: ${persona.name}, ${persona.title} at ${persona.company} (${persona.industry}). ` +
-    `Persona: ${persona.personality}. Scripted objections: ${persona.objections.join("; ")}. ` +
-    (winConditions.length ? `A winning conversation: ${winConditions.join("; ")}.` : "");
+  const scenarioContext = [
+    `The rep was practicing a ${callTypeLabel(session.scenario.callType).toLowerCase()} against ${persona.name}, ${persona.title} at ${persona.company} (${persona.industry}).`,
+    persona.situation ? `Situation: ${persona.situation}` : "",
+    persona.offering ? `The rep sells: ${persona.offering}` : "",
+    persona.objective ? `The rep's objective for this call: ${persona.objective}. Judge the call primarily on progress toward this objective.` : "",
+    `Prospect temperament: ${persona.personality}${persona.attitude ? ` (attitude: ${persona.attitude}` : ""}${persona.interest ? `${persona.attitude ? ", " : " ("}starting interest: ${persona.interest}` : ""}${persona.attitude || persona.interest ? ")" : ""}.`,
+    persona.painPoints.length ? `Pain points the rep could have uncovered: ${persona.painPoints.join("; ")}.` : "",
+    persona.objections.length ? `Scripted objections: ${persona.objections.join("; ")}.` : "",
+    `Difficulty: ${difficultyLabel(session.scenario.difficulty)} (${session.scenario.difficulty}). ${difficultyGradingNote(session.scenario.difficulty, session.scenario.callType)}`,
+    winConditions.length ? `A winning conversation: ${winConditions.join("; ")}.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   await gradeSubject({
     orgId: session.orgId,
@@ -159,6 +214,21 @@ export async function gradeRoleplay(sessionId: string) {
     methodologyId: session.scenario.methodologyId ?? undefined,
   });
   await db.roleplaySession.update({ where: { id: sessionId }, data: { status: "GRADED" } });
+  await advanceAssignments({ repId: session.repId, type: "ROLEPLAY", scenarioId: session.scenarioId });
+}
+
+function difficultyGradingNote(d: string, callType: string): string {
+  const rubric = rubricForCallType(callType);
+  const lens = rubric
+    ? `Score this call only on the ${rubric.name} skills. Do not mark the rep down for a skill this call is not supposed to include.`
+    : "";
+  const level =
+    d === "easy"
+      ? "This was a beginner scenario: reward a clean version of this call, and do not require advanced technique."
+      : d === "hard"
+        ? "This was an advanced scenario: the prospect was deliberately tough. Give credit for composure, and hold the rep to a high bar on the skills for this call."
+        : "This was an intermediate scenario: expect a realistic version of this call, with the main skill done and the ending earned.";
+  return [level, lens].filter(Boolean).join(" ");
 }
 
 // Shared grading entry: resolves rubric + company context, runs the engine,
@@ -180,10 +250,11 @@ async function gradeSubject(args: {
   const methodologyId = args.methodologyId ?? org.activeMethodologyId;
   if (!methodologyId) throw new Error("No active methodology configured for this team.");
   const methodology = await db.methodology.findUniqueOrThrow({ where: { id: methodologyId } });
+  const callRubric = args.callType ? rubricForCallType(args.callType) : null;
 
   const result = await gradeTranscript({
     segments: args.segments,
-    dimensions: parseDimensions(methodology.dimensionsJson),
+    dimensions: callRubric?.dimensions ?? parseDimensions(methodology.dimensionsJson),
     company: parseCompanyProfile(org.companyContext?.profileJson ?? "{}"),
     subjectType: args.subjectType,
     callType: args.callType,
