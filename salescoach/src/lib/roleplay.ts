@@ -1,6 +1,7 @@
 import { aiAvailable, chatText } from "./ai";
 import { parseCompanyProfile, parsePersona, type RoleplayMessage, type ScenarioPersona } from "./types";
 import { callTypeLabel, difficultyLabel, VOICE_VALUES } from "./scenario-options";
+import { alignWebsiteBuyer } from "./website-scenario";
 import { db } from "./db";
 
 // The AI prospect. With an API key the persona is played by the LLM, grounded
@@ -21,11 +22,12 @@ export type ProspectPromptInput = {
 // give up when the rep earns it. Interest moves in response to what the rep
 // actually does. Coaching never happens on the call — that is the grader's job.
 export function buildProspectSystemPrompt(input: ProspectPromptInput, channel: "text" | "voice"): string {
-  const { persona: p, difficulty, callType, companyDescription } = input;
+  const { difficulty, callType, companyDescription } = input;
+  const offering = input.persona.offering || companyDescription || "";
+  const p = alignWebsiteBuyer(offering, input.persona);
   const call = callTypeLabel(callType).replace(/\s*call$/i, "");
   const attitude = p.attitude ?? inferAttitude(p.personality);
   const interest = p.interest ?? (difficulty === "hard" ? "low" : difficulty === "easy" ? "medium" : "medium");
-  const offering = p.offering || companyDescription || "";
   const list = (items: string[] | undefined) => (items ?? []).filter(Boolean).map((x) => `- ${x}`).join("\n");
 
   const sections: string[] = [];
@@ -91,6 +93,8 @@ export function buildProspectSystemPrompt(input: ProspectPromptInput, channel: "
       "\n",
     ),
   );
+
+  sections.push([`# Stay on what they sell`, buyerFitGuidance(offering)].join("\n"));
 
   sections.push(
     [
@@ -228,6 +232,22 @@ export async function prospectReply(sessionId: string, history: RoleplayMessage[
   }));
   const reply = await chatText(system, messages);
   return reply.trim() || "Sorry, you cut out for a second — say that again?";
+}
+
+// The prospect judges the product the rep is actually selling. A sales-team
+// product stays with the sales team even when the company does other work.
+export function buyerFitGuidance(offering: string): string {
+  const sold = offering.trim() || "something you have not fully pinned down yet";
+  return [
+    `They are selling: ${sold}`,
+    "You are the buyer for that product. Judge it for the team it is built for.",
+    "When the product is for a sales team, you are the sales leader, enablement lead, or frontline sales manager who would buy it for your sellers. The rest of the company is what those sellers sell, or who they sell to.",
+    "On the call, take the product as they describe it. If they are showing practice for sales calls, stay on whether your sales team would use it.",
+    "Do not ask them to rebuild it for another department or another kind of job. Do not say it is the wrong tool because your company also does other work.",
+    "When the product is for a different team, stay the buyer for that team.",
+    "A fair objection is that your sellers will not use it, that practice will not sound like your real deals, or that you already coach another way.",
+    "These rules win when they conflict with your pain points, the situation, or the notes above.",
+  ].join(" ");
 }
 
 export function callTypeBehavior(callType: string): string {

@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   buildProspectSystemPrompt,
   buildVoiceRealtimeSession,
+  buyerFitGuidance,
   callTypeBehavior,
   turnDetectionConfig,
   VOICE_PROSPECT_BEHAVIOR,
@@ -78,6 +79,35 @@ describe("AI role-play prospect instructions", () => {
       seen.add(behavior);
     }
     assert.equal(seen.size, Object.keys(markers).length);
+  });
+
+  it("keeps a sales-team product with the sales team", () => {
+    const guidance = buyerFitGuidance("a sales role-play platform");
+    assert.match(guidance, /Do not ask them to rebuild it for another department/);
+    assert.match(guidance, /your sellers/);
+    assert.match(guidance, /These rules win/);
+    const salesCall = buildProspectSystemPrompt(
+      {
+        ...promptInput,
+        persona: {
+          ...persona,
+          title: "Director of Production Training",
+          painPoints: ["Onboarding producers, editors, and crew"],
+          offering: "a sales role-play platform for revenue teams",
+        },
+        callType: "demo",
+      },
+      "voice",
+    );
+    assert.match(salesCall, /Stay on what they sell/);
+    assert.match(salesCall, /practice for sales calls/);
+    assert.match(salesCall, /Head of Sales/);
+    assert.equal(salesCall.includes("Director of Production Training"), false);
+    assert.equal(salesCall.includes("producers"), false);
+    const otherProduct = buildProspectSystemPrompt(promptInput, "voice");
+    assert.match(otherProduct, /a dispatch tool that flags late loads/);
+    assert.match(otherProduct, /VP of Operations/);
+    assert.equal(otherProduct.includes("Head of Sales"), false);
   });
 
   it("uses the same behavior for text role-play", () => {

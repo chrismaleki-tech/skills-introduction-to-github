@@ -485,7 +485,7 @@ function FromWebsite({ defaultOffering, onDraft }: { defaultOffering: string; on
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="What you sell" hint="The website is about them, not you">
+          <Field label="What you sell" hint="The prospect is the person there who would buy this">
             <input value={offering} onChange={(e) => setOffering(e.target.value)} placeholder="e.g. patient-scheduling software" className={inputCls} />
           </Field>
           <Field label="Your call objective" hint="Optional — we'll suggest one">
