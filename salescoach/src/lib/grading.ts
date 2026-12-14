@@ -1,13 +1,14 @@
 import { aiAvailable, chatJSON, AI_MODEL } from "./ai";
 import { computeMechanics } from "./mechanics";
 import { bandFor, rollupScore } from "./scoring";
-import type {
-  CompanyProfile,
-  DimensionScore,
-  GradeResult,
-  QuoteRef,
-  RubricDimension,
-  TranscriptSegment,
+import {
+  WORK_ON_NEXT_COUNT,
+  type CompanyProfile,
+  type DimensionScore,
+  type GradeResult,
+  type QuoteRef,
+  type RubricDimension,
+  type TranscriptSegment,
 } from "./types";
 
 export interface GradeInput {
@@ -74,7 +75,7 @@ export function cleanBetterLine(raw: unknown): string | undefined {
   return (sentence > 240 ? cut.slice(0, sentence + 1) : cut).trim();
 }
 
-/** Keep a spoken alternative on at most the two weakest dimensions. */
+/** Keep a spoken alternative on every weak score listed in Work on next. */
 export function keepCoachingLines<T extends { key: string; score: number; betterLine?: string }>(scores: T[]): T[] {
   const cleaned = scores.map((score) => ({
     ...score,
@@ -85,7 +86,7 @@ export function keepCoachingLines<T extends { key: string; score: number; better
       .map((score, index) => ({ score, index }))
       .filter(({ score }) => score.betterLine)
       .sort((a, b) => a.score.score - b.score.score || a.index - b.index)
-      .slice(0, 2)
+      .slice(0, WORK_ON_NEXT_COUNT)
       .map(({ score }) => score.key),
   );
   return cleaned.map((score) => (score.betterLine && keep.has(score.key) ? score : { ...score, betterLine: undefined }));

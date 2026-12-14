@@ -3,6 +3,7 @@ import {
   parseDimensionScores,
   parseMechanics,
   parseStringArray,
+  WORK_ON_NEXT_COUNT,
 } from "@/lib/types";
 import { BandPill, Card, ScoreBadge } from "./ui";
 
@@ -13,7 +14,7 @@ export function GradeView({ grade }: { grade: Grade }) {
   const dims = parseDimensionScores(grade.dimensionScoresJson);
   const mech = parseMechanics(grade.mechanicsJson);
   const strengths = parseStringArray(grade.strengthsJson);
-  const nextUp = [...dims].filter((d) => d.score <= 3).sort((a, b) => a.score - b.score).slice(0, 3);
+  const nextUp = [...dims].filter((d) => d.score <= 3).sort((a, b) => a.score - b.score).slice(0, WORK_ON_NEXT_COUNT);
   const effective = grade.managerOverrideScore ?? grade.overallScore;
 
   return (

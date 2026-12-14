@@ -108,6 +108,9 @@ export interface DimensionScore {
   betterLine?: string;
 }
 
+/** Weak scores listed under Work on next, and the practice passages kept for them. */
+export const WORK_ON_NEXT_COUNT = 3;
+
 export interface Mechanics {
   talkRatio: number; // fraction of words spoken by the rep, 0..1
   questionCount: number; // questions asked by the rep

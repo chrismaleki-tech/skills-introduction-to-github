@@ -17,14 +17,16 @@ describe("coaching passages", () => {
     assert.equal(strong?.betterLine, undefined);
   });
 
-  it("keeps passages for only the two weakest moments", () => {
+  it("keeps a practice passage on each weak score listed in Work on next", () => {
     const scores = keepCoachingLines([
       { key: "a", score: 3, betterLine: "Passage A is long enough to practice the moment." },
       { key: "b", score: 1, betterLine: "Passage B is long enough to practice the moment." },
       { key: "c", score: 2, betterLine: "Passage C is long enough to practice the moment." },
+      { key: "d", score: 3, betterLine: "Passage D is the fourth weak moment and stays off the list." },
+      { key: "e", score: 5, betterLine: "This should not appear." },
     ]);
     const kept = scores.filter((score) => score.betterLine).map((score) => score.key);
-    assert.deepEqual(kept, ["b", "c"]);
+    assert.deepEqual(kept, ["a", "b", "c"]);
   });
 
   it("preserves paragraph breaks and stops at a sentence inside the length cap", () => {
