@@ -2,6 +2,7 @@ import { aiAvailable, chatText } from "./ai";
 import { parseCompanyProfile, parsePersona, type RoleplayMessage, type ScenarioPersona } from "./types";
 import { callTypeLabel, difficultyLabel, VOICE_VALUES } from "./scenario-options";
 import { alignWebsiteBuyer } from "./website-scenario";
+import { voiceMatchingName } from "./voice-match";
 import { db } from "./db";
 
 // The AI prospect. With an API key the persona is played by the LLM, grounded
@@ -143,17 +144,14 @@ export function voiceAvailable(): boolean {
 // deprecated. OPENAI_REALTIME_MODEL still overrides this.
 export const REALTIME_MODEL = process.env.OPENAI_REALTIME_MODEL ?? "gpt-realtime-2.1";
 
-// Default to the two newest, most natural voices; a scenario can pin any
-// supported voice, and OPENAI_REALTIME_VOICE forces one server-wide.
-const DEFAULT_VOICES = ["marin", "cedar"] as const;
-
+// Marin is a woman's voice and Cedar is a man's voice. Automatic selection
+// follows the prospect's name. A scenario can still pin a voice, and
+// OPENAI_REALTIME_VOICE forces one server-wide.
 export function voiceForPersona(persona: ScenarioPersona): string {
   const override = process.env.OPENAI_REALTIME_VOICE;
   if (override && VOICE_VALUES.includes(override)) return override;
   if (persona.voice && VOICE_VALUES.includes(persona.voice)) return persona.voice;
-  let hash = 0;
-  for (const ch of `${persona.name}|${persona.company}`) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return DEFAULT_VOICES[hash % DEFAULT_VOICES.length];
+  return voiceMatchingName(persona.name, persona.company);
 }
 
 // Turn detection for the AI Role Play voice session. Semantic VAD waits for

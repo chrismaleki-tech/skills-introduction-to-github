@@ -359,9 +359,9 @@ export function ScenarioEditor({
                     ))}
                   </datalist>
                 </Field>
-                <Field label="Prospect's voice" hint={voiceEnabled ? "Marin and Cedar sound most natural" : "Voice is not configured on this server"}>
+                <Field label="Prospect's voice" hint={voiceEnabled ? "Automatic uses a woman's voice for a woman's name, and a man's voice for a man's name" : "Voice is not configured on this server"}>
                   <select value={form.voice} onChange={set("voice")} className={inputCls} disabled={!voiceEnabled}>
-                    <option value="">Automatic (Marin or Cedar)</option>
+                    <option value="">Automatic — matches the name</option>
                     {VOICES.map((v) => (
                       <option key={v.value} value={v.value}>
                         {v.label} — {v.blurb}

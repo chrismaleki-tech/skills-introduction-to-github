@@ -111,8 +111,8 @@ export type ObjectionFamily = (typeof OBJECTION_FAMILIES)[number]["value"];
 // OpenAI Realtime voices. marin and cedar are the newest, most natural
 // conversational voices for gpt-realtime-2.1; the rest remain selectable.
 export const VOICES = [
-  { value: "marin", label: "Marin", blurb: "Warm, natural, measured (recommended)" },
-  { value: "cedar", label: "Cedar", blurb: "Relaxed, grounded, natural (recommended)" },
+  { value: "marin", label: "Marin", blurb: "A woman's voice. Warm and natural (recommended)" },
+  { value: "cedar", label: "Cedar", blurb: "A man's voice. Relaxed and natural (recommended)" },
   { value: "alloy", label: "Alloy", blurb: "Neutral and even" },
   { value: "ash", label: "Ash", blurb: "Low, calm, deliberate" },
   { value: "ballad", label: "Ballad", blurb: "Soft and expressive" },
