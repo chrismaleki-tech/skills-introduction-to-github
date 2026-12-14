@@ -27,7 +27,7 @@ export default async function RubricsPage() {
     <div>
       <PageHeader
         title="Rubrics"
-        subtitle="One rubric is active per team at a time; every call and role-play is graded against it. Scenarios pinned to a specific methodology are the exception."
+        subtitle="Role-plays are scored on the rubric for that call type. The active rubric is what an uploaded call uses when it has no call type."
       />
 
       <h2 className="text-sm font-medium text-muted uppercase tracking-wider mb-3">Your rubrics</h2>

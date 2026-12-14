@@ -8,6 +8,7 @@ import { DeleteScenarioButton } from "@/components/roleplay/delete-scenario-butt
 import { DuplicateScenarioButton } from "@/components/roleplay/duplicate-scenario-button";
 import { DifficultyPill, fmtCallType } from "@/components/roleplay/difficulty-pill";
 import { StartSessionButton } from "@/components/roleplay/start-session-button";
+import { rubricForCallType } from "@/lib/call-type-rubrics";
 import { voiceAvailable } from "@/lib/roleplay";
 import { startBlockReason } from "@/lib/usage";
 
@@ -42,7 +43,7 @@ export default async function ScenarioDetailPage({ params }: { params: Promise<{
     <div>
       <PageHeader
         title={scenario.title}
-        subtitle={`${fmtCallType(scenario.callType)} · graded with ${scenario.methodology?.name ?? "the team's active methodology"}`}
+        subtitle={`${fmtCallType(scenario.callType)} · scored on the ${rubricForCallType(scenario.callType)?.name ?? scenario.methodology?.name ?? "team"} rubric`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <DifficultyPill difficulty={scenario.difficulty} />

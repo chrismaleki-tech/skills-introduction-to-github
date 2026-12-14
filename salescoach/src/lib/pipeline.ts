@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { advanceAssignments } from "./assignments";
+import { rubricForCallType } from "./call-type-rubrics";
 import { callTypeLabel, difficultyLabel } from "./scenario-options";
 import { gradeTranscript } from "./grading";
 import { decideSampling, durationBand, type RepMonthStats } from "./sampling";
@@ -197,7 +198,7 @@ export async function gradeRoleplay(sessionId: string) {
     `Prospect temperament: ${persona.personality}${persona.attitude ? ` (attitude: ${persona.attitude}` : ""}${persona.interest ? `${persona.attitude ? ", " : " ("}starting interest: ${persona.interest}` : ""}${persona.attitude || persona.interest ? ")" : ""}.`,
     persona.painPoints.length ? `Pain points the rep could have uncovered: ${persona.painPoints.join("; ")}.` : "",
     persona.objections.length ? `Scripted objections: ${persona.objections.join("; ")}.` : "",
-    `Difficulty: ${difficultyLabel(session.scenario.difficulty)} (${session.scenario.difficulty}). ${difficultyGradingNote(session.scenario.difficulty)}`,
+    `Difficulty: ${difficultyLabel(session.scenario.difficulty)} (${session.scenario.difficulty}). ${difficultyGradingNote(session.scenario.difficulty, session.scenario.callType)}`,
     winConditions.length ? `A winning conversation: ${winConditions.join("; ")}.` : "",
   ]
     .filter(Boolean)
@@ -216,10 +217,18 @@ export async function gradeRoleplay(sessionId: string) {
   await advanceAssignments({ repId: session.repId, type: "ROLEPLAY", scenarioId: session.scenarioId });
 }
 
-function difficultyGradingNote(d: string): string {
-  if (d === "easy") return "This was a beginner scenario: expect fundamentals (clear opening, a few discovery questions, a next step) and reward them; do not penalize for missing advanced technique.";
-  if (d === "hard") return "This was an advanced scenario: the prospect was deliberately tough. Give credit for composure and recovery under pressure, and hold the rep to a high bar on quantifying value and earning the next step.";
-  return "This was an intermediate scenario: expect solid discovery, direct handling of at least one objection, and a concrete next step.";
+function difficultyGradingNote(d: string, callType: string): string {
+  const rubric = rubricForCallType(callType);
+  const lens = rubric
+    ? `Score this call only on the ${rubric.name} skills. Do not mark the rep down for a skill this call is not supposed to include.`
+    : "";
+  const level =
+    d === "easy"
+      ? "This was a beginner scenario: reward a clean version of this call, and do not require advanced technique."
+      : d === "hard"
+        ? "This was an advanced scenario: the prospect was deliberately tough. Give credit for composure, and hold the rep to a high bar on the skills for this call."
+        : "This was an intermediate scenario: expect a realistic version of this call, with the main skill done and the ending earned.";
+  return [level, lens].filter(Boolean).join(" ");
 }
 
 // Shared grading entry: resolves rubric + company context, runs the engine,
@@ -241,10 +250,11 @@ async function gradeSubject(args: {
   const methodologyId = args.methodologyId ?? org.activeMethodologyId;
   if (!methodologyId) throw new Error("No active methodology configured for this team.");
   const methodology = await db.methodology.findUniqueOrThrow({ where: { id: methodologyId } });
+  const callRubric = args.callType ? rubricForCallType(args.callType) : null;
 
   const result = await gradeTranscript({
     segments: args.segments,
-    dimensions: parseDimensions(methodology.dimensionsJson),
+    dimensions: callRubric?.dimensions ?? parseDimensions(methodology.dimensionsJson),
     company: parseCompanyProfile(org.companyContext?.profileJson ?? "{}"),
     subjectType: args.subjectType,
     callType: args.callType,
