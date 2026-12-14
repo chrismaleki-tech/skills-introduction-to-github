@@ -55,8 +55,29 @@ describe("AI role-play prospect instructions", () => {
     assert.match(cold, /specific day and time/);
     assert.match(cold, /Do not run a discovery interview/);
     assert.equal(cold.includes("Share a pain point after a decent question"), false);
-    assert.match(discovery, /You expected this meeting/);
+    assert.match(discovery, /This is a meeting you agreed to/);
     assert.notEqual(callTypeBehavior("cold_call"), callTypeBehavior("negotiation"));
+  });
+
+  it("gives every call type its own realistic shape", () => {
+    const markers: Record<string, RegExp> = {
+      cold_call: /booked meeting/,
+      discovery: /This is a meeting you agreed to/,
+      demo: /not to tour the product/,
+      follow_up: /You went quiet/,
+      objection_handling: /biggest concern/,
+      negotiation: /better deal/,
+      closing: /leaning yes/,
+      renewal: /already a customer/,
+    };
+    const seen = new Set<string>();
+    for (const [callType, marker] of Object.entries(markers)) {
+      const behavior = callTypeBehavior(callType);
+      assert.match(behavior, marker);
+      assert.ok(behavior.length > 280, callType);
+      seen.add(behavior);
+    }
+    assert.equal(seen.size, Object.keys(markers).length);
   });
 
   it("uses the same behavior for text role-play", () => {

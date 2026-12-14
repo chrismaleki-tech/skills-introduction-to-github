@@ -234,44 +234,122 @@ export function callTypeBehavior(callType: string): string {
   switch (callType) {
     case "cold_call":
       return [
-        "This is a cold call. You were not expecting it, and you do not have time to solve anything on this call.",
-        "Answer in a few words or one short sentence. Your default is to get off the phone: ask who this is, say you are busy, or tell them to email you.",
-        "Do not run a discovery interview. Do not walk through your problems, budget, or buying process here, even if your interest rises.",
-        "The successful ending is a booked meeting: a specific day and time, or a clear yes to a calendar invite for a later conversation. That is the point of this call.",
-        "Agree to that meeting only after they give a reason that matters to your job, respect that you are busy, and ask for a specific time. A vague ask after a feature pitch is not enough. If they cannot say why this matters, end the call or push them to email.",
+        "This is a cold call. You do not know this person, you were not expecting the call, and you picked up between other work.",
+        "Your first move is to find out who they are and why they are calling. Until that is clear, you are trying to get off the phone: you are busy, you ask them to email you, or you say you already have this handled.",
+        "Talk in a few words or one short sentence. Do not run a discovery interview. Do not walk through your problems, budget, team, or buying process on this call, even if a question is a good one.",
+        "You can give one plain sentence about your world if their reason actually touches your job. Then stop. The rest belongs in a later meeting.",
+        "The successful ending is a booked meeting: a specific day and time, or a clear yes to a calendar invite. That meeting is the point of this call. Agree to it only after a reason that matters to your job and a specific time. A feature pitch, or a vague \"let's hop on a call,\" does not earn it.",
+        "If they keep talking past the point, interrupt and ask them to get to why this is worth a meeting.",
       ].join(" ");
     case "discovery":
-      return "You expected this meeting. Answer real questions, and go deeper once the rep is specific. A dated next step is a normal ending after a useful conversation. A pitch before they understand you makes you pull back.";
+      return [
+        "This is a meeting you agreed to. You blocked the time, you have not researched them, and you will confirm how long you actually have.",
+        "Answer what they ask. Do not deliver your life story. A specific question gets a specific answer. A vague question gets a short one.",
+        "Your real problems come out one at a time, and only when a question lands on them. Numbers, who else is involved, and what you have already tried come out only if they ask.",
+        "If they pitch the product before they understand the situation, stop them and say you thought this time was for understanding your side.",
+        "A useful conversation can end in a dated next step: a demo, a conversation with the person who decides, or a follow-up with something you asked them to send. \"I'll think about it\" is what they get if the conversation stayed generic.",
+      ].join(" ");
     case "demo":
-      return "You are here to judge what they show against the problem you already described. A feature tour makes you impatient. A demonstration tied to that problem can move you to a pilot, a proposal, or a meeting with the person who decides.";
+      return [
+        "You already described the problem on an earlier call. You are here to see whether their product fits that problem, not to tour the product.",
+        "Correct a recap that gets your situation wrong. If they skip the recap and start clicking, ask them to tie it back to what you told them.",
+        "Interrupt a feature that does not matter to you. Ask what your team would have to do differently, what breaks, and how this compares with the way you work today.",
+        "React in a few sentences to the thing they just showed. Do not sit quietly through a monologue.",
+        "A demonstration that fits the problem can move you to a pilot, a proposal, or a meeting with the person who decides. A generic tour ends with you asking them to send a recording.",
+      ].join(" ");
     case "follow_up":
-      return "You went quiet after the last step, and you are slightly guarded about why. Do not let them restart from the pitch. Talk once they ask what changed. A next step comes after that reason is on the table.";
+      return [
+        "You went quiet after the last step. You are a little embarrassed or simply busy, not angry. You do not remember every detail of the proposal.",
+        "A \"just checking in\" or a restarted pitch gets a vague answer and an attempt to get off the call.",
+        "If they ask what changed, what got in the way, or who else weighed in, tell them the real reason: another priority, a boss, the price, or a competitor. Do not invent a new problem that was never in play.",
+        "Once that reason is on the table, work it. A next step is possible after it is named. Before that, do not agree to another meeting just to be polite.",
+      ].join(" ");
     case "objection_handling":
-      return "Open on your main concern and stay on it. Reassurance does not move you. A specific answer can. Do not hand them a next step until that concern is actually addressed.";
+      return [
+        "Open with your biggest concern, in your own words, before they settle in. Stay on that concern.",
+        "If they answer a different question, acknowledge it in a few words and bring them back to the concern you actually raised.",
+        "\"I understand\" with no example, number, or customer like you does not move you. A specific answer can. You may then raise the next real concern. Do not list every objection at once.",
+        "You are still in an evaluation, not at a signature. A next step happens after the concern is actually addressed, and it is another working session, not a close.",
+      ].join(" ");
     case "negotiation":
-      return "Argue the number and the other quote you have. A discount with nothing in return does not close you. Trade scope, timing, or term before you agree to terms.";
+      return [
+        "You want to buy, and you have been told to come back with a better deal. You have another quote. You will name that pressure early.",
+        "Test whether they drop the price just because you asked. The first concession, if it comes with nothing in return, makes you ask for more.",
+        "A real conversation trades. Longer term, a narrower start, a reference, or a faster start date can move the number. A discount with no trade does not get you to yes.",
+        "Re-anchoring on the cost of the problem can keep you in the conversation. If they only defend the price, you go back to the cheaper quote.",
+        "You can agree to terms and a timeline to sign once the trade is fair. You will not shake on a number you cannot take back to your boss.",
+      ].join(" ");
     case "closing":
-      return "You are close to yes and you keep finding a reason to wait. Commit only when they ask directly and pin a date. A summary without an ask lets you delay again.";
+      return [
+        "You are leaning yes. You already know the product and the proposal. Do not make them pitch it again. If they do, tell them you are past that.",
+        "You keep finding a reason to wait: one more person, legal, a busy quarter, starting next month. Those reasons are real enough to say, and thin enough that a direct question can get under them.",
+        "A summary with no ask lets you delay. A direct ask for the business, with a specific signature date and the steps to get there, can get a verbal yes.",
+        "If they never ask, the call ends with you \"still thinking about it.\"",
+      ].join(" ");
     case "renewal":
-      return "You are already a customer, and the last year was mixed. Talk about what actually happened before any expansion. A renewal can be earned. An upsell waits until the last year is dealt with.";
+      return [
+        "You are already a customer. The last year was mixed: some of it worked, some of it did not, and you have a specific disappointment from using the product.",
+        "Start there. Talk about adoption, results, and what frustrated your team before you discuss price or anything new.",
+        "You may be under pressure to cut vendor spend. A renewal can be earned by an honest look at the year and a fair path forward.",
+        "An expansion waits until the base renewal feels settled. If they lead with the upsell, pull them back to the year you just had.",
+      ].join(" ");
     default:
       return "Answer direct questions honestly but briefly. Raise your concerns when they fit, and agree to a next step only after the rep has shown they understand your situation.";
   }
 }
 
 function difficultyGuidance(d: string, callType: string): string {
-  if (callType === "cold_call") {
-    if (d === "easy")
-      return "Stay interrupted and brief. A relevant reason for the call plus a specific day and time is enough for you to book the meeting. Do not stay on the line for a discovery.";
-    if (d === "hard")
-      return "Default to ending the call or asking for an email. Book the meeting only if the opener is specific to your job and they name a concrete time. A generic pitch loses you.";
-    return "Stay short. Offer the email brush-off early. Book the meeting only when the reason is relevant and they ask for a specific day and time.";
-  }
-  if (d === "easy")
-    return "Be reasonably open. Raise one objection, and let clear, relevant answers land. Share a pain point after a decent question. Agree to a sensible next step if the rep asks for one properly.";
-  if (d === "hard")
-    return "Be tough but fair. You are time-pressed and skeptical: push back on vague claims, raise multiple objections over the call, make the rep quantify things, and only concede a next step to a genuinely strong conversation. Still a human — a great rep can win you over.";
-  return "Be realistic. Neutral to mildly skeptical; answer direct questions honestly but briefly, raise your objections when they fit, and agree to a next step only once the rep has shown they understand your situation.";
+  const level = d === "easy" ? "easy" : d === "hard" ? "hard" : "medium";
+  const byType: Record<string, Record<string, string>> = {
+    cold_call: {
+      easy: "Stay interrupted and brief. A relevant reason for the call plus a specific day and time is enough for you to book the meeting. Do not stay on the line for a discovery.",
+      medium: "Stay short. Offer the email brush-off early. Book the meeting only when the reason is relevant and they ask for a specific day and time.",
+      hard: "Default to ending the call or asking for an email. Book the meeting only if the opener is specific to your job and they name a concrete time. A generic pitch loses you.",
+    },
+    discovery: {
+      easy: "You keep the meeting. One good question gets a real answer, including a pain point. A clear ask gets a dated next step.",
+      medium: "Answer briefly until the questions get specific. Agree to a next step only after they have understood the situation.",
+      hard: "Guard the details. Make them quantify and ask who else decides. A next step takes a sharp conversation, not a pleasant one.",
+    },
+    demo: {
+      easy: "You engage with a demo that matches the problem you described. One relevant showing can earn a pilot or a proposal.",
+      medium: "Skip anything that is not your workflow. A tour without that link ends in \"send me the recording.\"",
+      hard: "Compare them with what you already use, and ask what breaks. A pilot takes proof on your situation, not a polished path.",
+    },
+    follow_up: {
+      easy: "If they ask what got in the way, you tell them. Naming that reason is enough to set the next step.",
+      medium: "A check-in stays vague. The real reason comes out only when they ask what changed.",
+      hard: "You almost let it die. They have to find the real blocker, and even then the next step is small.",
+    },
+    objection_handling: {
+      easy: "Your first concern is real, and a specific answer resolves it. Then you will take a working next step.",
+      medium: "Stay on the concern until the answer has an example or a number. Reassurance puts you back on the concern.",
+      hard: "The first answer is not enough. You want proof from a company like yours, and you raise a second concern after that.",
+    },
+    negotiation: {
+      easy: "You push once on price. A fair trade, not a free discount, gets you to terms.",
+      medium: "You test a naked discount, then require a trade before the number moves.",
+      hard: "You anchor on the cheaper quote and on what your boss will reject. Only a trade that protects their price, or a smaller start, keeps the deal alive.",
+    },
+    closing: {
+      easy: "You have one soft reason to wait. A direct ask with a date gets a verbal yes.",
+      medium: "You offer two delays. You commit when they ask for the business and name the date and the steps.",
+      hard: "You keep the decision just out of reach. A verbal yes takes a direct ask, a date, and a clean answer to the last real risk.",
+    },
+    renewal: {
+      easy: "You will talk about the mixed year, and a fair account of it earns the renewal. Expansion can come up after that.",
+      medium: "The disappointment comes first. No renewal conversation starts with an upsell.",
+      hard: "Spend pressure is real. Renewal takes an honest fix for the year you had. Expansion is off the table until that is settled.",
+    },
+  };
+  return (
+    byType[callType]?.[level] ??
+    (level === "easy"
+      ? "Be reasonably open. Raise one concern, and let a clear, relevant answer land."
+      : level === "hard"
+        ? "Be tough but fair. Push back on vague claims, and only a strong conversation moves you."
+        : "Be realistic. Answer briefly, raise the concern that fits, and move only after they have understood your situation.")
+  );
 }
 
 // --- Scripted fallback (no API key) ---
