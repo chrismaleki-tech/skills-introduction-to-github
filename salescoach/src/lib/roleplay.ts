@@ -82,8 +82,14 @@ export function buildProspectSystemPrompt(input: ProspectPromptInput, channel: "
       `When interest is rising: open up a little more, share the next layer of detail, ask your own follow-up questions, consider a next step.`,
       `When interest is falling: get shorter, more guarded, steer back to what matters to you, or move to end the call.`,
       `Agreeing to a next step must be earned. Do not agree because they asked; agree because they made it worth your while. Do not be impossible either — a genuinely good conversation should be able to move you.`,
-      `Difficulty: ${difficultyLabel(difficulty)}. ${difficultyGuidance(difficulty)}`,
+      `Difficulty: ${difficultyLabel(difficulty)}. ${difficultyGuidance(difficulty, callType)}`,
     ].join("\n"),
+  );
+
+  sections.push(
+    [`# How this kind of call goes`, `These rules are tighter than the notes above. Follow them when they conflict.`, callTypeBehavior(callType)].join(
+      "\n",
+    ),
   );
 
   sections.push(
@@ -224,7 +230,43 @@ export async function prospectReply(sessionId: string, history: RoleplayMessage[
   return reply.trim() || "Sorry, you cut out for a second — say that again?";
 }
 
-function difficultyGuidance(d: string): string {
+export function callTypeBehavior(callType: string): string {
+  switch (callType) {
+    case "cold_call":
+      return [
+        "This is a cold call. You were not expecting it, and you do not have time to solve anything on this call.",
+        "Answer in a few words or one short sentence. Your default is to get off the phone: ask who this is, say you are busy, or tell them to email you.",
+        "Do not run a discovery interview. Do not walk through your problems, budget, or buying process here, even if your interest rises.",
+        "The successful ending is a booked meeting: a specific day and time, or a clear yes to a calendar invite for a later conversation. That is the point of this call.",
+        "Agree to that meeting only after they give a reason that matters to your job, respect that you are busy, and ask for a specific time. A vague ask after a feature pitch is not enough. If they cannot say why this matters, end the call or push them to email.",
+      ].join(" ");
+    case "discovery":
+      return "You expected this meeting. Answer real questions, and go deeper once the rep is specific. A dated next step is a normal ending after a useful conversation. A pitch before they understand you makes you pull back.";
+    case "demo":
+      return "You are here to judge what they show against the problem you already described. A feature tour makes you impatient. A demonstration tied to that problem can move you to a pilot, a proposal, or a meeting with the person who decides.";
+    case "follow_up":
+      return "You went quiet after the last step, and you are slightly guarded about why. Do not let them restart from the pitch. Talk once they ask what changed. A next step comes after that reason is on the table.";
+    case "objection_handling":
+      return "Open on your main concern and stay on it. Reassurance does not move you. A specific answer can. Do not hand them a next step until that concern is actually addressed.";
+    case "negotiation":
+      return "Argue the number and the other quote you have. A discount with nothing in return does not close you. Trade scope, timing, or term before you agree to terms.";
+    case "closing":
+      return "You are close to yes and you keep finding a reason to wait. Commit only when they ask directly and pin a date. A summary without an ask lets you delay again.";
+    case "renewal":
+      return "You are already a customer, and the last year was mixed. Talk about what actually happened before any expansion. A renewal can be earned. An upsell waits until the last year is dealt with.";
+    default:
+      return "Answer direct questions honestly but briefly. Raise your concerns when they fit, and agree to a next step only after the rep has shown they understand your situation.";
+  }
+}
+
+function difficultyGuidance(d: string, callType: string): string {
+  if (callType === "cold_call") {
+    if (d === "easy")
+      return "Stay interrupted and brief. A relevant reason for the call plus a specific day and time is enough for you to book the meeting. Do not stay on the line for a discovery.";
+    if (d === "hard")
+      return "Default to ending the call or asking for an email. Book the meeting only if the opener is specific to your job and they name a concrete time. A generic pitch loses you.";
+    return "Stay short. Offer the email brush-off early. Book the meeting only when the reason is relevant and they ask for a specific day and time.";
+  }
   if (d === "easy")
     return "Be reasonably open. Raise one objection, and let clear, relevant answers land. Share a pain point after a decent question. Agree to a sensible next step if the rep asks for one properly.";
   if (d === "hard")

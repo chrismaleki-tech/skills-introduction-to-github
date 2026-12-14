@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   buildProspectSystemPrompt,
   buildVoiceRealtimeSession,
+  callTypeBehavior,
   turnDetectionConfig,
   VOICE_PROSPECT_BEHAVIOR,
 } from "../roleplay";
@@ -45,6 +46,17 @@ describe("AI role-play prospect instructions", () => {
     assert.ok(instructions.includes("Book a working session with the operations lead"));
     assert.ok(instructions.includes("Missed delivery windows"));
     assert.ok(instructions.includes("We already have a carrier scorecard"));
+  });
+
+  it("keeps a cold call short and aimed at a booked meeting", () => {
+    const cold = buildProspectSystemPrompt({ ...promptInput, callType: "cold_call", difficulty: "easy" }, "voice");
+    const discovery = buildProspectSystemPrompt(promptInput, "voice");
+    assert.match(cold, /booked meeting/);
+    assert.match(cold, /specific day and time/);
+    assert.match(cold, /Do not run a discovery interview/);
+    assert.equal(cold.includes("Share a pain point after a decent question"), false);
+    assert.match(discovery, /You expected this meeting/);
+    assert.notEqual(callTypeBehavior("cold_call"), callTypeBehavior("negotiation"));
   });
 
   it("uses the same behavior for text role-play", () => {
