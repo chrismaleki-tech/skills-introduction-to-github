@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { CALL_TYPE_RUBRICS } from "@/lib/call-type-rubrics";
 import { currentUser, isManagerRole } from "@/lib/session";
 import { parseDimensions } from "@/lib/types";
-import { Card, EmptyState, PageHeader } from "@/components/ui";
-import { ActivateRubricButton, CloneRubricButton } from "@/components/settings/rubric-actions";
+import { Card, EmptyState, LinkButton, PageHeader } from "@/components/ui";
+import { ActivateRubricButton, CloneRubricButton, CreateRubricButton } from "@/components/settings/rubric-actions";
 
 function fmtWeight(total: number): string {
   return total % 1 === 0 ? String(total) : total.toFixed(1);
@@ -27,15 +28,44 @@ export default async function RubricsPage() {
     <div>
       <PageHeader
         title="Rubrics"
-        subtitle="Role-plays are scored on the rubric for that call type. The active rubric is what an uploaded call uses when it has no call type."
+        subtitle="Role-plays use the call type rubric. Your active rubric scores an uploaded call that has no call type."
+        actions={<CreateRubricButton />}
       />
 
-      <h2 className="text-sm font-medium text-muted uppercase tracking-wider mb-3">Your rubrics</h2>
+      <h2 className="text-sm font-medium text-muted uppercase tracking-wider mb-3">Call type rubrics</h2>
+      <p className="text-sm text-muted mb-4">
+        A role-play is scored on the rubric for that call. These are built in.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {CALL_TYPE_RUBRICS.map((rubric) => (
+          <Card key={rubric.callType}>
+            <Link
+              href={`/rubrics/call-types/${rubric.callType}`}
+              className="font-medium hover:text-brand transition-colors"
+            >
+              {rubric.name}
+            </Link>
+            <p className="text-sm text-muted mt-1.5">{rubric.description}</p>
+            <p className="text-xs text-muted mt-3">{rubric.dimensions.map((dimension) => dimension.name).join(" · ")}</p>
+            <div className="mt-4">
+              <LinkButton href={`/rubrics/call-types/${rubric.callType}`} variant="secondary">
+                View
+              </LinkButton>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      <h2 className="text-sm font-medium text-muted uppercase tracking-wider mb-3 mt-10">Your rubrics</h2>
+      <p className="text-sm text-muted mb-4">
+        Create one from scratch, or clone a preset and edit the copy. The active rubric scores an uploaded call
+        that has no call type.
+      </p>
       {orgRubrics.length === 0 ? (
         <Card>
           <EmptyState
             title="No rubrics yet"
-            hint="Clone a preset from the library below to create an editable copy for your team."
+            hint="Create a rubric from scratch, or clone a preset from the library below."
           />
         </Card>
       ) : (
