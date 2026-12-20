@@ -69,7 +69,5 @@ async function groundedScore(id: string, user: Awaited<ReturnType<typeof current
     select: { grade: { select: { overallScore: true, gradedBy: true } } },
   });
   if (!result?.grade) return NextResponse.json({ error: "Session not found" }, { status: 404 });
-  return NextResponse.json({
-    overallScore: result.grade.gradedBy === "mock" ? null : result.grade.overallScore,
-  }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ overallScore: result.grade.overallScore }, { headers: { "Cache-Control": "no-store" } });
 }

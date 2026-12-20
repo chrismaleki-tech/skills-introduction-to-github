@@ -163,12 +163,10 @@ export default async function RoleplayPage() {
                       </td>
                       <td className="px-5 py-3 text-muted">{s.mode === "VOICE" ? "Voice" : "Text"}</td>
                       <td className="px-5 py-3">
-                        <StatusPill status={s.customerBrief && s.grade?.gradedBy === "mock" ? "COMPLETED" : s.status} />
+                        <StatusPill status={s.status} />
                       </td>
                       <td className="px-5 py-3">
-                        {s.grade && s.customerBrief && s.grade.gradedBy === "mock" ? (
-                          <span className="text-muted text-xs">Not scored</span>
-                        ) : s.grade ? (
+                        {s.grade ? (
                           <ScoreBadge score={s.grade.managerOverrideScore ?? s.grade.overallScore} size="sm" />
                         ) : (
                           <span className="text-muted text-xs">—</span>
