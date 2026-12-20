@@ -53,6 +53,16 @@ describe("preview audit target", () => {
     assert.match(sql, /CREATE TABLE IF NOT EXISTS "AdminAudit"/);
   });
 
+  it("the customer-context production migration refuses every database except neondb", () => {
+    const sql = readFileSync(new URL("../../../prisma/sql/2026-12-20-customer-context-production.sql", import.meta.url), "utf8");
+    assert.match(sql, /current_database\(\) IS DISTINCT FROM 'neondb'/);
+    assert.equal(sql.includes("erota_preview"), false);
+    assert.match(sql, /Do not run prisma db push/);
+    assert.match(sql, /ADD COLUMN IF NOT EXISTS "customerBriefId"/);
+    assert.match(sql, /CREATE TABLE IF NOT EXISTS "CustomerBrief"/);
+    assert.match(sql, /CREATE UNIQUE INDEX IF NOT EXISTS "User_orgId_id_key"/);
+  });
+
   it("the live script does not read the all-environment unpooled URL", () => {
     const script = readFileSync(new URL("../../../scripts/admin-preview-audit.ts", import.meta.url), "utf8");
     assert.equal(script.includes("DATABASE_URL_UNPOOLED"), false);

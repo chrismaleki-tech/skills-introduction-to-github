@@ -4,7 +4,7 @@ Customer Context is a read-only preparation workspace for a client's accounts, c
 
 ## Enable an approved workspace
 
-1. Apply the additive Prisma schema to the target database through the normal reviewed release process, before deploying the app. Do not apply a preview against production.
+1. Apply [`prisma/sql/2026-12-20-customer-context-production.sql`](prisma/sql/2026-12-20-customer-context-production.sql) to production database `neondb` before deploying the app. Do not run `prisma db push` against production, and do not apply a preview against production.
 2. Set `CUSTOMER_CONTEXT_WORKSPACES` to a comma-separated list of Erota workspace IDs (or slugs). Without the flag the customer UI and API are unavailable. Start with one pilot workspace; removing the flag suspends access.
 3. If using a live source, provision a server-side `CUSTOMER_CONTEXT_SOURCES` entry bound to that workspace ID. Use the source's read-only authorization; no live credentials are entered in the browser. Example shape (values are placeholders, not actual credentials):
 
