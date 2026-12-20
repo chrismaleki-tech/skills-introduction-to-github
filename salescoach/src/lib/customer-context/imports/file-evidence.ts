@@ -22,6 +22,7 @@ const formats = {
   jpg: { mime: ["image/jpeg"], maxBytes: 10 * MiB, family: "image" },
   webp: { mime: ["image/webp"], maxBytes: 10 * MiB, family: "image" },
   mp3: { mime: ["audio/mpeg", "audio/mp3"], maxBytes: 50 * MiB, family: "media" },
+  aac: { mime: ["audio/aac"], maxBytes: 50 * MiB, family: "media" },
   wav: { mime: ["audio/wav", "audio/wave", "audio/x-wav"], maxBytes: 50 * MiB, family: "media" },
   flac: { mime: ["audio/flac", "audio/x-flac"], maxBytes: 50 * MiB, family: "media" },
   ogg: { mime: ["audio/ogg", "application/ogg"], maxBytes: 50 * MiB, family: "media" },
@@ -86,6 +87,7 @@ function isFormat(bytes: Uint8Array, format: Format): boolean {
     case "wav": return has("RIFF") && has("WAVE", 8);
     case "flac": return has("fLaC");
     case "ogg": return has("OggS");
+    case "aac": return head.length >= 7 && head[0] === 0xff && (head[1] & 0xf6) === 0xf0;
     case "mp3": return has("ID3") || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
     case "m4a": case "mp4": return head.length >= 12 && has("ftyp", 4);
     case "mov": return has("ftyp", 4) && (has("qt  ", 8) || head.includes("qt  ", 16));

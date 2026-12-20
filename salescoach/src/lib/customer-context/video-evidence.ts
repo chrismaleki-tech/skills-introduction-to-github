@@ -30,7 +30,7 @@ type Probe = {
 };
 
 /** Workers can opt in explicitly without spawning a process to check availability. */
-export function isVideoEvidenceConfigured(env: NodeJS.ProcessEnv = process.env) {
+export function isVideoEvidenceConfigured(env: Record<string, string | undefined> = process.env) {
   return Boolean(env.EROTA_FFMPEG_PATH?.trim() && env.EROTA_FFPROBE_PATH?.trim());
 }
 
@@ -72,7 +72,7 @@ function getDemuxer(buffer: Buffer, contentType: string): Demuxer {
       const size = buffer.readUInt32BE(0);
       if (size === 1 && buffer.length >= 16) {
         const extendedSize = buffer.readBigUInt64BE(8);
-        if (extendedSize >= 16n && extendedSize <= BigInt(buffer.length)) return "mov";
+        if (extendedSize >= BigInt(16) && extendedSize <= BigInt(buffer.length)) return "mov";
       } else if ((size >= 8 && size <= buffer.length) || (size === 0 && box === "mdat")) {
         return "mov";
       }
@@ -98,6 +98,7 @@ async function mediaTool(
   try {
     return await run(executable, args, {
       shell: false, encoding: "buffer", maxBuffer, timeout, killSignal: "SIGKILL",
+      env: { PATH: process.env.PATH, LANG: "C", NODE_ENV: process.env.NODE_ENV },
     });
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;

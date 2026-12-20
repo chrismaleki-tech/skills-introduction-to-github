@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { visibleRecord, usableConnection } from "./access";
 import { customerContextEnabled, parseObject, provisionedSource, shortText } from "./config";
-import { deriveFileEvidence, fileEvidenceType } from "./imports";
+import { deriveFileEvidence, fileEvidenceAvailability, fileEvidenceType } from "./imports";
 import { fetchGongRecording } from "./providers";
-import { lockConnection, removeRecords } from "./records";
-import { extractVideoEvidence } from "./video-evidence";
+import { invalidateBriefs, lockConnection, removeRecords } from "./records";
+import { extractVideoEvidence, isVideoEvidenceConfigured } from "./video-evidence";
 import { assertScope, ContextError, type Scope } from "./workspace";
 import {
   customerAssetRef, deleteCustomerAsset, prepareCustomerAsset, readCustomerAsset, verifyCustomerAsset, writeCustomerAsset,
@@ -138,7 +138,12 @@ export async function processCustomerFile(db: PrismaClient, orgId: string, id: s
         ...source, since: job.createdAt.toISOString(), until: now.toISOString(),
       }, job.record.parent.externalId, job.remoteMedia);
       buffer = Buffer.from(recording.bytes);
-      input = { fileName: recording.fileName, contentType: recording.contentType, transcript: undefined };
+      const extensions: Record<string, string> = {
+        "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "m4a", "audio/x-m4a": "m4a",
+        "audio/aac": "aac", "audio/wav": "wav", "audio/x-wav": "wav", "audio/webm": "webm",
+        "audio/ogg": "ogg", "audio/flac": "flac", "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov",
+      };
+      input = { fileName: `gong-recording.${extensions[recording.mime] ?? ""}`, contentType: recording.mime, transcript: undefined };
       const existing = await db.customerRecord.findMany({
         where: {
           orgId, connectionId: job.record.connectionId, deletedAt: null,
@@ -154,9 +159,11 @@ export async function processCustomerFile(db: PrismaClient, orgId: string, id: s
       if (!input.contentType.startsWith("video/")) throw error;
       return null;
     });
-    const visuals = input.contentType.startsWith("video/")
-      ? await extractVideoEvidence({ buffer, contentType: input.contentType }, async (image) =>
-        (await deriveFileEvidence({ buffer: image, fileName: "frame.png", contentType: "image/png" })).text)
+    const visuals = input.contentType.startsWith("video/") && isVideoEvidenceConfigured()
+      ? await extractVideoEvidence({ buffer, contentType: input.contentType }, {
+        ocr: fileEvidenceAvailability().ocr ? async (image) =>
+          (await deriveFileEvidence({ buffer: image.buffer, fileName: "frame.jpg", contentType: image.contentType })).text : undefined,
+      }).catch(() => null)
       : null;
     const text = shortText([visuals?.text, speech?.text].filter(Boolean).join("\n\n"), 20_000);
     const fields = JSON.stringify({ ...(speech?.fields ?? {}), ...(visuals?.fields ?? {}) });
@@ -205,7 +212,10 @@ export async function retainCustomerContext(db: PrismaClient, orgId: string, bef
     ] },
     select: { id: true }, take: 100,
   });
-  await db.$transaction((tx) => removeRecords(tx, orgId, records.map(({ id }) => id), now, true));
+  await db.$transaction(async (tx) => {
+    await removeRecords(tx, orgId, records.map(({ id }) => id), now, true);
+    await invalidateBriefs(tx, orgId, { createdAt: { lt: before } }, now);
+  });
 
   // Wait beyond the presign lifetime so an unused link cannot recreate an
   // object after cleanup. Originals are temporary even on successful imports.

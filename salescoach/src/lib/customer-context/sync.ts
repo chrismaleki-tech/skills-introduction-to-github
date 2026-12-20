@@ -144,9 +144,13 @@ async function reviewGongSource(db: PrismaClient, connection: CustomerConnection
   });
   if (!rows.length) return;
   try {
-    const visible = new Set(await verifyGongCalls({
-      ...source, since: connection.createdAt.toISOString(), until: now.toISOString(),
-    }, rows.map((row) => row.externalId)));
+    const visible = new Set<string>();
+    for (let offset = 0; offset < rows.length; offset += 10) {
+      const verified = await verifyGongCalls({
+        ...source, since: connection.createdAt.toISOString(), until: now.toISOString(),
+      }, rows.slice(offset, offset + 10).map((row) => row.externalId));
+      for (const id of verified) visible.add(id);
+    }
     await db.$transaction(async (tx) => {
       const current = await lockConnection(tx, orgId, id);
       if (current?.status !== "READY" || current.error) return;

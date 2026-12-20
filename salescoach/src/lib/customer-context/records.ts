@@ -132,11 +132,14 @@ export async function removeRecords(tx: ContextDb, orgId: string, ids: string[],
   ids = [...new Set([...ids, ...derivatives.map(({ id }) => id)])];
   await tx.customerRecord.updateMany({
     where: { orgId, id: { in: ids }, deletedAt: null },
-    data: { deletedAt: now, suppressResync, title: "Removed source record", text: null, fieldsJson: "{}", sourceUrl: null },
+    data: {
+      deletedAt: now, suppressResync, title: "Removed source record", text: null,
+      fieldsJson: "{}", refsJson: "[]", sourceUrl: null,
+    },
   });
   await tx.customerFileJob.updateMany({
     where: { orgId, recordId: { in: ids } },
-    data: { status: "PURGE" },
+    data: { status: "PURGE", fileName: "Removed source file", transcript: null },
   });
   await invalidateBriefs(tx, orgId, { evidence: { some: { recordId: { in: ids } } } }, now);
 }
