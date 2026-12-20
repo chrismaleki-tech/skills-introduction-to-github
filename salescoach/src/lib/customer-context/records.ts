@@ -71,6 +71,9 @@ export async function resolveLinks(
   tx: ContextDb, source: Source, refs: ExternalRef[], recordKind: string, createIdentity = false,
 ) {
   const byKind = idMap(refs);
+  // A CRM object's primary ID is the first reference of its own type; e.g.
+  // an account may also have an account-valued parent relationship.
+  if (isIdentityKind(recordKind) && createIdentity) byKind[recordKind] = byKind[recordKind].slice(0, 1);
   if (Object.values(byKind).some((group) => group.length > 1)) return null;
   const identities: Partial<Record<ExternalRef["kind"], string>> = {};
   for (const kind of IDENTITY_KINDS) {
@@ -122,6 +125,11 @@ export async function invalidateBriefs(tx: ContextDb, orgId: string, filter: Pri
 
 export async function removeRecords(tx: ContextDb, orgId: string, ids: string[], now = new Date(), suppressResync = false) {
   if (!ids.length) return;
+  const derivatives = await tx.customerRecord.findMany({
+    where: { orgId, parentId: { in: ids }, deletedAt: null },
+    select: { id: true },
+  });
+  ids = [...new Set([...ids, ...derivatives.map(({ id }) => id)])];
   await tx.customerRecord.updateMany({
     where: { orgId, id: { in: ids }, deletedAt: null },
     data: { deletedAt: now, suppressResync, title: "Removed source record", text: null, fieldsJson: "{}", sourceUrl: null },
@@ -165,6 +173,7 @@ export async function applySourceRecord(tx: ContextDb, source: Source, record: S
     refsJson: JSON.stringify(refs),
     occurredAt: date(record.occurredAt),
     sourceUpdatedAt,
+    sourceCheckedAt: source.provider === "GONG" ? now : null,
     syncedAt: now,
     deletedAt: null,
     manualRequired: record.matchRequired === true,
@@ -176,6 +185,10 @@ export async function applySourceRecord(tx: ContextDb, source: Source, record: S
   if (previous && (previous.accountId !== data.accountId || previous.dealId !== data.dealId
     || previous.contactId !== data.contactId || previous.visibility !== data.visibility)) {
     await invalidateBriefs(tx, source.orgId, { evidence: { some: { recordId: previous.id } } }, now);
+    const derivatives = await tx.customerRecord.findMany({
+      where: { orgId: source.orgId, parentId: previous.id, deletedAt: null }, select: { id: true },
+    });
+    await removeRecords(tx, source.orgId, derivatives.map(({ id }) => id), now);
   }
   return tx.customerRecord.upsert({
     where,

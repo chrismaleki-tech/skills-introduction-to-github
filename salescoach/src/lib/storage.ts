@@ -1,12 +1,13 @@
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { mkdir, readFile, writeFile } from "fs/promises";
+import { mkdir, readFile, stat, unlink, writeFile } from "fs/promises";
 import path from "path";
 import { randomUUID } from "crypto";
 
@@ -146,4 +147,73 @@ export async function readAudio(audioPath: string): Promise<{ buffer: Buffer; ex
   }
 
   throw new Error(`Unknown audio storage scheme: ${scheme}`);
+}
+
+export function customerAssetRef(orgId: string, id: string, backend = storageBackend()) {
+  if (!/^[\w-]{1,120}$/.test(orgId) || !/^[\w-]{1,120}$/.test(id)) throw new Error("Invalid asset identity.");
+  return `${backend}:orgs/${orgId}/customer-assets/${id}`;
+}
+
+function customerAssetLocation(ref: string, orgId: string) {
+  const [backend, key, extra] = ref.split(":");
+  const id = key?.split("/").at(-1);
+  if (extra || !id || (backend !== "s3" && backend !== "local") || ref !== customerAssetRef(orgId, id, backend)) {
+    throw new Error("Invalid customer asset reference.");
+  }
+  return { backend, key, local: path.join(/* turbopackIgnore: true */ process.cwd(), "uploads", key) };
+}
+
+export async function prepareCustomerAsset(orgId: string, id: string, length: number, contentType: string) {
+  if (!s3Configured()) throw new Error("Durable customer asset storage is not configured.");
+  const ref = customerAssetRef(orgId, id, "s3");
+  const { key } = customerAssetLocation(ref, orgId);
+  const uploadUrl = await getSignedUrl(s3(), new PutObjectCommand({
+    Bucket: process.env.S3_BUCKET!, Key: key, ContentLength: length, ContentType: contentType,
+  }), { expiresIn: 5 * 60, signableHeaders: new Set(["content-type", "content-length"]) });
+  return { ref, uploadUrl };
+}
+
+export async function writeCustomerAsset(ref: string, orgId: string, buffer: Buffer, contentType: string) {
+  const { backend, key, local } = customerAssetLocation(ref, orgId);
+  if (backend === "s3") {
+    await s3().send(new PutObjectCommand({
+      Bucket: process.env.S3_BUCKET!, Key: key, Body: buffer, ContentType: contentType, ContentLength: buffer.length,
+    }));
+  } else {
+    await mkdir(path.dirname(local), { recursive: true });
+    await writeFile(local, buffer, { flag: "wx" });
+  }
+}
+
+export async function verifyCustomerAsset(ref: string, orgId: string, length: number, contentType: string) {
+  const { backend, key, local } = customerAssetLocation(ref, orgId);
+  if (backend === "local") return (await stat(local)).size === length;
+  const result = await s3().send(new HeadObjectCommand({ Bucket: process.env.S3_BUCKET!, Key: key }));
+  return result.ContentLength === length && result.ContentType === contentType;
+}
+
+export async function readCustomerAsset(ref: string, orgId: string, length: number, contentType: string) {
+  const { backend, key, local } = customerAssetLocation(ref, orgId);
+  if (backend === "local") {
+    if ((await stat(local)).size !== length) throw new Error("Asset size changed.");
+    return readFile(local);
+  }
+  const result = await s3().send(new GetObjectCommand({ Bucket: process.env.S3_BUCKET!, Key: key }));
+  if (result.ContentLength !== length || result.ContentType !== contentType || !result.Body) {
+    throw new Error("Asset size or type changed.");
+  }
+  const bytes = await result.Body.transformToByteArray();
+  if (bytes.length !== length) throw new Error("Asset size changed.");
+  return Buffer.from(bytes);
+}
+
+export async function deleteCustomerAsset(ref: string, orgId: string) {
+  const { backend, key, local } = customerAssetLocation(ref, orgId);
+  if (backend === "s3") {
+    await s3().send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET!, Key: key }));
+  } else {
+    await unlink(local).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+    });
+  }
 }

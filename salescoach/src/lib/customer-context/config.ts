@@ -31,7 +31,13 @@ export function safeSourceUrl(value: unknown) {
     const url = new URL(value);
     if (url.protocol !== "https:" || url.username || url.password) return null;
     // URLs persisted as provenance are record links, not signed media URLs.
+    const identifiers = new URLSearchParams();
+    for (const [key, val] of url.searchParams) {
+      if (["id", "call-id", "objectId", "etn", "pagetype", "appid"].includes(key)
+        && /^[A-Za-z0-9._{}-]{1,120}$/.test(val)) identifiers.set(key, val);
+    }
     url.search = "";
+    url.search = identifiers.toString();
     url.hash = "";
     return url.href;
   } catch { return null; }

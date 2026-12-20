@@ -6,6 +6,7 @@ import { parseObject, shortText } from "./config";
 type Viewer = Parameters<typeof visibleRecord>[0];
 export type Scope = { accountId: string; dealId?: string; contactId?: string };
 const LINKED = ["MATCHED", "MANUAL"];
+const CRM_PROVIDERS = ["SALESFORCE", "HUBSPOT", "DYNAMICS"];
 
 export class ContextError extends Error {
   constructor(message: string, public readonly status = 400) { super(message); }
@@ -21,10 +22,17 @@ export async function assertScope(tx: ContextDb, viewer: Viewer, scope: Scope) {
   const where: Prisma.CustomerRecordWhereInput = {
     ...visibleRecord(viewer), matchStatus: { in: LINKED }, accountId: scope.accountId,
   };
+  async function authoritative(filter: Prisma.CustomerRecordWhereInput) {
+    const available = { ...where, ...filter };
+    const orderBy = [{ syncedAt: "desc" as const }, { id: "asc" as const }];
+    return await tx.customerRecord.findFirst({
+      where: { AND: [available, { connection: { provider: { in: CRM_PROVIDERS } } }] }, orderBy,
+    }) ?? tx.customerRecord.findFirst({ where: available, orderBy });
+  }
   const [account, deal, contact] = await Promise.all([
-    tx.customerRecord.findFirst({ where: { ...where, kind: "ACCOUNT" }, orderBy: { syncedAt: "desc" } }),
-    scope.dealId ? tx.customerRecord.findFirst({ where: { ...where, kind: "DEAL", dealId: scope.dealId }, orderBy: { syncedAt: "desc" } }) : null,
-    scope.contactId ? tx.customerRecord.findFirst({ where: { ...where, kind: "CONTACT", contactId: scope.contactId }, orderBy: { syncedAt: "desc" } }) : null,
+    authoritative({ kind: "ACCOUNT" }),
+    scope.dealId ? authoritative({ kind: "DEAL", dealId: scope.dealId }) : null,
+    scope.contactId ? authoritative({ kind: "CONTACT", contactId: scope.contactId }) : null,
   ]);
   if (!account || (scope.dealId && !deal) || (scope.contactId && !contact)) {
     throw new ContextError("Customer, deal, or contact not found.", 404);
@@ -77,11 +85,12 @@ export async function listAccounts(tx: ContextDb, viewer: Viewer, query: string,
 }
 
 function evidenceWhere(viewer: Viewer, scope: Scope, forBrief: boolean): Prisma.CustomerRecordWhereInput {
+  const visibility = visibleRecord(viewer);
   return {
-    ...visibleRecord(viewer), accountId: scope.accountId, matchStatus: { in: LINKED },
+    ...visibility, accountId: scope.accountId, matchStatus: { in: LINKED },
     kind: { in: ["EVIDENCE", "PIPELINE_EVENT"] },
     ...(forBrief || scope.dealId ? { OR: [{ dealId: null }, ...(scope.dealId ? [{ dealId: scope.dealId }] : [])] } : {}),
-    ...(scope.contactId ? { AND: [{ OR: [{ contactId: null }, { contactId: scope.contactId }] }] } : {}),
+    AND: [visibility, ...(scope.contactId ? [{ OR: [{ contactId: null }, { contactId: scope.contactId }] }] : [])],
     // A queued file has an identifier but isn't evidence until processed.
     NOT: { fileJob: { status: { in: ["UPLOADING", "QUEUED", "PROCESSING", "ERROR", "PURGE"] } } },
   };
@@ -161,7 +170,11 @@ export async function draftCustomerBrief(tx: ContextDb, viewer: Viewer, scope: S
   const [timeline, attributed] = await Promise.all([
     tx.customerRecord.findMany({ where, orderBy: [{ occurredAt: { sort: "desc", nulls: "last" } }, { syncedAt: "desc" }, { id: "asc" }], take: 12 }),
     tx.customerRecord.findMany({
-      where: { AND: [where, { visibility: "BUYER", ...(scope.contactId ? { contactId: scope.contactId } : {}) }] },
+      where: { AND: [where, {
+        visibility: "BUYER",
+        ...(scope.dealId ? { dealId: scope.dealId } : {}),
+        ...(scope.contactId ? { contactId: scope.contactId } : {}),
+      }] },
       orderBy: [{ occurredAt: { sort: "desc", nulls: "last" } }, { syncedAt: "desc" }, { id: "asc" }],
       take: 10,
     }),

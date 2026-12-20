@@ -8,12 +8,21 @@ export function usableConnection(user: Viewer): Prisma.CustomerConnectionWhereIn
   return {
     orgId: user.orgId,
     status: { in: ["READY", "QUEUED", "SYNCING"] },
+    error: null,
     grants: { some: { orgId: user.orgId, userId: user.id, user: { removedAt: null } } },
   };
 }
 
 export function visibleRecord(user: Viewer): Prisma.CustomerRecordWhereInput {
-  return { orgId: user.orgId, deletedAt: null, connection: usableConnection(user) };
+  const recent = new Date(Date.now() - 7 * 86_400_000);
+  return {
+    orgId: user.orgId, deletedAt: null, connection: usableConnection(user),
+    AND: [{ OR: [
+      { connection: { provider: { not: "GONG" } } },
+      { sourceCheckedAt: { gte: recent } },
+      { parent: { deletedAt: null, sourceCheckedAt: { gte: recent } } },
+    ] }],
+  };
 }
 
 export function visibleCustomerBrief(user: Viewer): Prisma.CustomerBriefWhereInput {

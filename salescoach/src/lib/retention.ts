@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { deleteAudio } from "./storage";
+import { retainCustomerContext } from "./customer-context/files";
 
 const BATCH_SIZE = 100;
 
@@ -36,6 +37,8 @@ export async function runRetention(now = new Date()) {
   let audioDeleted = 0;
   let callsDeleted = 0;
   let roleplaysDeleted = 0;
+  let customerRecordsRemoved = 0;
+  let customerOriginalsRemoved = 0;
 
   for (const org of orgs) {
     const audioBefore = daysBefore(now, org.audioRetentionDays);
@@ -59,6 +62,9 @@ export async function runRetention(now = new Date()) {
     }
 
     const dataBefore = daysBefore(now, org.dataRetentionDays);
+    const customer = await retainCustomerContext(db, org.id, dataBefore, now);
+    customerRecordsRemoved += customer.customerRecordsRemoved;
+    customerOriginalsRemoved += customer.customerOriginalsRemoved;
     const expiredCalls = await db.call.findMany({
       where: { orgId: org.id, callDate: { lt: dataBefore } },
       select: { id: true, audioPath: true },
@@ -94,6 +100,8 @@ export async function runRetention(now = new Date()) {
     roleplaysDeleted,
     leadsDeleted: expiredLeads.count,
     rateLimitBucketsDeleted: expiredRateLimits.count,
+    customerRecordsRemoved,
+    customerOriginalsRemoved,
   };
 }
 

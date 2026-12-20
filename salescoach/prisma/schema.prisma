@@ -340,6 +340,7 @@ model CustomerRecord {
   refsJson       String   @default("[]")
   occurredAt     DateTime?
   sourceUpdatedAt DateTime?
+  sourceCheckedAt DateTime?
   syncedAt       DateTime @default(now())
   deletedAt      DateTime?
   suppressResync Boolean  @default(false)
@@ -353,11 +354,16 @@ model CustomerRecord {
   contact        CustomerEntity? @relation("CustomerContact", fields: [orgId, contactId], references: [orgId, id])
   briefEvidence  CustomerBriefEvidence[]
   fileJob        CustomerFileJob?
+  parentId       String?
+  parent         CustomerRecord? @relation("CustomerDerivedEvidence", fields: [orgId, parentId], references: [orgId, id])
+  derivatives    CustomerRecord[] @relation("CustomerDerivedEvidence")
 
   @@unique([orgId, id])
   @@unique([connectionId, kind, externalId])
   @@index([orgId, accountId, dealId, contactId])
   @@index([orgId, matchStatus, kind])
+  @@index([connectionId, sourceCheckedAt])
+  @@index([orgId, parentId])
 }
 
 model CustomerBrief {
@@ -403,6 +409,7 @@ model CustomerFileJob {
   status          String   @default("QUEUED") // UPLOADING | QUEUED | PROCESSING | READY | ERROR | PURGE
   transcript      String?
   byteLength      Int
+  remoteMedia     String?
   leaseId         String?
   leaseExpiresAt  DateTime?
   createdAt       DateTime @default(now())
