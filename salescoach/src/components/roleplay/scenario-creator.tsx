@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui";
 import { buildScenarioDraft, QUICK_START_TEMPLATES, type BuilderInput, type ScenarioDraft } from "@/lib/scenario-builder";
@@ -17,8 +18,8 @@ import {
 import type { ProspectAttitude } from "@/lib/types";
 import { Field, ScenarioEditor, type ScenarioAnalysis } from "./scenario-editor";
 
-// Three ways in, one way out: every path produces a ScenarioDraft that the
-// user reviews in ScenarioEditor before saving or starting a call.
+// The generic paths produce a ScenarioDraft for ScenarioEditor. Customer
+// practice uses the customer workspace's source-backed briefing review.
 
 type Path = "quick" | "build" | "website";
 
@@ -27,12 +28,14 @@ const CUSTOM = "__custom__";
 export function ScenarioCreator({
   defaultOffering,
   voiceEnabled,
+  customerContextAvailable = false,
   seed,
   initialPath = "quick",
   initialTemplate,
 }: {
   defaultOffering: string;
   voiceEnabled: boolean;
+  customerContextAvailable?: boolean;
   seed: number;
   initialPath?: Path;
   initialTemplate?: string;
@@ -85,7 +88,7 @@ export function ScenarioCreator({
 
   return (
     <div className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={`grid gap-3 ${customerContextAvailable ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
         <PathCard
           active={path === "quick"}
           onClick={() => setPath("quick")}
@@ -107,6 +110,15 @@ export function ScenarioCreator({
           blurb="Paste a prospect's site. We'll draft a scenario from it."
           icon={<GlobeIcon />}
         />
+        {customerContextAvailable && (
+          <Link href="/customers/rehearse" className="flex items-start gap-3 rounded-xl border border-line bg-surface p-4 text-left transition-colors hover:border-accent/50">
+            <span className="mt-0.5 shrink-0 rounded-lg bg-surface-2 p-2 text-muted"><CustomerIcon /></span>
+            <span>
+              <span className="block text-sm font-medium">Create from customer</span>
+              <span className="mt-0.5 block text-xs text-muted">Rehearse a conversation using an account, opportunity and source evidence.</span>
+            </span>
+          </Link>
+        )}
       </div>
 
       {path === "quick" && <QuickStart defaultOffering={defaultOffering} seed={seed} initialTemplate={initialTemplate} onDraft={(draft) => setResult({ draft })} />}
@@ -572,6 +584,15 @@ function GlobeIcon() {
     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="9" />
       <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+    </svg>
+  );
+}
+
+function CustomerIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m5 9v-2a4 4 0 0 0-3-4" />
     </svg>
   );
 }

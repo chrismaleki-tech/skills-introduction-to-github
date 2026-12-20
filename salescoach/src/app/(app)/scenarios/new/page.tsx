@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
 import { parseCompanyProfile } from "@/lib/types";
 import { voiceAvailable } from "@/lib/roleplay";
+import { customerContextEnabled } from "@/lib/customer-context/config";
 import { PageHeader } from "@/components/ui";
 import { ScenarioCreator } from "@/components/roleplay/scenario-creator";
 
@@ -37,6 +38,7 @@ export default async function NewScenarioPage({
       <ScenarioCreator
         defaultOffering={profile.description.slice(0, 300)}
         voiceEnabled={voiceAvailable()}
+        customerContextAvailable={!user.removedAt && customerContextEnabled(user.orgId, user.org.slug)}
         seed={scenarioCount}
         initialPath={path}
         initialTemplate={template}

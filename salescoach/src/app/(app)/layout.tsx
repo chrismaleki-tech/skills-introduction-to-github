@@ -12,6 +12,7 @@ import { fmtMinutes, trialStatus } from "@/lib/usage";
 import { MobileNav } from "@/components/mobile-nav";
 import { BrandMark } from "@/components/brand-logo";
 import { ClerkRoot } from "@/components/clerk-root";
+import { customerContextEnabled } from "@/lib/customer-context/config";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
@@ -33,6 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(manager ? [{ href: "/dashboard", label: "Team Dashboard" }] : []),
     { href: "/me", label: "My Performance" },
     { href: "/calls", label: "Calls" },
+    ...(!user.removedAt && customerContextEnabled(user.orgId, user.org.slug) ? [{ href: "/customers", label: "Customers" }] : []),
     { href: "/roleplay", label: "Role-Play" },
     { href: "/scenarios", label: "Scenarios" },
     { href: "/assignments", label: "Assignments" },
