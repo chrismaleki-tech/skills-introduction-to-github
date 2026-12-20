@@ -124,7 +124,7 @@ export function CustomerRehearsal({ initialScope, voiceEnabled }: { initialScope
           <div>
             <h2 className="text-xl font-semibold">Review rehearsal brief</h2>
             <p className="mt-1 text-sm text-muted">
-              {[account?.title, deal?.title, contact?.title, selectedScenario?.title].filter(Boolean).join(" · ")}
+              {[account?.title, deal?.title, contact?.title, review.draft.scenarioTitle ?? selectedScenario?.title].filter(Boolean).join(" · ")}
             </p>
           </div>
           <Card title="Editable simulation choices">
@@ -134,7 +134,7 @@ export function CustomerRehearsal({ initialScope, voiceEnabled }: { initialScope
                 <input className={inputClass} value={objective} maxLength={500} disabled={!!busy} onChange={(e) => { setObjective(e.target.value); setSaved(undefined); }} />
               </Field>
               <Field title="Simulated situation (assumption)">
-                <textarea className={inputClass} rows={3} value={situation} maxLength={900} disabled={!!busy} onChange={(e) => { setSituation(e.target.value); setSaved(undefined); }} />
+                <textarea className={inputClass} rows={3} value={situation} maxLength={600} disabled={!!busy} onChange={(e) => { setSituation(e.target.value); setSaved(undefined); }} />
               </Field>
               <p className="text-sm text-muted">The simulated situation is your practice setup, not a customer fact. Sourced facts, pain points and objections are read-only and stay tied to their sources.</p>
             </div>
@@ -149,7 +149,7 @@ export function CustomerRehearsal({ initialScope, voiceEnabled }: { initialScope
                   <FactList title="Sourced objections" values={review.draft.buyer.objections} />
                 </div>
               </Card>
-              <EvidenceList title="Buyer-visible citations" records={buyerCitations} connections={connections} empty="No buyer-visible citations in this brief." />
+              <EvidenceList title="Buyer-visible citations" records={buyerCitations} connections={connections} contacts={details.data?.contacts} empty="No buyer-visible citations in this brief." />
             </div>
             <div className="space-y-4">
               <Card title="Seller-only prep">

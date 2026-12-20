@@ -58,6 +58,8 @@ test("customer role-play context isolates contacts, deals, grants and deleted ev
     const scope = { accountId: account.accountId, dealId: deal.dealId, contactId: buyer.contactId };
     const draft = await draftCustomerBrief(db, rep, scope);
     assert.match(draft.objective, /approval/);
+    assert.match(draft.buyer.situation, /approval discussion/);
+    assert.equal((await db.scenario.findUniqueOrThrow({ where: { id: draft.scenarioId } })).callType, "negotiation");
     assert.deepEqual(draft.buyer.objections, ["We won't start the pilot until security signs off."]);
     assert.equal(draft.buyer.personaTitle, "IT director");
     assert.doesNotMatch(JSON.stringify(draft.buyer), /internal only|other expansion|either deal/);
@@ -68,6 +70,7 @@ test("customer role-play context isolates contacts, deals, grants and deleted ev
     const noCalls = await draftCustomerBrief(db, rep, { ...scope, dealId: second.dealId });
     assert.deepEqual(noCalls.buyer.facts, []);
     assert.notEqual(noCalls.objective, draft.objective);
+    assert.notEqual(noCalls.buyer.situation, draft.buyer.situation);
     const excluded = await draftCustomerBrief(db, peer, scope);
     assert.deepEqual(excluded.buyer.facts, []);
     await assert.rejects(() => customerTimeline(db, { ...peer, orgId: "other-workspace" }, scope), { status: 404 });

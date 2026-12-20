@@ -78,6 +78,7 @@ export function CustomerWorkspace({ initialScope }: { initialScope: CustomerScop
                   title="Activity & evidence"
                   records={evidence}
                   connections={index.data?.connections ?? []}
+                  contacts={details.data?.contacts}
                   empty="No activity or source evidence was shared for this selection. You can still rehearse using the available account details."
                   showFields
                   recordActions={index.data?.canManage ? (record, connection) => (

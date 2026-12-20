@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/session";
-import { parseMessages, parsePersona, parseStringArray, type TranscriptSegment } from "@/lib/types";
+import { parseDimensionScores, parseMessages, parsePersona, parseStringArray, type TranscriptSegment } from "@/lib/types";
 import { Card, EmptyState, PageHeader, StatusPill, fmtDateTime, fmtDuration } from "@/components/ui";
 import { GradeView } from "@/components/grade-view";
 import { TranscriptView } from "@/components/transcript-view";
@@ -26,13 +26,15 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
   const isOwner = session.repId === user.id;
 
   const grounded = access.kind === "grounded";
-  const persona = grounded
-    ? { ...buyerIdentity(parseBuyerBrief(access.brief.buyerJson)), industry: "" }
+  const buyer = grounded ? parseBuyerBrief(access.brief.buyerJson) : null;
+  const persona = buyer
+    ? { ...buyerIdentity(buyer), industry: "" }
     : parsePersona(session.scenario.personaJson);
   const title = grounded ? access.brief.title : session.scenario.title;
   const objective = grounded ? practiceObjective(access.brief.objective) : "";
   const winConditions = grounded ? (objective ? [objective] : []) : parseStringArray(session.scenario.winConditionsJson);
   const messages = parseMessages(session.messagesJson);
+  const offline = grounded && session.grade?.gradedBy === "mock";
 
   const briefing = (
     <Card title={grounded ? "Private customer briefing" : "Scenario briefing"} className="mb-6">
@@ -62,6 +64,12 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
               </li>
             ))}
           </ul>
+        </div>
+      )}
+      {buyer?.situation && (
+        <div className="mt-4">
+          <div className="mb-1.5 text-xs uppercase tracking-wider text-muted">Simulated situation · assumption</div>
+          <p className="text-sm">{buyer.situation}</p>
         </div>
       )}
     </Card>
@@ -141,7 +149,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
         subtitle={`${session.rep.name} · ${fmtDateTime(session.startedAt)} · ${fmtDuration(session.durationSec)} · ${session.mode === "VOICE" ? "Voice" : "Text"} role-play`}
         actions={
           <div className="flex items-center gap-3">
-            <StatusPill status={session.status} />
+            <StatusPill status={offline ? "COMPLETED" : session.status} />
             <Link href="/roleplay" className="text-sm text-muted hover:text-foreground transition-colors">
               Back to sessions
             </Link>
@@ -170,7 +178,16 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
           </Card>
         )}
 
-        {session.grade && <GradeView grade={session.grade} />}
+        {session.grade && (
+          offline ? (
+            <Card title="Practice saved · not scored">
+              <p className="text-sm text-muted">Live AI scoring is not configured for this workspace. Review your transcript against the practice objective and rubric.</p>
+              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
+                {parseDimensionScores(session.grade.dimensionScoresJson).map(({ key, name }) => <li key={key}>{name}</li>)}
+              </ul>
+            </Card>
+          ) : <GradeView grade={session.grade} />
+        )}
       </div>
     </div>
   );

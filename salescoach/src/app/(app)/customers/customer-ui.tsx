@@ -186,7 +186,7 @@ export function ConnectionStatus({ connection }: { connection: CustomerConnectio
   );
 }
 
-export function SourceRecord({ record, connection, showFields = true, actions }: { record: CustomerRecord; connection?: CustomerConnection; showFields?: boolean; actions?: ReactNode }) {
+export function SourceRecord({ record, connection, showFields = true, actions, speaker }: { record: CustomerRecord; connection?: CustomerConnection; showFields?: boolean; actions?: ReactNode; speaker?: string }) {
   const url = safeSourceUrl(record.url);
   const time = dateLabel(record.occurredAt);
   const excerptLimit = 420;
@@ -200,6 +200,7 @@ export function SourceRecord({ record, connection, showFields = true, actions }:
         {[label(record.kind), connection?.name, isBuyerVisible(record.visibility) ? "Buyer-visible" : record.visibility ? "Seller only" : undefined].filter(Boolean).join(" · ")}
         {time && <time dateTime={record.occurredAt!}>{time}</time>}
       </p>
+      {speaker && <p className="text-xs text-muted">Buyer speaker: {speaker}</p>}
       {connection && <ConnectionStatus connection={connection} />}
       {record.text && (
         record.text.length <= excerptLimit ? <p className="whitespace-pre-wrap break-words text-sm">{record.text}</p>
@@ -214,10 +215,11 @@ export function SourceRecord({ record, connection, showFields = true, actions }:
   );
 }
 
-export function EvidenceList({ title, records, connections, empty, showFields = false, recordActions }: {
+export function EvidenceList({ title, records, connections, empty, showFields = false, recordActions, contacts = [] }: {
   title: string;
   records: CustomerRecord[];
   connections: CustomerConnection[];
+  contacts?: CustomerRecord[];
   empty: string;
   showFields?: boolean;
   recordActions?: (record: CustomerRecord, connection?: CustomerConnection) => ReactNode;
@@ -227,7 +229,8 @@ export function EvidenceList({ title, records, connections, empty, showFields = 
       {records.length
         ? <div className="space-y-2">{records.map((record) => {
           const connection = connections.find(({ id }) => id === record.connectionId);
-          return <SourceRecord key={record.id} record={record} connection={connection} actions={recordActions?.(record, connection)} showFields={showFields && !!record.fields && Object.keys(record.fields).length > 0} />;
+          const speaker = isBuyerVisible(record.visibility) ? contacts.find(({ id }) => id === record.contactId)?.title : undefined;
+          return <SourceRecord key={record.id} record={record} connection={connection} speaker={speaker} actions={recordActions?.(record, connection)} showFields={showFields && !!record.fields && Object.keys(record.fields).length > 0} />;
         })}</div>
         : <p className="text-sm text-muted">{empty}</p>}
     </Card>

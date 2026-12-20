@@ -22,6 +22,7 @@ export type CustomerRecord = {
   visibility?: string | null;
   url?: string | null;
   text?: string | null;
+  contactId?: string | null;
   connectionId: string;
 };
 
@@ -46,6 +47,7 @@ export type CustomerDetails = {
 export type CustomerDraft = {
   fingerprint: string;
   scenarioId?: string;
+  scenarioTitle?: string;
   title: string;
   objective: string;
   buyer: {

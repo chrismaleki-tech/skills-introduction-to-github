@@ -5,8 +5,8 @@ import type { NextConfig } from "next";
 const PUBLIC_ASSET_CACHE = "public, max-age=86400, stale-while-revalidate=2592000";
 
 const nextConfig: NextConfig = {
-  // Allow Cloudflare quick-tunnel host for local demo / Google Ads preview
-  allowedDevOrigins: ["*.trycloudflare.com"],
+  // Allow Cloudflare quick tunnels and loopback IPs for local previews.
+  allowedDevOrigins: ["*.trycloudflare.com", "127.0.0.1"],
   images: {
     // Optimized derivatives of the marketing images are safe to cache for a
     // month; the sources only change with a new filename or a deploy.

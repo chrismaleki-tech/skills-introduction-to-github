@@ -137,29 +137,54 @@ export function buyerHighlights(rows: { id: string; text: string | null }[]) {
   return { facts, painPoints, objections, sources };
 }
 
-function stageObjective(deal: CustomerRecord | null) {
-  if (!deal) return "Understand the buyer’s priorities and agree on a useful next step.";
+function stageRehearsal(deal: CustomerRecord | null) {
+  if (!deal) return {
+    callType: "discovery",
+    objective: "Understand the buyer’s priorities and agree on a useful next step.",
+    assumption: "Treat this as an early conversation. Ask why the discussion is worth the buyer’s time.",
+  };
   const fields = parseObject(deal.fieldsJson);
   const stage = shortText(fields.stage ?? fields.StageName ?? fields.dealstage, 120).toLowerCase();
-  if (/procurement|legal|negotiat|contract|closing/.test(stage)) return "Surface unresolved approval requirements and confirm who owns the next step.";
-  if (/renew|upsell|expand/.test(stage)) return "Clarify renewal or expansion criteria and agree on a next step.";
-  if (/proposal|demo|evaluat|pilot|technical/.test(stage)) return "Clarify the buyer’s evaluation criteria and confirm how they will assess the solution.";
-  return "Clarify the buyer’s priorities and agree on the next step for this opportunity.";
+  if (/procurement|legal|negotiat|contract|closing/.test(stage)) return {
+    callType: "negotiation",
+    objective: "Surface unresolved approval requirements and confirm who owns the next step.",
+    assumption: "Treat this as an approval discussion. Ask what would need to happen before either side commits; do not assume anyone has approved the purchase.",
+  };
+  if (/renew|upsell|expand/.test(stage)) return {
+    callType: "renewal",
+    objective: "Clarify renewal or expansion criteria and agree on a next step.",
+    assumption: "Ask how the proposed next step would improve results for the buyer. Do not invent usage, outcomes, or renewal dates.",
+  };
+  if (/proposal|demo|evaluat|pilot|technical/.test(stage)) return {
+    callType: "demo",
+    objective: "Clarify the buyer’s evaluation criteria and confirm how they will assess the solution.",
+    assumption: "Treat this as an evaluation. Ask what would demonstrate that the solution fits the buyer’s needs.",
+  };
+  return {
+    callType: "discovery",
+    objective: "Clarify the buyer’s priorities and agree on the next step for this opportunity.",
+    assumption: "Explore what would make a next conversation useful before agreeing to one.",
+  };
 }
 
 export async function draftCustomerBrief(tx: ContextDb, viewer: Viewer, scope: Scope, scenarioId?: string) {
   const { account, deal, contact } = await assertScope(tx, viewer, scope);
+  const stage = stageRehearsal(deal);
   let scenario = await tx.scenario.findFirst({
-    where: { orgId: viewer.orgId, ...(scenarioId ? { id: scenarioId } : {}) },
+    where: { orgId: viewer.orgId, ...(scenarioId ? { id: scenarioId } : { callType: stage.callType }) },
     select: { id: true, callType: true, title: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   if (!scenario && !scenarioId) {
+    const templateNames: Record<string, string> = {
+      discovery: "Customer discovery practice", negotiation: "Customer approval and negotiation",
+      demo: "Customer evaluation practice", renewal: "Customer renewal practice",
+    };
+    const id = `customer-practice-${stage.callType}-${viewer.orgId}`;
     scenario = await tx.scenario.upsert({
-      where: { id: `customer-practice-${viewer.orgId}` },
+      where: { id },
       update: {},
       create: {
-        id: `customer-practice-${viewer.orgId}`, orgId: viewer.orgId,
-        title: "Customer conversation practice", callType: "discovery",
+        id, orgId: viewer.orgId, title: templateNames[stage.callType], callType: stage.callType,
         personaJson: JSON.stringify({ name: "Buyer", title: "Decision-maker", company: "Customer", personality: "Professional", painPoints: [], objections: [] }),
       },
       select: { id: true, callType: true, title: true },
@@ -188,7 +213,7 @@ export async function draftCustomerBrief(tx: ContextDb, viewer: Viewer, scope: S
     company: account.title,
     personaName: contact?.title,
     personaTitle: shortText(parseObject(contact?.fieldsJson ?? "{}").title, 140) || undefined,
-    situation: "",
+    situation: stage.assumption,
   };
   const seller = {
     facts: deal ? [deal.title, ...Object.entries(parseObject(deal.fieldsJson))
@@ -204,7 +229,7 @@ export async function draftCustomerBrief(tx: ContextDb, viewer: Viewer, scope: S
   ])).digest("hex");
   return {
     title: `${account.title} — ${deal?.title ?? scenario.title}`.slice(0, 220),
-    objective: stageObjective(deal), buyer, seller, scenarioId: scenario.id,
+    objective: stage.objective, buyer, seller, scenarioId: scenario.id, scenarioTitle: scenario.title,
     evidenceIds: [...used.keys()], fingerprint,
   };
 }

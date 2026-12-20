@@ -221,7 +221,11 @@ export async function POST(req: Request) {
       for (const id of sourceIds) await lockConnection(tx, user.orgId, id);
       const current = await draftCustomerBrief(tx, user, scope, draft.scenarioId);
       if (current.fingerprint !== draft.fingerprint) throw new ContextError("Source evidence changed. Generate a fresh briefing.", 409);
-      const buyer = { ...current.buyer, situation: shortText(object(edits.buyer).situation, 900) };
+      const situation = object(edits.buyer).situation;
+      const buyer = {
+        ...current.buyer,
+        situation: typeof situation === "string" ? shortText(situation, 600) : current.buyer.situation,
+      };
       return tx.customerBrief.create({
         data: {
           orgId: user.orgId, userId: user.id, scenarioId: current.scenarioId, title: current.title,
