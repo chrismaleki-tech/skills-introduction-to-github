@@ -289,6 +289,8 @@ test("Gong requests only non-private transcripts and separates buyer speech from
   assert.equal(buy.id, `${callId}:buyer`);
   assert.equal(buy.visibility, "BUYER");
   assert.equal(buy.text, "[00:01.450–00:02.456] Buyer statement");
+  assert.deepEqual(buy.refs?.filter(ref => ref.kind === "CONTACT"), [{ system: "HUBSPOT", kind: "CONTACT", id: "12" }]);
+  assert.ok(!sell.refs?.some(ref => ref.kind === "CONTACT"));
   assert.equal(buy.fields?.crmContext, undefined);
   assert.equal(sell.visibility, "SELLER");
   for (const text of ["Seller statement", "Untimed", "Conflicting side", "Unattributed", "No speaker"]) {
@@ -297,6 +299,45 @@ test("Gong requests only non-private transcripts and separates buyer speech from
   assert.ok(result.records.slice(3).every(record => record.deleted && !record.text && !record.fields && !record.refs));
   assert.equal(result.records.slice(3).length, 6);
   assert.doesNotMatch(JSON.stringify(result), /signed\.test|do-not-store|Confidential|Unknown visibility|token=private|Should not persist/);
+});
+
+test("Gong never aggregates two external speakers into buyer evidence or inherits an unrelated contact", async () => {
+  const context = (key: string) => [{ system: "Salesforce", objects: [{ objectType: "Contact", objectId: key }] }];
+  const sentence = (speakerId: string, text: string) => ({ speakerId, sentences: [{ start: 0, end: 1000, text }] });
+  const f = fixture({ baseUrl: "https://us-attribution.api.gong.io" }, () => ({ calls: [{
+    metaData: { id: "1", isPrivate: false },
+    context: [{ system: "Salesforce", objects: [{ objectType: "Opportunity", objectId: "006Deal" }] }],
+    parties: [
+      { speakerId: "5", affiliation: "External", context: context("003First") },
+      { speakerId: "8", affiliation: "External", context: context("003Second") },
+    ],
+  }, {
+    metaData: { id: "2", isPrivate: false },
+    parties: [
+      { speakerId: "5", affiliation: "External", context: [{ system: "Salesforce", objects: [
+        { objectType: "Lead", objectId: "00QLead" },
+        { objectType: "Contact", crmId: "003Unverified" },
+      ] }] },
+      { speakerId: "8", affiliation: "Internal", context: context("003Seller") },
+    ],
+  }, {
+    metaData: { id: "3", isPrivate: false },
+    parties: [{ speakerId: "5", affiliation: "External", context: [...context("003First"), ...context("003Other")] }],
+  }] }), () => ({ callTranscripts: [
+    { callId: "1", transcript: [sentence("5", "Buyer A"), sentence("8", "Buyer B")] },
+    { callId: "2", transcript: [sentence("5", "Unlinked buyer")] },
+    { callId: "3", transcript: [sentence("5", "Ambiguous contact")] },
+  ] }));
+  const { records } = await pullGong(f.input);
+  f.done();
+  const byId = new Map(records.map(record => [record.id, record]));
+  assert.equal(byId.get("1:buyer")?.deleted, true);
+  assert.equal(byId.get("1:seller")?.visibility, "SELLER");
+  assert.match(byId.get("1:seller")?.text ?? "", /Buyer A\n.*Buyer B/);
+  assert.equal(byId.get("2:buyer")?.visibility, "BUYER");
+  assert.deepEqual(byId.get("2:buyer")?.refs, []);
+  assert.equal(byId.get("2:buyer")?.matchRequired, true);
+  assert.deepEqual(byId.get("3:buyer")?.refs, []);
 });
 
 test("Gong allow-list intersects the workspace and sync date before importing", async () => {

@@ -14,9 +14,12 @@ const MAX_LOOKUP_REQUESTS = 24;
 const MAX_ID_LOOKUP = 100;
 const ALLOWLIST_PAGE_SIZE = 10;
 const MAX_MEDIA_BYTES = 25 * 1024 * 1024;
+const MAX_CRM_CONTEXTS = 20;
+const MAX_CRM_OBJECTS = 100;
 const SUFFIXES = ["", ":buyer", ":seller"] as const;
 type Side = "BUYER" | "SELLER";
 type Media = "audio" | "video";
+type BuyerSpeaker = { speakerId: string; contact?: ExternalRef };
 
 function authFor(credentials: Json) {
   const token = bearer(credentials);
@@ -53,12 +56,12 @@ function gongApi(input: PullInput, origin: string) {
 
 function contextRows(context: unknown) {
   const rows: { ref: ExternalRef; entry: Json }[] = [];
-  for (const crm of list(context).map(object).slice(0, 20)) {
+  for (const crm of list(context).slice(0, MAX_CRM_CONTEXTS).map(object)) {
     const raw = string(crm.system)?.toLowerCase();
     const system: CrmProvider | undefined = raw === "salesforce" ? "SALESFORCE" : raw === "hubspot" ? "HUBSPOT"
       : raw === "microsoftdynamic" || raw === "dynamics" ? "DYNAMICS" : undefined;
     if (!system) continue;
-    for (const entry of list(crm.objects).map(object).slice(0, 100)) {
+    for (const entry of list(crm.objects).slice(0, MAX_CRM_OBJECTS).map(object)) {
       const type = string(entry.objectType)?.toLowerCase();
       const kind = type === "account" || type === "company" ? "ACCOUNT" : type === "contact" ? "CONTACT"
         : type === "opportunity" || type === "deal" ? "DEAL" : undefined;
@@ -132,20 +135,32 @@ function participants(call: Json) {
   // An ID claimed by two parties, or by a party without a clear affiliation,
   // is never a positive buyer attribution.
   const sellersOrUnknown = new Set<string>();
-  const confirmedBuyers = new Set<string>();
+  const confirmedBuyers = new Map<string, Json>();
   const parties = list(call.parties).map(object);
   for (const party of parties) {
     const speaker = id(party.speakerId);
     if (!speaker) continue;
-    if (party.affiliation === "External" && !confirmedBuyers.has(speaker)) confirmedBuyers.add(speaker);
+    if (party.affiliation === "External" && !confirmedBuyers.has(speaker)) confirmedBuyers.set(speaker, party);
     else sellersOrUnknown.add(speaker);
   }
   for (const speaker of sellersOrUnknown) confirmedBuyers.delete(speaker);
+  let buyer: BuyerSpeaker | undefined;
+  if (confirmedBuyers.size === 1) {
+    const [[speakerId, party]] = confirmedBuyers;
+    // Gong's ExternalPartyObject documents objectType and objectId. Only a
+    // typed Contact on this speaker is an exact join, not a call-level ref,
+    // a lead or a contact attached to another participant.
+    const contexts = list(party.context);
+    const complete = contexts.length <= MAX_CRM_CONTEXTS &&
+      contexts.every(context => list(object(context).objects).length <= MAX_CRM_OBJECTS);
+    const contacts = complete ? crmRefs(contexts).filter(ref => ref.kind === "CONTACT") : [];
+    buyer = { speakerId, contact: contacts.length === 1 ? contacts[0] : undefined };
+  }
   const details = parties.slice(0, 40).map(party => ({
     ...selected(party, { id: "id", name: "name", role: "title", speakerId: "speakerId", affiliation: "affiliation" }),
     refs: crmRefs(party.context).slice(0, 10),
   }));
-  return { confirmedBuyers, metadata: boundedMetadata(details, 4_000), partyRefs: uniqueRefs(details.flatMap(party => party.refs)) };
+  return { buyer, metadata: boundedMetadata(details, 4_000), partyRefs: uniqueRefs(details.flatMap(party => party.refs)) };
 }
 
 function tracking(call: Json) {
@@ -190,7 +205,7 @@ function formatOffset(ms: number): string {
 function transcriptRecords(
   key: string,
   transcript: unknown[],
-  buyers: Set<string>,
+  buyer: BuyerSpeaker | undefined,
   shared: Pick<SourceRecord, "occurredAt" | "updatedAt" | "url" | "refs" | "matchRequired">,
 ): SourceRecord[] {
   const sides: Record<Side, { text: string; truncated: boolean; count: number }> = {
@@ -209,7 +224,7 @@ function transcriptRecords(
       const timed = start !== undefined && end !== undefined && end >= start;
       // Bad/absent timestamps, like bad/absent speaker IDs, are kept out of
       // buyer knowledge; non-buyer speech preserves any timestamps we do have.
-      const side = sides[speaker && buyers.has(speaker) && timed ? "BUYER" : "SELLER"];
+      const side = sides[buyer && speaker === buyer.speakerId && timed ? "BUYER" : "SELLER"];
       side.count++;
       if (side.truncated) continue;
       const timing = timed ? `[${formatOffset(start)}–${formatOffset(end)}] ` : "";
@@ -228,8 +243,11 @@ function transcriptRecords(
     // A real, successfully read transcript supersedes stale attribution
     // from a previous sync (even if it now has no sentences on this side).
     if (!state.text) return tombstone(evidenceId);
+    const refs = visibility === "BUYER"
+      ? [...(shared.refs ?? []).filter(ref => ref.kind !== "CONTACT"), ...(buyer?.contact ? [buyer.contact] : [])]
+      : shared.refs;
     return {
-      kind: "EVIDENCE", id: evidenceId, ...shared, visibility, text: state.text,
+      kind: "EVIDENCE", id: evidenceId, ...shared, refs, matchRequired: !refs?.length, visibility, text: state.text,
       title: visibility === "BUYER" ? "Gong buyer transcript" : "Gong seller / unattributed transcript",
       fields: { callId: key, evidenceType: "TRANSCRIPT", sentenceCount: state.count, truncated: state.truncated },
     };
@@ -462,7 +480,7 @@ export const pullGong: SourceAdapter = async input => {
   const transcripts = await fetchTranscripts(read, origin, dateFilter, eligible);
   const records = [...calls].flatMap(([key, { call, meta }]): SourceRecord[] => {
     if (meta.isPrivate !== false) return SUFFIXES.map(suffix => tombstone(`${key}${suffix}`));
-    const { confirmedBuyers, metadata, partyRefs } = participants(call);
+    const { buyer, metadata, partyRefs } = participants(call);
     const explicit = crmRefs(call.context);
     const refs = explicit.length ? explicit : partyRefs;
     const { topics, trackers, trackerOccurrences } = tracking(call);
@@ -498,7 +516,7 @@ export const pullGong: SourceAdapter = async input => {
       },
     };
     return [metadataRecord, ...(transcript
-      ? transcriptRecords(key, transcript, meta.scope === "Internal" ? new Set() : confirmedBuyers, shared)
+      ? transcriptRecords(key, transcript, meta.scope === "Internal" ? undefined : buyer, shared)
       : [])];
   });
   return { records, nextCursor };
