@@ -64,6 +64,9 @@ model Org {
   signupEvents   SignupEvent[]
   billingEvents  BillingEvent[]
   adminAudits    AdminAudit[]
+  customerConnections CustomerConnection[]
+  customerEntities CustomerEntity[]
+  customerBriefs CustomerBrief[]
 
   createdAt DateTime @default(now())
 }
@@ -86,9 +89,12 @@ model User {
   assignments  Assignment[]      @relation("AssignedTo")
   assignedById Assignment[]      @relation("AssignedBy")
   sentInvites  Invite[]          @relation("InvitedBy")
+  customerGrants CustomerConnectionGrant[]
+  customerBriefs CustomerBrief[]
 
   createdAt DateTime @default(now())
 
+  @@unique([orgId, id])
   @@index([orgId])
 }
 
@@ -236,6 +242,8 @@ model RoleplaySession {
 
   scenarioId String
   scenario   Scenario @relation(fields: [scenarioId], references: [id])
+  customerBriefId String?
+  customerBrief   CustomerBrief? @relation(fields: [orgId, customerBriefId], references: [orgId, id])
 
   mode         String    @default("TEXT") // TEXT | VOICE
   status       String    @default("ACTIVE") // ACTIVE | COMPLETED | GRADED | FAILED
@@ -256,6 +264,152 @@ model RoleplaySession {
 
   @@index([orgId, repId, startedAt])
   @@index([orgId, status])
+  @@index([orgId, customerBriefId])
+}
+
+// Tenant customer sources are separate from Erota's own sales CRM and graded calls.
+model CustomerConnection {
+  id              String   @id @default(cuid())
+  orgId           String
+  org             Org      @relation(fields: [orgId], references: [id])
+  name            String
+  provider        String
+  credentialsKey  String?
+  namespace       String   @default("primary")
+  status          String   @default("READY") // READY | QUEUED | SYNCING | ERROR | REVOKED
+  lastSyncedAt    DateTime?
+  error           String?
+  windowStart     DateTime?
+  windowEnd       DateTime?
+  cursor          String?
+  leaseId         String?
+  leaseExpiresAt  DateTime?
+  nextAttemptAt   DateTime?
+  failures        Int      @default(0)
+  createdAt       DateTime @default(now())
+  grants          CustomerConnectionGrant[]
+  records         CustomerRecord[]
+
+  @@unique([orgId, id])
+  @@unique([orgId, credentialsKey])
+  @@index([status, nextAttemptAt])
+}
+
+model CustomerConnectionGrant {
+  orgId        String
+  connectionId String
+  userId       String
+  connection   CustomerConnection @relation(fields: [orgId, connectionId], references: [orgId, id], onDelete: Cascade)
+  user         User               @relation(fields: [orgId, userId], references: [orgId, id], onDelete: Cascade)
+
+  @@id([connectionId, userId])
+  @@index([orgId, userId])
+}
+
+// Canonical identity only: names and other fields always come from a permitted
+// source record. A CRM namespace separates multiple systems/portals in one org.
+model CustomerEntity {
+  id        String @id @default(cuid())
+  orgId     String
+  org       Org    @relation(fields: [orgId], references: [id])
+  namespace String
+  system    String
+  kind      String
+  externalId String
+
+  accounts CustomerRecord[] @relation("CustomerAccount")
+  deals    CustomerRecord[] @relation("CustomerDeal")
+  contacts CustomerRecord[] @relation("CustomerContact")
+
+  @@unique([orgId, id])
+  @@unique([orgId, namespace, system, kind, externalId])
+}
+
+model CustomerRecord {
+  id             String   @id @default(cuid())
+  orgId          String
+  connectionId   String
+  connection     CustomerConnection @relation(fields: [orgId, connectionId], references: [orgId, id])
+  kind           String
+  externalId     String
+  title          String
+  fieldsJson     String   @default("{}")
+  text           String?
+  sourceUrl      String?
+  visibility     String   @default("SELLER")
+  refsJson       String   @default("[]")
+  occurredAt     DateTime?
+  sourceUpdatedAt DateTime?
+  syncedAt       DateTime @default(now())
+  deletedAt      DateTime?
+  suppressResync Boolean  @default(false)
+  manualRequired Boolean  @default(false)
+  matchStatus    String   @default("UNMATCHED") // MATCHED | UNMATCHED | MANUAL
+  accountId      String?
+  account        CustomerEntity? @relation("CustomerAccount", fields: [orgId, accountId], references: [orgId, id])
+  dealId         String?
+  deal           CustomerEntity? @relation("CustomerDeal", fields: [orgId, dealId], references: [orgId, id])
+  contactId      String?
+  contact        CustomerEntity? @relation("CustomerContact", fields: [orgId, contactId], references: [orgId, id])
+  briefEvidence  CustomerBriefEvidence[]
+  fileJob        CustomerFileJob?
+
+  @@unique([orgId, id])
+  @@unique([connectionId, kind, externalId])
+  @@index([orgId, accountId, dealId, contactId])
+  @@index([orgId, matchStatus, kind])
+}
+
+model CustomerBrief {
+  id          String   @id @default(cuid())
+  orgId       String
+  org         Org      @relation(fields: [orgId], references: [id])
+  userId      String
+  user        User     @relation(fields: [orgId, userId], references: [orgId, id])
+  // The generic scenario template is not updated with customer details.
+  scenarioId  String
+  title       String
+  objective   String
+  buyerJson   String
+  sellerJson  String
+  createdAt   DateTime @default(now())
+  invalidatedAt DateTime?
+  evidence    CustomerBriefEvidence[]
+  sessions    RoleplaySession[]
+
+  @@unique([orgId, id])
+  @@index([orgId, userId, createdAt])
+}
+
+model CustomerBriefEvidence {
+  orgId    String
+  briefId  String
+  recordId String
+  brief    CustomerBrief  @relation(fields: [orgId, briefId], references: [orgId, id], onDelete: Cascade)
+  record   CustomerRecord @relation(fields: [orgId, recordId], references: [orgId, id])
+
+  @@id([briefId, recordId])
+  @@index([orgId, recordId])
+}
+
+model CustomerFileJob {
+  id              String   @id @default(cuid())
+  orgId           String
+  recordId        String   @unique
+  record          CustomerRecord @relation(fields: [orgId, recordId], references: [orgId, id])
+  objectRef       String
+  fileName        String
+  contentType     String
+  status          String   @default("QUEUED") // UPLOADING | QUEUED | PROCESSING | READY | ERROR | PURGE
+  transcript      String?
+  byteLength      Int
+  leaseId         String?
+  leaseExpiresAt  DateTime?
+  createdAt       DateTime @default(now())
+
+  @@index([status, leaseExpiresAt])
+  @@index([orgId, createdAt])
+  @@unique([orgId, recordId])
 }
 
 model Grade {
