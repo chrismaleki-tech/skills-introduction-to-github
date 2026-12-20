@@ -43,7 +43,7 @@ export async function RepDetail({
     db.grade.findMany({
       where: {
         orgId,
-        OR: [{ call: { callDate: { gte: earliest } } }, { roleplay: { startedAt: { gte: earliest } } }],
+        OR: [{ call: { callDate: { gte: earliest } } }, { roleplay: { startedAt: { gte: earliest }, customerBriefId: null } }],
       },
       include: {
         call: { select: { repId: true, prospectName: true, callType: true, callDate: true } },

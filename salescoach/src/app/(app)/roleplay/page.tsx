@@ -6,6 +6,7 @@ import { Card, EmptyState, LinkButton, PageHeader, ScoreBadge, StatusPill, fmtDa
 import { DifficultyPill, fmtCallType } from "@/components/roleplay/difficulty-pill";
 import { StartSessionButton } from "@/components/roleplay/start-session-button";
 import { voiceAvailable } from "@/lib/roleplay";
+import { visibleGroundedRoleplay } from "@/lib/roleplay-access";
 import { allowance, fmtMinutes, LOW_ALLOWANCE_WARNING_SECONDS, startBlockReason } from "@/lib/usage";
 
 export default async function RoleplayPage() {
@@ -19,9 +20,18 @@ export default async function RoleplayPage() {
       orderBy: { createdAt: "desc" },
     }),
     db.roleplaySession.findMany({
-      where: { orgId: user.orgId, ...(manager ? {} : { repId: user.id }) },
-      include: {
+      where: {
+        orgId: user.orgId,
+        ...(manager ? {} : { repId: user.id }),
+        OR: [{ customerBriefId: null }, visibleGroundedRoleplay(user)],
+      },
+      select: {
+        id: true,
+        mode: true,
+        startedAt: true,
+        status: true,
         scenario: { select: { title: true } },
+        customerBrief: { select: { title: true } },
         rep: { select: { name: true } },
         grade: { select: { overallScore: true, managerOverrideScore: true } },
       },
@@ -141,14 +151,14 @@ export default async function RoleplayPage() {
                   {sessions.map((s) => (
                     <tr key={s.id} className="border-b border-line last:border-0 hover:bg-surface-2/50 transition-colors">
                       <td className="px-5 py-3 whitespace-nowrap">
-                        <Link href={`/roleplay/${s.id}`} className="hover:text-brand transition-colors">
+                        <Link href={`/roleplay/${s.id}`} prefetch={s.customerBrief ? false : undefined} className="hover:text-brand transition-colors">
                           {fmtDateTime(s.startedAt)}
                         </Link>
                       </td>
                       {manager && <td className="px-5 py-3">{s.rep.name}</td>}
                       <td className="px-5 py-3">
-                        <Link href={`/roleplay/${s.id}`} className="hover:text-brand transition-colors">
-                          {s.scenario.title}
+                        <Link href={`/roleplay/${s.id}`} prefetch={s.customerBrief ? false : undefined} className="hover:text-brand transition-colors">
+                          {s.customerBrief?.title ?? s.scenario.title}
                         </Link>
                       </td>
                       <td className="px-5 py-3 text-muted">{s.mode === "VOICE" ? "Voice" : "Text"}</td>

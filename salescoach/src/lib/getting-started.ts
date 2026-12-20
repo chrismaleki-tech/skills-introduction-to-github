@@ -41,7 +41,7 @@ export async function getGettingStartedSteps(user: {
       }),
       db.scenario.count({ where: { orgId: user.orgId } }),
       db.roleplaySession.count({
-        where: { orgId: user.orgId, repId: user.id, status: "GRADED" },
+        where: { orgId: user.orgId, repId: user.id, status: "GRADED", customerBriefId: null },
       }),
       db.call.count({ where: { orgId: user.orgId } }),
     ]);
@@ -88,7 +88,7 @@ export async function getGettingStartedSteps(user: {
   const [scenarioCount, roleplayCount, callCount] = await Promise.all([
     db.scenario.count({ where: { orgId: user.orgId } }),
     db.roleplaySession.count({
-      where: { orgId: user.orgId, repId: user.id, status: "GRADED" },
+      where: { orgId: user.orgId, repId: user.id, status: "GRADED", customerBriefId: null },
     }),
     db.call.count({ where: { orgId: user.orgId, repId: user.id } }),
   ]);

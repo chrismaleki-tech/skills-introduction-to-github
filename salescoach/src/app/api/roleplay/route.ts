@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { currentUser } from "@/lib/session";
 import { billingError } from "@/lib/billing";
 import { voiceAvailable } from "@/lib/roleplay";
+import { getCustomerBriefForUser } from "@/lib/customer-context/access";
 import {
   assertUsageAvailable,
   UsageLimitError,
@@ -29,9 +30,12 @@ export async function POST(req: Request) {
     }
     throw error;
   }
-  const body = (await req.json().catch(() => ({}))) as { scenarioId?: string; mode?: string };
-  if (!body.scenarioId) {
+  const body = ((await req.json().catch(() => ({}))) ?? {}) as { scenarioId?: unknown; mode?: unknown; customerBriefId?: unknown };
+  if (typeof body.scenarioId !== "string" || !body.scenarioId.trim()) {
     return NextResponse.json({ error: "scenarioId required" }, { status: 400 });
+  }
+  if (body.customerBriefId !== undefined && (typeof body.customerBriefId !== "string" || !body.customerBriefId.trim() || body.customerBriefId.length > 200)) {
+    return NextResponse.json({ error: "customerBriefId must be a non-empty ID" }, { status: 400 });
   }
   if (body.mode !== undefined && body.mode !== "VOICE" && body.mode !== "TEXT") {
     return NextResponse.json({ error: "mode must be VOICE or TEXT" }, { status: 400 });
@@ -51,12 +55,17 @@ export async function POST(req: Request) {
   if (!scenario || scenario.orgId !== user.orgId) {
     return NextResponse.json({ error: "Scenario not found" }, { status: 404 });
   }
+  const brief = body.customerBriefId === undefined ? null : await getCustomerBriefForUser(db, user, body.customerBriefId);
+  if (body.customerBriefId !== undefined && (!brief || brief.scenarioId !== scenario.id)) {
+    return NextResponse.json({ error: "Customer briefing not found for this scenario" }, { status: 404 });
+  }
 
   const session = await db.roleplaySession.create({
     data: {
       orgId: user.orgId,
       repId: user.id,
       scenarioId: scenario.id,
+      customerBriefId: brief?.id,
       mode: requested,
       status: "ACTIVE",
       messagesJson: "[]",

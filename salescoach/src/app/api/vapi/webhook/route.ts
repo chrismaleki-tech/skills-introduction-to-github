@@ -59,7 +59,9 @@ export async function POST(req: Request) {
     where: { vapiCallId: callId },
     include: { org: true },
   });
-  if (!session) {
+  // The legacy provider webhook has no acting user or source-access check.
+  // Linked sessions use the authorized in-app voice/message path only.
+  if (!session || session.customerBriefId !== null) {
     return NextResponse.json({ error: "No role-play session for this call" }, { status: 404 });
   }
   const paymentError = billingError(session.org);

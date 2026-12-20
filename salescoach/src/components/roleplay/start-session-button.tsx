@@ -10,6 +10,7 @@ import { Button } from "@/components/ui";
 // only the text option is rendered.
 export function StartSessionButton({
   scenarioId,
+  customerBriefId,
   variant = "primary",
   voiceEnabled = true,
   compact = false,
@@ -17,6 +18,7 @@ export function StartSessionButton({
   manager = false,
 }: {
   scenarioId: string;
+  customerBriefId?: string;
   variant?: "primary" | "secondary";
   voiceEnabled?: boolean;
   compact?: boolean;
@@ -38,7 +40,7 @@ export function StartSessionButton({
       const res = await fetch("/api/roleplay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scenarioId, mode }),
+        body: JSON.stringify({ scenarioId, customerBriefId, mode }),
       });
       const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string; billingUrl?: string };
       if (!res.ok || !data.id) {

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { currentUser } from "@/lib/session";
 import { parseMessages, type RoleplayMessage } from "@/lib/types";
 import { meterRoleplaySession, roleplayCutoffMessage } from "@/lib/usage";
+import { resolveRoleplayAccess, visibleGroundedRoleplay } from "@/lib/roleplay-access";
 
 // Voice sessions run peer-to-peer between the browser and OpenAI, so the
 // browser is the only party holding the transcript. It posts snapshots here
@@ -43,10 +44,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     where: { id },
     include: { grade: { select: { id: true } } },
   });
-  if (!session || session.orgId !== user.orgId) {
+  const access = session && await resolveRoleplayAccess(session, user);
+  if (!session || !access || access.kind === "hidden") {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
   }
-  if (session.repId !== user.id) {
+  if (access.kind === "forbidden") {
     return NextResponse.json({ error: "Only the session owner can update the transcript" }, { status: 403 });
   }
   // A session the server ended (allowance or trial) stays writable until it
@@ -58,22 +60,33 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "Transcript sync is only for voice sessions" }, { status: 409 });
   }
 
-  const body = (await req.json().catch(() => ({}))) as { messages?: unknown; switchToText?: unknown };
-  const incoming = body.messages === undefined ? [] : normalize(body.messages);
-  if (!incoming) return NextResponse.json({ error: "messages must be an array of transcript turns" }, { status: 400 });
-
+  const body = ((await req.json().catch(() => ({}))) ?? {}) as { messages?: unknown; switchToText?: unknown };
   const existing = parseMessages(session.messagesJson);
-  const merged = incoming.length >= existing.length ? incoming : existing;
-
-  await db.roleplaySession.update({
-    where: { id },
-    data: {
-      messagesJson: JSON.stringify(merged),
-      // The rep can fall back to typing mid-session (no mic, noisy room);
-      // persisting the switch keeps the chat UI on reload.
-      ...(body.switchToText === true ? { mode: "TEXT" } : {}),
-    },
-  });
+  let merged = existing;
+  if (access.kind === "grounded") {
+    // Grounded voice turns are saved by the server's message endpoint. Client
+    // audio snapshots cannot overwrite them, inject provider replies, or
+    // restore data removed by revocation.
+    if (body.switchToText === true) {
+      const updated = await db.roleplaySession.updateMany({
+        where: { id, ...visibleGroundedRoleplay(user), status: session.status, mode: "VOICE" },
+        data: { mode: "TEXT" },
+      });
+      if (!updated.count) return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+  } else {
+    const incoming = body.messages === undefined ? [] : normalize(body.messages);
+    if (!incoming) return NextResponse.json({ error: "messages must be an array of transcript turns" }, { status: 400 });
+    merged = incoming.length >= existing.length ? incoming : existing;
+    await db.roleplaySession.update({
+      where: { id },
+      data: {
+        messagesJson: JSON.stringify(merged),
+        // The rep can fall back to typing mid-session (no mic, noisy room).
+        ...(body.switchToText === true ? { mode: "TEXT" } : {}),
+      },
+    });
+  }
 
   const saved = { saved: merged.length, repTurns: merged.filter((m) => m.role === "rep").length };
   if (session.status !== "ACTIVE") {
@@ -81,6 +94,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const meter = await meterRoleplaySession(id);
+  if (access.kind === "grounded" && (await resolveRoleplayAccess(session, user)).kind !== "grounded") {
+    return NextResponse.json({ error: "Session not found" }, { status: 404 });
+  }
   const usage = {
     durationSec: meter.durationSec,
     remainingSeconds: meter.remainingSeconds,

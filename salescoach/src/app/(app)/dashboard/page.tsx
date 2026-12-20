@@ -45,7 +45,8 @@ export default async function DashboardPage() {
     db.grade.findMany({
       where: {
         orgId: user.orgId,
-        OR: [{ call: { callDate: { gte: earliest } } }, { roleplay: { startedAt: { gte: earliest } } }],
+        // Private customer practice is only available from the owner's guarded history.
+        OR: [{ call: { callDate: { gte: earliest } } }, { roleplay: { startedAt: { gte: earliest }, customerBriefId: null } }],
       },
       include: {
         call: { select: { repId: true, prospectName: true, callDate: true } },

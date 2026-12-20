@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { currentUser, isManagerRole } from "@/lib/session";
+import { currentUser } from "@/lib/session";
 import { parseMessages, parsePersona, parseStringArray, type TranscriptSegment } from "@/lib/types";
 import { Card, EmptyState, PageHeader, StatusPill, fmtDateTime, fmtDuration } from "@/components/ui";
 import { GradeView } from "@/components/grade-view";
@@ -11,26 +11,31 @@ import { VoiceRoleplay } from "@/components/roleplay/voice-session";
 import { voiceAvailable } from "@/lib/roleplay";
 import { DifficultyPill, fmtCallType } from "@/components/roleplay/difficulty-pill";
 import { GradeSessionButton } from "@/components/roleplay/grade-session-button";
+import { buyerIdentity, parseBuyerBrief, practiceObjective } from "@/lib/grounded-roleplay";
+import { resolveRoleplayAccess } from "@/lib/roleplay-access";
 
 export default async function RoleplaySessionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await currentUser();
-  const manager = isManagerRole(user.role);
-
   const session = await db.roleplaySession.findUnique({
     where: { id },
     include: { scenario: true, rep: true, grade: true },
   });
-  if (!session || session.orgId !== user.orgId) notFound();
+  const access = session && await resolveRoleplayAccess(session, user, true);
+  if (!session || !access || access.kind === "hidden" || access.kind === "forbidden") notFound();
   const isOwner = session.repId === user.id;
-  if (!isOwner && !manager) notFound();
 
-  const persona = parsePersona(session.scenario.personaJson);
-  const winConditions = parseStringArray(session.scenario.winConditionsJson);
+  const grounded = access.kind === "grounded";
+  const persona = grounded
+    ? { ...buyerIdentity(parseBuyerBrief(access.brief.buyerJson)), industry: "" }
+    : parsePersona(session.scenario.personaJson);
+  const title = grounded ? access.brief.title : session.scenario.title;
+  const objective = grounded ? practiceObjective(access.brief.objective) : "";
+  const winConditions = grounded ? (objective ? [objective] : []) : parseStringArray(session.scenario.winConditionsJson);
   const messages = parseMessages(session.messagesJson);
 
   const briefing = (
-    <Card title="Scenario briefing" className="mb-6">
+    <Card title={grounded ? "Private customer briefing" : "Scenario briefing"} className="mb-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="font-medium">
@@ -48,7 +53,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
       </div>
       {winConditions.length > 0 && (
         <div className="mt-4">
-          <div className="text-xs text-muted uppercase tracking-wider mb-1.5">A winning conversation</div>
+          <div className="text-xs text-muted uppercase tracking-wider mb-1.5">{grounded ? "Practice objective" : "A winning conversation"}</div>
           <ul className="space-y-1 text-sm">
             {winConditions.map((w, i) => (
               <li key={i} className="flex gap-2">
@@ -68,7 +73,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
     return (
       <div>
         <PageHeader
-          title={session.scenario.title}
+          title={title}
           subtitle={
             voice
               ? "You are the rep, the AI is the prospect — it's a live call, so just talk."
@@ -80,6 +85,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
         {voice ? (
           <VoiceRoleplay
             sessionId={session.id}
+            grounded={grounded}
             initialMessages={messages}
             personaName={persona.name}
             personaTitle={persona.title}
@@ -105,7 +111,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
     return (
       <div>
         <PageHeader
-          title={session.scenario.title}
+          title={title}
           subtitle={`${session.rep.name} started this session ${fmtDateTime(session.startedAt)}.`}
           actions={<StatusPill status={session.status} />}
         />
@@ -131,7 +137,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
   return (
     <div>
       <PageHeader
-        title={session.scenario.title}
+        title={title}
         subtitle={`${session.rep.name} · ${fmtDateTime(session.startedAt)} · ${fmtDuration(session.durationSec)} · ${session.mode === "VOICE" ? "Voice" : "Text"} role-play`}
         actions={
           <div className="flex items-center gap-3">

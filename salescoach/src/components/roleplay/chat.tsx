@@ -49,6 +49,13 @@ export function RoleplayChat({
 
   const repTurns = messages.filter((m) => m.role === "rep").length;
 
+  const returnToHistory = useCallback(() => {
+    setMessages([]);
+    setInput("");
+    router.replace("/roleplay");
+    router.refresh();
+  }, [router]);
+
   const send = useCallback(async () => {
     const text = input.trim();
     if (!text || sending || ending) return;
@@ -63,6 +70,10 @@ export function RoleplayChat({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text }),
       });
+      if (res.status === 404) {
+        returnToHistory();
+        return;
+      }
       const data = (await res.json().catch(() => ({}))) as {
         reply?: string;
         error?: string;
@@ -92,7 +103,7 @@ export function RoleplayChat({
     } finally {
       setSending(false);
     }
-  }, [input, sending, ending, sessionId, startedAtMs]);
+  }, [input, sending, ending, sessionId, startedAtMs, returnToHistory]);
 
   const endSession = useCallback(async () => {
     if (sending || ending) return;
@@ -100,9 +111,14 @@ export function RoleplayChat({
     setEnding(true);
     try {
       const res = await fetch(`/api/roleplay/${sessionId}/end`, { method: "POST" });
+      if (res.status === 404) {
+        returnToHistory();
+        return;
+      }
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setError(data.error ?? "Could not grade the session. Try again.");
+        setEnding(false);
         return;
       }
       // The server component re-renders this route as the graded view.
@@ -113,7 +129,7 @@ export function RoleplayChat({
       setError("Network error while ending the session. Try again.");
     }
     setEnding(false);
-  }, [sending, ending, sessionId, router]);
+  }, [sending, ending, sessionId, router, returnToHistory]);
 
   return (
     <div className="bg-surface border border-line rounded-xl flex flex-col">

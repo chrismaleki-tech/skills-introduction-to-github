@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { gradeRoleplay } from "@/lib/pipeline";
-import { currentUser, isManagerRole } from "@/lib/session";
+import { gradeRoleplay, RoleplayAccessError } from "@/lib/pipeline";
+import { currentUser } from "@/lib/session";
+import { resolveRoleplayAccess, visibleGroundedRoleplay } from "@/lib/roleplay-access";
 import { parseMessages } from "@/lib/types";
 import { meterRoleplaySession } from "@/lib/usage";
 
@@ -19,16 +20,18 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     where: { id },
     include: { grade: true, org: true },
   });
-  if (!session || session.orgId !== user.orgId) {
+  const access = session && await resolveRoleplayAccess(session, user, true);
+  if (!session || !access || access.kind === "hidden") {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
   }
-  if (session.repId !== user.id && !isManagerRole(user.role)) {
+  if (access.kind === "forbidden") {
     return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   }
 
-  if (session.status === "GRADED" && session.grade) {
+  if (access.kind === "generic" && session.status === "GRADED" && session.grade) {
     return NextResponse.json({ overallScore: session.grade.overallScore });
   }
+  if (access.kind === "grounded" && session.status === "GRADED") return groundedScore(id, user);
 
   const repTurns = parseMessages(session.messagesJson).filter((m) => m.role === "rep").length;
   if (repTurns < 2) {
@@ -45,15 +48,26 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   }
 
   try {
-    await gradeRoleplay(id);
+    await gradeRoleplay(id, user);
   } catch (err) {
+    if (err instanceof RoleplayAccessError) return NextResponse.json({ error: "Session not found" }, { status: 404 });
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Grading failed" },
+      { error: access.kind === "generic" && err instanceof Error ? err.message : "Grading failed" },
       { status: 500 },
     );
   }
 
+  if (access.kind === "grounded") return groundedScore(id, user);
   const grade = await db.grade.findUnique({ where: { roleplayId: id } });
   if (!grade) return NextResponse.json({ error: "Grade was not created" }, { status: 500 });
   return NextResponse.json({ overallScore: grade.overallScore });
+}
+
+async function groundedScore(id: string, user: Awaited<ReturnType<typeof currentUser>>) {
+  const result = await db.roleplaySession.findFirst({
+    where: { id, ...visibleGroundedRoleplay(user) },
+    select: { grade: { select: { overallScore: true } } },
+  });
+  if (!result?.grade) return NextResponse.json({ error: "Session not found" }, { status: 404 });
+  return NextResponse.json({ overallScore: result.grade.overallScore }, { headers: { "Cache-Control": "no-store" } });
 }

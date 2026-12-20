@@ -147,8 +147,8 @@ describe("AI role-play prospect instructions", () => {
   it("does not replace the session prompt when the voice call starts or reconnects", () => {
     const client = readFileSync(new URL("../../components/roleplay/voice-session.tsx", import.meta.url), "utf8");
     const route = readFileSync(new URL("../../app/api/roleplay/[id]/voice/token/route.ts", import.meta.url), "utf8");
-    assert.equal(client.includes("response:\n"), false);
-    assert.match(route, /buildVoiceRealtimeSession\(\{[\s\S]*instructions,/);
+    assert.match(client, /const primeConversation = [\s\S]*?sendEvent\(\{ type: "response\.create" \}\)/);
+    assert.match(route, /buildVoiceRealtimeSession\(\{[\s\S]*instructions: buildProspectSystemPrompt/);
     assert.equal(route.includes("calls/"), false);
   });
 });

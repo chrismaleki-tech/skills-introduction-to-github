@@ -13,7 +13,10 @@ import {
   UsageLimitError,
 } from "./usage";
 import { captureError } from "./monitoring";
+import { resolveRoleplayAccess, visibleGroundedRoleplay } from "./roleplay-access";
+import type { AppUser } from "./session";
 import {
+  EMPTY_COMPANY_PROFILE,
   parseCompanyProfile,
   parseDimensions,
   parseIngestionPolicy,
@@ -174,11 +177,22 @@ export async function processCall(callId: string, input?: Partial<IngestCallInpu
 }
 
 // Grade a completed role-play session through the same engine.
-export async function gradeRoleplay(sessionId: string) {
+export class RoleplayAccessError extends Error {
+  constructor() {
+    super("Session not found");
+  }
+}
+
+export async function gradeRoleplay(sessionId: string, user?: NonNullable<AppUser>) {
   const session = await db.roleplaySession.findUniqueOrThrow({
     where: { id: sessionId },
     include: { scenario: true },
   });
+  const access = user && await resolveRoleplayAccess(session, user, true);
+  if ((access && access.kind !== "generic" && access.kind !== "grounded") ||
+      (session.customerBriefId !== null && access?.kind !== "grounded")) {
+    throw new RoleplayAccessError();
+  }
   const messages = parseMessages(session.messagesJson);
   const segments: TranscriptSegment[] = messages.map((m) => ({
     speaker: m.role,
@@ -187,6 +201,20 @@ export async function gradeRoleplay(sessionId: string) {
     text: m.text,
   }));
   if (!segments.length) throw new Error("Role-play has no transcript to grade.");
+
+  if (access?.kind === "grounded" && user) {
+    await gradeSubject({
+      orgId: session.orgId,
+      subjectType: "ROLEPLAY",
+      roleplayId: sessionId,
+      segments,
+      callType: session.scenario.callType,
+      methodologyId: session.scenario.methodologyId ?? undefined,
+      grounded: { user, session, briefId: access.brief.id, objective: access.brief.objective },
+    });
+    // Private practice must not change a team assignment's observable progress.
+    return;
+  }
 
   const persona = parsePersona(session.scenario.personaJson);
   const winConditions = JSON.parse(session.scenario.winConditionsJson || "[]") as string[];
@@ -242,6 +270,12 @@ async function gradeSubject(args: {
   callType?: string;
   scenarioContext?: string;
   methodologyId?: string;
+  grounded?: {
+    user: NonNullable<AppUser>;
+    session: Parameters<typeof resolveRoleplayAccess>[0] & { messagesJson: string };
+    briefId: string;
+    objective: string;
+  };
 }) {
   const org = await db.org.findUniqueOrThrow({
     where: { id: args.orgId },
@@ -252,13 +286,18 @@ async function gradeSubject(args: {
   const methodology = await db.methodology.findUniqueOrThrow({ where: { id: methodologyId } });
   const callRubric = args.callType ? rubricForCallType(args.callType) : null;
 
+  const grounded = args.grounded;
+  if (grounded && (await resolveRoleplayAccess(grounded.session, grounded.user)).kind !== "grounded") {
+    throw new RoleplayAccessError();
+  }
   const result = await gradeTranscript({
     segments: args.segments,
     dimensions: callRubric?.dimensions ?? parseDimensions(methodology.dimensionsJson),
-    company: parseCompanyProfile(org.companyContext?.profileJson ?? "{}"),
+    company: grounded ? EMPTY_COMPANY_PROFILE : parseCompanyProfile(org.companyContext?.profileJson ?? "{}"),
     subjectType: args.subjectType,
     callType: args.callType,
     scenarioContext: args.scenarioContext,
+    practiceObjective: grounded?.objective,
   });
 
   const data = {
@@ -280,6 +319,28 @@ async function gradeSubject(args: {
       where: { callId: args.callId },
       create: { ...data, callId: args.callId },
       update: data,
+    });
+  } else if (args.roleplayId && grounded) {
+    const roleplayId = args.roleplayId;
+    await db.$transaction(async (tx) => {
+      // Recheck authorization and the exact practice transcript after model
+      // work. Save the grade and state together; revocation also clears both.
+      const updated = await tx.roleplaySession.updateMany({
+        where: {
+          id: roleplayId,
+          ...visibleGroundedRoleplay(grounded.user),
+          customerBriefId: grounded.briefId,
+          messagesJson: grounded.session.messagesJson,
+          status: { in: ["COMPLETED", "GRADED"] },
+        },
+        data: { status: "GRADED" },
+      });
+      if (!updated.count) throw new RoleplayAccessError();
+      await tx.grade.upsert({
+        where: { roleplayId },
+        create: { ...data, roleplayId },
+        update: data,
+      });
     });
   } else if (args.roleplayId) {
     await db.grade.upsert({

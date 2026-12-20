@@ -4,7 +4,10 @@ import { getClient } from "@/lib/ai";
 import { currentUser } from "@/lib/session";
 import { parseCompanyProfile, parsePersona } from "@/lib/types";
 import { billingError } from "@/lib/billing";
+import { buyerIdentity, parseBuyerBrief, PRIVATE_VOICE_TTL_SECONDS } from "@/lib/grounded-roleplay";
+import { resolveRoleplayAccess, visibleGroundedRoleplay } from "@/lib/roleplay-access";
 import {
+  buildPrivateVoiceRealtimeSession,
   buildProspectSystemPrompt,
   buildVoiceRealtimeSession,
   voiceAvailable,
@@ -20,8 +23,9 @@ import {
 
 // Mint a short-lived OpenAI Realtime client secret for a live voice role-play.
 // The browser uses it to open a WebRTC call directly with OpenAI; the real
-// API key never leaves the server. The persona/difficulty/objections are baked
-// into the session instructions here so the client cannot alter them.
+// API key never leaves the server. For private practice the session is just a
+// transcription/audio renderer: a browser Realtime client can see its session
+// instructions, and an issued secret cannot enforce a later source revocation.
 const TOKEN_TTL_SECONDS = 600;
 
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -34,10 +38,11 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     where: { id },
     include: { scenario: true, org: { include: { companyContext: true } } },
   });
-  if (!session || session.orgId !== user.orgId) {
+  const access = session && await resolveRoleplayAccess(session, user);
+  if (!session || !access || access.kind === "hidden") {
     return NextResponse.json({ error: "Session not found" }, { status: 404 });
   }
-  if (session.repId !== user.id) {
+  if (access.kind === "forbidden") {
     return NextResponse.json({ error: "Only the session owner can join the call" }, { status: 403 });
   }
   if (session.status !== "ACTIVE") {
@@ -64,17 +69,20 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   }
 
   const persona = parsePersona(session.scenario.personaJson);
-  const company = parseCompanyProfile(session.org.companyContext?.profileJson ?? "{}");
-  const instructions = buildProspectSystemPrompt(
-    {
-      persona,
-      difficulty: session.scenario.difficulty,
-      callType: session.scenario.callType,
-      companyDescription: company.description,
-    },
-    "voice",
-  );
-  const voice = voiceForPersona(persona);
+  const grounded = access.kind === "grounded";
+  const voice = voiceForPersona(grounded ? { ...persona, ...buyerIdentity(parseBuyerBrief(access.brief.buyerJson)) } : persona);
+  const realtime = grounded
+    ? buildPrivateVoiceRealtimeSession(voice)
+    : buildVoiceRealtimeSession({
+        instructions: buildProspectSystemPrompt({
+          persona,
+          difficulty: session.scenario.difficulty,
+          callType: session.scenario.callType,
+          companyDescription: parseCompanyProfile(session.org.companyContext?.profileJson ?? "{}").description,
+        }, "voice"),
+        voice,
+        transcriptionPrompt: `Sales call between a salesperson and ${persona.name} at ${persona.company}.`,
+      });
 
   // Metering starts now: the microphone prompt is already behind us and the
   // WebRTC handshake takes a second or two. On a reconnect this also charges
@@ -95,15 +103,11 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   let secret: { value: string; expires_at: number };
   try {
     secret = await getClient().realtime.clientSecrets.create({
-      expires_after: { anchor: "created_at", seconds: TOKEN_TTL_SECONDS },
-      session: buildVoiceRealtimeSession({
-        instructions,
-        voice,
-        transcriptionPrompt: `Sales call between a salesperson and ${persona.name} at ${persona.company}.`,
-      }),
+      expires_after: { anchor: "created_at", seconds: grounded ? PRIVATE_VOICE_TTL_SECONDS : TOKEN_TTL_SECONDS },
+      session: realtime,
     });
   } catch (err) {
-    console.error("[voice] realtime client secret failed", err);
+    if (!grounded) console.error("[voice] realtime client secret failed", err);
     return NextResponse.json(
       {
         error: "Could not start the voice call. Try again, or switch to text.",
@@ -113,7 +117,18 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     );
   }
 
-  if (session.mode !== "VOICE") {
+  if (grounded) {
+    if (session.mode !== "VOICE") {
+      const updated = await db.roleplaySession.updateMany({
+        where: { id, ...visibleGroundedRoleplay(user), status: "ACTIVE" },
+        data: { mode: "VOICE" },
+      });
+      if (!updated.count) return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+    if ((await resolveRoleplayAccess(session, user)).kind !== "grounded") {
+      return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    }
+  } else if (session.mode !== "VOICE") {
     await db.roleplaySession.update({ where: { id }, data: { mode: "VOICE" } });
   }
 
@@ -121,9 +136,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     clientSecret: secret.value,
     expiresAt: secret.expires_at,
     voice,
-    personaName: persona.name,
+    ...(!grounded ? { personaName: persona.name } : {}),
     remainingSeconds: meter.remainingSeconds,
     limitSeconds: meter.limitSeconds,
     durationSec: meter.durationSec,
-  });
+  }, { headers: { "Cache-Control": "no-store" } });
 }

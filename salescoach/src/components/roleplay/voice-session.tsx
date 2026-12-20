@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import type { RoleplayMessage } from "@/lib/types";
+import { PRIVATE_VOICE_GREETING, privateVoiceResponse } from "@/lib/grounded-roleplay";
 import { RoleplayChat } from "./chat";
 
 // Live voice role-play. The browser opens a WebRTC call straight to OpenAI's
@@ -45,6 +46,7 @@ const REALTIME_CALLS_URL = "https://api.openai.com/v1/realtime/calls";
 
 export function VoiceRoleplay({
   sessionId,
+  grounded = false,
   initialMessages,
   personaName,
   personaTitle,
@@ -53,6 +55,7 @@ export function VoiceRoleplay({
   startedAtIso,
 }: {
   sessionId: string;
+  grounded?: boolean;
   initialMessages: RoleplayMessage[];
   personaName: string;
   personaTitle?: string;
@@ -92,6 +95,9 @@ export function VoiceRoleplay({
   const lastSynced = useRef<string>(JSON.stringify(initialMessages));
   const stateRef = useRef<CallState>("idle");
   const mutedRef = useRef(false);
+  const privateTurns = useRef<Promise<void>>(Promise.resolve());
+  const privateAccessLost = useRef(false);
+  const privateReplyId = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -189,6 +195,17 @@ export function VoiceRoleplay({
     setUserSpeaking(false);
   }, []);
 
+  const closePrivateAccess = useCallback(() => {
+    privateAccessLost.current = true;
+    hangUp();
+    turnsRef.current = [];
+    setTurns([]);
+    setTyped("");
+    setState("ended");
+    router.replace("/roleplay");
+    router.refresh();
+  }, [hangUp, router]);
+
   // Grade what was captured after the server ended the call for us. The
   // transcript is already saved; /end grades a COMPLETED session as-is.
   const finishAfterCutoff = useCallback(async () => {
@@ -200,6 +217,10 @@ export function VoiceRoleplay({
     setEnding("grading");
     try {
       const res = await fetch(`/api/roleplay/${sessionId}/end`, { method: "POST" });
+      if (grounded && res.status === 404) {
+        closePrivateAccess();
+        return;
+      }
       if (res.ok) {
         router.push(`/roleplay/${sessionId}`);
         router.refresh();
@@ -207,12 +228,12 @@ export function VoiceRoleplay({
       }
     } catch {}
     setEnding(null);
-  }, [messagesForServer, router, sessionId]);
+  }, [closePrivateAccess, grounded, messagesForServer, router, sessionId]);
 
   const syncNow = useCallback(
     async (opts: { keepalive?: boolean; heartbeat?: boolean } = {}): Promise<boolean> => {
-      const messages = messagesForServer();
-      const body = JSON.stringify({ messages });
+      if (grounded && privateAccessLost.current) return false;
+      const body = grounded ? "{}" : JSON.stringify({ messages: messagesForServer() });
       // Heartbeats always go out: each one is the liveness signal the server
       // meters against, even when the transcript has not changed.
       if (!opts.heartbeat && body === lastSynced.current) return true;
@@ -232,6 +253,10 @@ export function VoiceRoleplay({
         };
         if (data.remainingSeconds !== undefined && data.limitSeconds !== undefined) {
           setUsage({ remainingSeconds: data.remainingSeconds, limitSeconds: data.limitSeconds });
+        }
+        if (grounded && res.status === 404) {
+          closePrivateAccess();
+          return false;
         }
         if (res.status === 402) {
           // The server saved the transcript and ended the session (shared
@@ -255,7 +280,7 @@ export function VoiceRoleplay({
         return false;
       }
     },
-    [finishAfterCutoff, hangUp, messagesForServer, sessionId],
+    [closePrivateAccess, finishAfterCutoff, grounded, hangUp, messagesForServer, sessionId],
   );
 
   const scheduleSync = useCallback(() => {
@@ -264,13 +289,13 @@ export function VoiceRoleplay({
   }, [syncNow]);
 
   useEffect(() => {
-    if (state === "idle" || state === "ended") return;
+    if (grounded || state === "idle" || state === "ended") return;
     scheduleSync();
-  }, [turns, state, scheduleSync]);
+  }, [grounded, turns, state, scheduleSync]);
 
   useEffect(() => {
     const onPageHide = () => {
-      if (stateRef.current !== "idle" && stateRef.current !== "ended") {
+      if (!grounded && stateRef.current !== "idle" && stateRef.current !== "ended") {
         const payload = new Blob([JSON.stringify({ messages: messagesForServer() })], { type: "application/json" });
         navigator.sendBeacon?.(`/api/roleplay/${sessionId}/transcript`, payload);
       }
@@ -280,7 +305,7 @@ export function VoiceRoleplay({
       window.removeEventListener("pagehide", onPageHide);
       hangUp();
     };
-  }, [hangUp, messagesForServer, sessionId]);
+  }, [grounded, hangUp, messagesForServer, sessionId]);
 
   // --- Realtime events ------------------------------------------------------------
 
@@ -288,6 +313,42 @@ export function VoiceRoleplay({
     const dc = dcRef.current;
     if (dc && dc.readyState === "open") dc.send(JSON.stringify(event));
   }, []);
+
+  const submitPrivateTurn = useCallback((text: string) => {
+    const channel = dcRef.current;
+    // Transcriptions arrive asynchronously. Keep a single ordered queue so
+    // independent model calls cannot overwrite each other's practice turns.
+    privateTurns.current = privateTurns.current.then(async () => {
+      if (privateAccessLost.current) return;
+      try {
+        const res = await fetch(`/api/roleplay/${sessionId}/message`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: text.trim().slice(0, 2000) }),
+        });
+        if (res.status === 404) {
+          closePrivateAccess();
+          return;
+        }
+        if (res.status === 402) {
+          await syncNow({ heartbeat: true });
+          return;
+        }
+        const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string };
+        if (!res.ok || !data.reply) {
+          setError({ kind: "server", message: data.error ?? "Could not get a reply. Try again." });
+          setState((s) => s === "thinking" ? "listening" : s);
+          return;
+        }
+        if (privateAccessLost.current) return;
+        upsertTurn(`private_${privateReplyId.current++}`, "prospect", { text: data.reply, final: true });
+        if (channel === dcRef.current) sendEvent(privateVoiceResponse(data.reply));
+      } catch {
+        setError({ kind: "server", message: "Could not reach the prospect. Check your connection and try again." });
+        setState((s) => s === "thinking" ? "listening" : s);
+      }
+    });
+  }, [closePrivateAccess, sendEvent, sessionId, syncNow, upsertTurn]);
 
   const handleServerEvent = useCallback(
     (raw: string) => {
@@ -302,6 +363,10 @@ export function VoiceRoleplay({
           setUserSpeaking(true);
           // Barge-in: the provider cancels the in-flight response and clears
           // the output buffer; reflect that immediately in the UI.
+          if (grounded && stateRef.current === "speaking") {
+            sendEvent({ type: "response.cancel" });
+            sendEvent({ type: "output_audio_buffer.clear" });
+          }
           setState("listening");
           break;
         case "input_audio_buffer.speech_stopped":
@@ -315,6 +380,10 @@ export function VoiceRoleplay({
           break;
         case "conversation.item.input_audio_transcription.completed":
           if (ev.item_id) upsertTurn(ev.item_id, "rep", { text: ev.transcript ?? "", final: true });
+          if (grounded && ev.transcript?.trim()) {
+            setState("thinking");
+            submitPrivateTurn(ev.transcript);
+          }
           break;
         case "conversation.item.input_audio_transcription.failed":
           if (ev.item_id) upsertTurn(ev.item_id, "rep", { text: "[inaudible]", final: true });
@@ -326,10 +395,10 @@ export function VoiceRoleplay({
           setState("speaking");
           break;
         case "response.output_audio_transcript.delta":
-          if (ev.item_id && ev.delta) upsertTurn(ev.item_id, "prospect", { append: ev.delta });
+          if (!grounded && ev.item_id && ev.delta) upsertTurn(ev.item_id, "prospect", { append: ev.delta });
           break;
         case "response.output_audio_transcript.done":
-          if (ev.item_id) upsertTurn(ev.item_id, "prospect", { text: ev.transcript ?? "", final: true });
+          if (!grounded && ev.item_id) upsertTurn(ev.item_id, "prospect", { text: ev.transcript ?? "", final: true });
           break;
         case "output_audio_buffer.stopped":
         case "output_audio_buffer.cleared":
@@ -345,7 +414,7 @@ export function VoiceRoleplay({
           break;
       }
     },
-    [upsertTurn],
+    [grounded, sendEvent, submitPrivateTurn, upsertTurn],
   );
 
   // Replays the transcript so far into the new Realtime session (used on
@@ -371,6 +440,7 @@ export function VoiceRoleplay({
 
   const connect = useCallback(
     async (resume: boolean) => {
+      if (privateAccessLost.current) return;
       setError(null);
       setNeedsTap(false);
       if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) {
@@ -421,6 +491,10 @@ export function VoiceRoleplay({
       let token: { clientSecret: string };
       try {
         const res = await fetch(`/api/roleplay/${sessionId}/voice/token`, { method: "POST" });
+        if (grounded && res.status === 404) {
+          closePrivateAccess();
+          return;
+        }
         const data = (await res.json().catch(() => ({}))) as {
           clientSecret?: string;
           error?: string;
@@ -481,9 +555,22 @@ export function VoiceRoleplay({
       const dc = pc.createDataChannel("oai-events");
       dcRef.current = dc;
       dc.onmessage = (e) => handleServerEvent(String(e.data));
-      dc.onopen = () => {
+      dc.onopen = async () => {
+        if (grounded && !(await syncNow({ heartbeat: true }))) {
+          if (pcRef.current === pc) {
+            hangUp();
+            setError({ kind: "server", message: "Could not verify access to this practice session. Try reconnecting." });
+            setState("idle");
+          }
+          return;
+        }
+        if (pcRef.current !== pc) return;
         setState("listening");
-        primeConversation();
+        if (grounded) {
+          if (!resume && !turnsRef.current.length) sendEvent(privateVoiceResponse(PRIVATE_VOICE_GREETING));
+        } else {
+          primeConversation();
+        }
         if (heartbeat.current) clearInterval(heartbeat.current);
         heartbeat.current = setInterval(() => void syncNow({ heartbeat: true }), SYNC_HEARTBEAT_MS);
       };
@@ -510,7 +597,7 @@ export function VoiceRoleplay({
         setState("idle");
       }
     },
-    [handleServerEvent, hangUp, primeConversation, sessionId, syncNow],
+    [closePrivateAccess, grounded, handleServerEvent, hangUp, primeConversation, sendEvent, sessionId, syncNow],
   );
 
   // --- Controls -----------------------------------------------------------------------
@@ -526,6 +613,8 @@ export function VoiceRoleplay({
     if (ending) return;
     hangUp();
     setState("ended");
+    if (grounded) await privateTurns.current;
+    if (privateAccessLost.current) return;
     const enough = messagesForServer().filter((m) => m.role === "rep").length >= 2;
     if (!enough) {
       await syncNow({ keepalive: true, heartbeat: true });
@@ -547,6 +636,10 @@ export function VoiceRoleplay({
     }
     try {
       const res = await fetch(`/api/roleplay/${sessionId}/end`, { method: "POST" });
+      if (grounded && res.status === 404) {
+        closePrivateAccess();
+        return;
+      }
       const data = (await res.json().catch(() => ({}))) as { error?: string; billingUrl?: string };
       if (!res.ok) {
         setError({ kind: res.status === 402 ? "limit" : "server", message: data.error ?? "Could not grade the session. Try again.", billingUrl: data.billingUrl });
@@ -561,32 +654,49 @@ export function VoiceRoleplay({
       setEnding(null);
       setState("idle");
     }
-  }, [cutoff, ending, hangUp, messagesForServer, router, sessionId, syncNow]);
+  }, [closePrivateAccess, cutoff, ending, grounded, hangUp, messagesForServer, router, sessionId, syncNow]);
 
   const sendTyped = useCallback(() => {
     const text = typed.trim();
-    if (!text || stateRef.current === "idle" || stateRef.current === "ended") return;
+    if (!text || dcRef.current?.readyState !== "open" || stateRef.current === "connecting" || stateRef.current === "ended") return;
     const id = `typed_${Date.now().toString(36)}`;
     upsertTurn(id, "rep", { text, final: true });
-    sendEvent({
-      type: "conversation.item.create",
-      item: { id, type: "message", role: "user", content: [{ type: "input_text", text }] },
-    });
-    sendEvent({ type: "response.create" });
+    if (grounded) {
+      setState("thinking");
+      submitPrivateTurn(text);
+    } else {
+      sendEvent({
+        type: "conversation.item.create",
+        item: { id, type: "message", role: "user", content: [{ type: "input_text", text }] },
+      });
+      sendEvent({ type: "response.create" });
+    }
     setTyped("");
-  }, [sendEvent, typed, upsertTurn]);
+  }, [grounded, sendEvent, submitPrivateTurn, typed, upsertTurn]);
 
   const switchToText = useCallback(async () => {
     hangUp();
     setState("ended");
-    await fetch(`/api/roleplay/${sessionId}/transcript`, {
+    if (grounded) await privateTurns.current;
+    if (privateAccessLost.current) return;
+    const res = await fetch(`/api/roleplay/${sessionId}/transcript`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: messagesForServer(), switchToText: true }),
+      body: JSON.stringify(grounded ? { switchToText: true } : { messages: messagesForServer(), switchToText: true }),
       keepalive: true,
-    }).catch(() => {});
+    }).catch(() => null);
+    if (grounded) {
+      if (res?.status === 404) return closePrivateAccess();
+      if (!res?.ok) {
+        setError({ kind: "server", message: "Could not switch this practice session to text. Try again." });
+        setState("idle");
+        return;
+      }
+      router.refresh();
+      return;
+    }
     setUseText(true);
-  }, [hangUp, messagesForServer, sessionId]);
+  }, [closePrivateAccess, grounded, hangUp, messagesForServer, router, sessionId]);
 
   const resumeAfterNotEnough = useCallback(() => {
     setEnding(null);
