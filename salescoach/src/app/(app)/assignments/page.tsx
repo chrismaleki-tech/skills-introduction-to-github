@@ -26,7 +26,7 @@ async function loadAssignments(where: { orgId: string; assignedToId?: string }) 
       let computed = 0;
       if (a.type === "ROLEPLAY" && a.scenarioId) {
         computed = await db.roleplaySession.count({
-          where: { repId: a.assignedToId, scenarioId: a.scenarioId, status: "GRADED", startedAt: { gte: a.createdAt } },
+          where: { repId: a.assignedToId, scenarioId: a.scenarioId, customerBriefId: null, status: "GRADED", startedAt: { gte: a.createdAt } },
         });
       } else if (a.type === "UPLOAD_CALLS") {
         computed = await db.call.count({
@@ -134,7 +134,7 @@ export default async function AssignmentsPage({
   if (manager) {
     [reps, scenarios] = await Promise.all([
       db.user.findMany({
-        where: { orgId: user.orgId, role: "REP" },
+        where: { orgId: user.orgId, role: "REP", removedAt: null },
         select: { id: true, name: true, title: true },
         orderBy: { name: "asc" },
       }),

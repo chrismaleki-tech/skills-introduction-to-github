@@ -3,21 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Card } from "@/components/ui";
+import { DEFAULT_LEVEL_DESCRIPTIONS } from "@/lib/blank-rubric";
 import type { RubricDimension } from "@/lib/types";
 import { Field, InlineError, InlineSuccess, TextArea, TextInput } from "./fields";
 
 // Editor for an org-owned rubric. Two concerns, each with its own save:
 //  1. Name + description.
-//  2. The dimensions array (weights, removals, company-specific additions),
+//  2. The dimensions array (names, levels, weights, removals, additions),
 //     staged locally and saved as a whole-array replace.
-
-const LEVEL_SCAFFOLD = [
-  "1 = No evidence of this on the call; the rep skips it entirely.",
-  "2 = Attempted, but execution is weak or inconsistent.",
-  "3 = Solid execution with clear room to improve.",
-  "4 = Strong execution with only minor gaps.",
-  "5 = Exemplary execution; could be used as a training example.",
-];
 
 function slugify(name: string): string {
   return name
@@ -77,7 +70,7 @@ export function RubricEditor({
   const [addName, setAddName] = useState("");
   const [addDesc, setAddDesc] = useState("");
   const [addWeight, setAddWeight] = useState("1");
-  const [addLevels, setAddLevels] = useState<string[]>(LEVEL_SCAFFOLD);
+  const [addLevels, setAddLevels] = useState<string[]>(DEFAULT_LEVEL_DESCRIPTIONS);
   const [addError, setAddError] = useState("");
 
   const totalWeight = dims.reduce((s, d) => s + (Number.isFinite(d.weight) ? d.weight : 0), 0);
@@ -108,9 +101,24 @@ export function RubricEditor({
     router.refresh();
   }
 
-  function setWeight(key: string, value: number) {
-    setDims((ds) => ds.map((d) => (d.key === key ? { ...d, weight: value } : d)));
+  function updateDimension(key: string, patch: Partial<RubricDimension>) {
+    setDims((ds) => ds.map((d) => (d.key === key ? { ...d, ...patch } : d)));
     markDimsChanged();
+  }
+
+  function updateLevel(key: string, score: number, description: string) {
+    setDims((ds) =>
+      ds.map((d) =>
+        d.key === key
+          ? { ...d, levels: d.levels.map((level) => (level.score === score ? { ...level, description } : level)) }
+          : d,
+      ),
+    );
+    markDimsChanged();
+  }
+
+  function setWeight(key: string, value: number) {
+    updateDimension(key, { weight: value });
   }
 
   function removeDimension(key: string) {
@@ -153,12 +161,20 @@ export function RubricEditor({
     setAddName("");
     setAddDesc("");
     setAddWeight("1");
-    setAddLevels(LEVEL_SCAFFOLD);
+    setAddLevels(DEFAULT_LEVEL_DESCRIPTIONS);
     setAddError("");
     setShowAdd(false);
   }
 
   async function saveDimensions() {
+    if (dims.some((d) => !d.name.trim())) {
+      setDimsError("Every dimension needs a name.");
+      return;
+    }
+    if (dims.some((d) => d.levels.some((level) => !level.description.trim()))) {
+      setDimsError("Every dimension needs all five level descriptions.");
+      return;
+    }
     if (dims.some((d) => !Number.isFinite(d.weight) || d.weight <= 0)) {
       setDimsError("Every dimension needs a weight greater than 0.");
       return;
@@ -226,10 +242,14 @@ export function RubricEditor({
           {dims.map((d) => (
             <div key={d.key} className="border border-line rounded-lg p-4 bg-surface-2/40">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{d.name}</span>
-                <code className="text-[11px] text-muted bg-surface-2 border border-line rounded px-1.5 py-0.5">
-                  {d.key}
-                </code>
+                <div className="min-w-[12rem] flex-1">
+                  <TextInput
+                    aria-label={`Name for ${d.name || "this skill"}`}
+                    value={d.name}
+                    maxLength={80}
+                    onChange={(e) => updateDimension(d.key, { name: e.target.value })}
+                  />
+                </div>
                 {d.companySpecific && (
                   <span className="inline-flex rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">
                     Company-specific
@@ -267,15 +287,26 @@ export function RubricEditor({
                   </button>
                 </div>
               </div>
-              {d.description && <p className="text-sm text-muted mt-2">{d.description}</p>}
-              <ol className="mt-3 space-y-1">
-                {d.levels.map((l) => (
-                  <li key={l.score} className="flex gap-2 text-xs text-muted">
-                    <span className="w-3 shrink-0 font-medium text-foreground/70 tabular-nums">{l.score}</span>
-                    <span>{l.description}</span>
-                  </li>
+              <div className="mt-3">
+                <Field label="What this skill measures">
+                  <TextArea
+                    value={d.description}
+                    rows={2}
+                    onChange={(e) => updateDimension(d.key, { description: e.target.value })}
+                  />
+                </Field>
+              </div>
+              <div className="mt-3 space-y-3">
+                {d.levels.map((level) => (
+                  <Field key={level.score} label={`Level ${level.score}`}>
+                    <TextArea
+                      value={level.description}
+                      rows={2}
+                      onChange={(e) => updateLevel(d.key, level.score, e.target.value)}
+                    />
+                  </Field>
                 ))}
-              </ol>
+              </div>
             </div>
           ))}
         </div>

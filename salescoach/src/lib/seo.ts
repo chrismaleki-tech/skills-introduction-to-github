@@ -1,0 +1,112 @@
+export const SITE_URL = "https://www.erota.io";
+export const SITE_NAME = "Erota Sales Intelligence";
+export const SITE_TITLE = "Erota Sales Intelligence — Practice your next sales call before it counts";
+export const SITE_DESCRIPTION =
+  "Voice sales practice with realistic AI prospects. Handle tough objections out loud, get scored on MEDDIC, SPIN, or your team's methodology, and walk into your next customer call prepared.";
+
+export const PUBLIC_MARKETING_PATHS = [
+  "/",
+  "/pricing",
+  "/faq",
+  "/about",
+  "/security",
+  "/privacy",
+  "/terms",
+  "/ai-sales-roleplay",
+  "/meddic-roleplay",
+  "/call-review",
+  "/for-sales-teams",
+  "/for-reps",
+  "/compare/hyperbound",
+  "/compare/second-nature",
+  "/compare/yoodli",
+] as const;
+
+export function absoluteUrl(path: string): string {
+  if (path === "/") return SITE_URL;
+  return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+export function organizationJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#organization`,
+        name: SITE_NAME,
+        alternateName: ["Erota Sales", "Erota"],
+        url: SITE_URL,
+        email: "support@erota.io",
+        description: SITE_DESCRIPTION,
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": `${SITE_URL}/#software`,
+        name: SITE_NAME,
+        alternateName: ["Erota Sales", "Erota"],
+        url: SITE_URL,
+        applicationCategory: "BusinessApplication",
+        operatingSystem: "Web",
+        description: SITE_DESCRIPTION,
+        offers: [
+          {
+            "@type": "Offer",
+            name: "Pro",
+            price: "55",
+            priceCurrency: "USD",
+            description: "Per seat, billed monthly",
+          },
+          {
+            "@type": "Offer",
+            name: "Max",
+            price: "100",
+            priceCurrency: "USD",
+            description: "Per seat, billed monthly",
+          },
+        ],
+        publisher: { "@id": `${SITE_URL}/#organization` },
+      },
+    ],
+  };
+}
+
+export function llmsTxt(): string {
+  return `# ${SITE_NAME}
+
+> Voice sales practice with realistic AI prospects, scored on your team's methodology.
+
+${SITE_NAME} (${SITE_URL}) is a B2B sales training product. Reps practice spoken sales calls with AI prospects, handle objections, and receive a scorecard. Managers can assign scenarios and grade uploaded real calls with the same rubric.
+
+This is not a contact database, and it is not the adult storytelling product that also uses the name Erota.
+
+## Product
+- Homepage: ${SITE_URL}/
+- Pricing: ${SITE_URL}/pricing
+- FAQ: ${SITE_URL}/faq
+- About: ${SITE_URL}/about
+- Security: ${SITE_URL}/security
+- AI sales role-play: ${SITE_URL}/ai-sales-roleplay
+- MEDDIC role-play: ${SITE_URL}/meddic-roleplay
+- Call review: ${SITE_URL}/call-review
+- For sales teams: ${SITE_URL}/for-sales-teams
+- For reps: ${SITE_URL}/for-reps
+- Compare Hyperbound: ${SITE_URL}/compare/hyperbound
+- Compare Second Nature: ${SITE_URL}/compare/second-nature
+- Compare Yoodli: ${SITE_URL}/compare/yoodli
+- Trial: 14-day free trial, no credit card, up to 5 seats
+- Paid plans: Pro $55/seat/month, Max $100/seat/month, Enterprise custom
+
+## Use cases
+- Cold call practice
+- Discovery call practice
+- Objection handling
+- Pricing and negotiation practice
+- Closing, renewal, and follow-up practice
+- MEDDIC, SPIN, Challenger, or custom scorecards
+- Real call review from an uploaded recording or transcript
+
+## Contact
+- Support: support@erota.io
+`;
+}

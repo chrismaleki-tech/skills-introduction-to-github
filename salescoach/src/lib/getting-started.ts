@@ -41,7 +41,7 @@ export async function getGettingStartedSteps(user: {
       }),
       db.scenario.count({ where: { orgId: user.orgId } }),
       db.roleplaySession.count({
-        where: { orgId: user.orgId, repId: user.id, status: "GRADED" },
+        where: { orgId: user.orgId, repId: user.id, status: "GRADED", customerBriefId: null },
       }),
       db.call.count({ where: { orgId: user.orgId } }),
     ]);
@@ -64,7 +64,7 @@ export async function getGettingStartedSteps(user: {
       {
         title: "Create a practice scenario",
         description: "Build a buyer persona manually or generate one from your company profile.",
-        href: "/scenarios",
+        href: "/scenarios/new",
         action: "Create scenario",
         complete: scenarioCount > 0,
       },
@@ -88,7 +88,7 @@ export async function getGettingStartedSteps(user: {
   const [scenarioCount, roleplayCount, callCount] = await Promise.all([
     db.scenario.count({ where: { orgId: user.orgId } }),
     db.roleplaySession.count({
-      where: { orgId: user.orgId, repId: user.id, status: "GRADED" },
+      where: { orgId: user.orgId, repId: user.id, status: "GRADED", customerBriefId: null },
     }),
     db.call.count({ where: { orgId: user.orgId, repId: user.id } }),
   ]);
@@ -102,8 +102,8 @@ export async function getGettingStartedSteps(user: {
       complete: scenarioCount > 0,
     },
     {
-      title: "Complete a text role-play",
-      description: "Respond as yourself, end the session when finished, and request your grade.",
+      title: "Complete a role-play call",
+      description: "Talk to the AI prospect out loud (or by text), end the call when finished, and get your grade.",
       href: "/roleplay",
       action: "Start role-play",
       complete: roleplayCount > 0,

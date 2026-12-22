@@ -16,6 +16,11 @@ export function GradeSessionButton({ sessionId }: { sessionId: string }) {
     setError(null);
     try {
       const res = await fetch(`/api/roleplay/${sessionId}/end`, { method: "POST" });
+      if (res.status === 404) {
+        router.replace("/roleplay");
+        router.refresh();
+        return;
+      }
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
         setError(data.error ?? "Grading failed. Try again.");

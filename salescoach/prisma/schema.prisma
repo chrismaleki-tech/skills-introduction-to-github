@@ -1,4 +1,4 @@
-// SalesCoach AI — data model (PostgreSQL)
+// Erota Sales Intelligence — data model (PostgreSQL)
 // Structured payloads stay as JSON strings with typed helpers in src/lib/types.ts
 // so the app stays portable; columns can move to Prisma Json later.
 
@@ -12,23 +12,48 @@ datasource db {
 }
 
 model Org {
-  id                  String  @id @default(cuid())
-  name                String
-  slug                String  @unique
+  id                   String    @id @default(cuid())
+  name                 String
+  slug                 String    @unique
   // Ingestion + sampling policy (JSON: IngestionPolicy in src/lib/types.ts)
-  ingestionPolicyJson String  @default("{}")
-  webhookSecret       String  @default(cuid())
-  activeMethodologyId String?
-  onboardingComplete  Boolean @default(false)
-  planStatus          String   @default("trialing") // trialing | active | past_due | canceled | unpaid
-  trialEndsAt         DateTime?
-  stripeCustomerId    String?  @unique
-  stripeSubscriptionId String? @unique
-  stripePriceId       String?
-  subscriptionEndsAt  DateTime?
-  cancelAtPeriodEnd   Boolean  @default(false)
+  ingestionPolicyJson  String    @default("{}")
+  audioRetentionDays   Int       @default(90)
+  dataRetentionDays    Int       @default(365)
+  webhookSecret        String    @default(cuid())
+  activeMethodologyId  String?
+  onboardingComplete   Boolean   @default(false)
+  planStatus           String    @default("trialing") // trialing | active | past_due | canceled | unpaid
+  planKey              String    @default("trial") // trial | pro | max | enterprise
+  trialEndsAt          DateTime?
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
+  stripePriceId        String?
+  stripeSeatCount      Int       @default(1)
+  subscriptionStartsAt DateTime?
+  subscriptionEndsAt   DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+  // Shareable join link. Null when disabled; anyone with the code joins as REP
+  // while seats remain.
+  joinCode             String?   @unique
+
+  // Platform suspension. Independent of Stripe: a paused workspace keeps its
+  // subscription and its data, and new AI Role Play / call review is refused.
+  suspendedAt     DateTime?
+  suspendedReason String    @default("")
+
+  // Extra seconds granted by a platform owner, added on top of the plan cap.
+  // Trial: shared by the workspace. Paid: added to each seat's monthly cap.
+  bonusRoleplaySec   Int @default(0)
+  bonusCallReviewSec Int @default(0)
+
+  // Complimentary entitlement. Never written into planKey / planStatus / Stripe
+  // columns. Ignored while a paid subscription is still entitled.
+  compPlanKey   String?
+  compExpiresAt DateTime?
+  compReason    String    @default("")
 
   users          User[]
+  invites        Invite[]
   methodologies  Methodology[]
   companyContext CompanyContext?
   calls          Call[]
@@ -38,6 +63,10 @@ model Org {
   assignments    Assignment[]
   signupEvents   SignupEvent[]
   billingEvents  BillingEvent[]
+  adminAudits    AdminAudit[]
+  customerConnections CustomerConnection[]
+  customerEntities CustomerEntity[]
+  customerBriefs CustomerBrief[]
 
   createdAt DateTime @default(now())
 }
@@ -48,19 +77,48 @@ model User {
   org     Org     @relation(fields: [orgId], references: [id])
   clerkId String? @unique
 
-  name  String
-  email String @unique
-  role  String // REP | MANAGER | TRAINER | ADMIN
-  title String @default("")
+  name      String
+  email     String    @unique
+  role      String // REP | MANAGER | TRAINER | ADMIN
+  title     String    @default("")
+  // Soft removal: history stays attributed, access and seat usage end.
+  removedAt DateTime?
 
   calls        Call[]            @relation("RepCalls")
   roleplays    RoleplaySession[]
   assignments  Assignment[]      @relation("AssignedTo")
   assignedById Assignment[]      @relation("AssignedBy")
+  sentInvites  Invite[]          @relation("InvitedBy")
+  customerGrants CustomerConnectionGrant[]
+  customerBriefs CustomerBrief[]
 
   createdAt DateTime @default(now())
 
+  @@unique([orgId, id])
   @@index([orgId])
+}
+
+// A pending seat in an org. Accepted when a Clerk user with the matching
+// (verified) email first signs in, or when a signed-in user opens the link.
+model Invite {
+  id                String    @id @default(cuid())
+  orgId             String
+  org               Org       @relation(fields: [orgId], references: [id])
+  email             String
+  role              String    @default("REP")
+  token             String    @unique @default(cuid())
+  status            String    @default("pending") // pending | accepted | revoked
+  invitedById       String?
+  invitedBy         User?     @relation("InvitedBy", fields: [invitedById], references: [id])
+  // Clerk invitation id when Clerk delivered the email; null when link-only.
+  clerkInvitationId String?
+  expiresAt         DateTime
+  acceptedAt        DateTime?
+  acceptedUserId    String?
+  createdAt         DateTime  @default(now())
+
+  @@index([orgId, status])
+  @@index([email, status])
 }
 
 // A methodology is a rubric: a set of weighted, scored dimensions.
@@ -104,19 +162,30 @@ model Call {
   rep   User   @relation("RepCalls", fields: [repId], references: [id])
 
   source       String // UPLOAD | WEBHOOK | API | DIALER
-  direction    String @default("outbound") // outbound | inbound
-  callType     String @default("unknown") // cold_call | discovery | demo | negotiation | renewal | unknown
-  durationSec  Int    @default(0)
+  direction    String  @default("outbound") // outbound | inbound
+  callType     String  @default("unknown") // cold_call | discovery | demo | negotiation | renewal | unknown
+  durationSec  Int     @default(0)
   externalId   String? // provider call id, used for dedup
   // local:uploads/... or s3:object-key
   audioPath    String?
-  prospectName String @default("")
+  prospectName String  @default("")
 
-  status String @default("INGESTED") // INGESTED | SKIPPED | QUEUED | TRANSCRIBING | GRADING | GRADED | FAILED
+  status         String  @default("INGESTED") // INGESTED | SKIPPED | QUEUED | TRANSCRIBING | GRADING | GRADED | FAILED
   // Why this call was (not) graded under the sampling policy:
   // SAMPLED | NOT_SAMPLED | BELOW_MIN_DURATION | MANUAL_UPLOAD | REP_FLAGGED | MANAGER_REQUESTED | WITHIN_THRESHOLD
-  samplingStatus String @default("NOT_SAMPLED")
+  samplingStatus String  @default("NOT_SAMPLED")
   failReason     String?
+
+  // Call-review metering (see src/lib/usage.ts). One reservation per call:
+  // NONE (not metered yet) | RESERVED (processing in flight) | SETTLED (counts
+  // against the allowance) | RELEASED (processing failed; nothing charged).
+  // Retries and duplicate jobs reuse the same row, so a call is charged once.
+  meterStatus    String    @default("NONE")
+  meteredSec     Int       @default(0)
+  // True when the metered length was estimated from a transcript rather
+  // than taken from a recording or timestamps.
+  meterEstimated Boolean   @default(false)
+  meteredAt      DateTime?
 
   transcript Transcript?
   grade      Grade?
@@ -124,8 +193,9 @@ model Call {
   callDate  DateTime @default(now())
   createdAt DateTime @default(now())
 
-  @@index([orgId, repId, callDate])
   @@unique([orgId, externalId])
+  @@index([orgId, repId, callDate])
+  @@index([orgId, meterStatus])
 }
 
 model Transcript {
@@ -146,11 +216,11 @@ model Scenario {
   orgId String
   org   Org    @relation(fields: [orgId], references: [id])
 
-  title       String
-  callType    String @default("discovery")
-  difficulty  String @default("medium") // easy | medium | hard
+  title             String
+  callType          String @default("discovery")
+  difficulty        String @default("medium") // easy | medium | hard
   // JSON: ScenarioPersona (src/lib/types.ts)
-  personaJson String
+  personaJson       String
   // JSON: string[] — what a winning conversation accomplishes
   winConditionsJson String @default("[]")
 
@@ -172,13 +242,20 @@ model RoleplaySession {
 
   scenarioId String
   scenario   Scenario @relation(fields: [scenarioId], references: [id])
+  customerBriefId String?
+  customerBrief   CustomerBrief? @relation(fields: [orgId, customerBriefId], references: [orgId, id])
 
-  mode   String @default("TEXT") // TEXT | VOICE
-  status String @default("ACTIVE") // ACTIVE | COMPLETED | GRADED | FAILED
+  mode         String    @default("TEXT") // TEXT | VOICE
+  status       String    @default("ACTIVE") // ACTIVE | COMPLETED | GRADED | FAILED
   // JSON: RoleplayMessage[] ({ role: "rep"|"prospect", text, atMs })
-  messagesJson String @default("[]")
+  messagesJson String    @default("[]")
   vapiCallId   String?
-  durationSec  Int    @default(0)
+  // Billed seconds. Settled incrementally from liveness heartbeats while the
+  // session is active, so setup time and abandoned sessions are not charged.
+  durationSec  Int       @default(0)
+  // Last liveness signal from the client (token mint, transcript sync, message).
+  // Null once the session has ended.
+  meteredAt    DateTime?
 
   grade Grade?
 
@@ -186,6 +263,160 @@ model RoleplaySession {
   endedAt   DateTime?
 
   @@index([orgId, repId, startedAt])
+  @@index([orgId, status])
+  @@index([orgId, customerBriefId])
+}
+
+// Tenant customer sources are separate from Erota's own sales CRM and graded calls.
+model CustomerConnection {
+  id              String   @id @default(cuid())
+  orgId           String
+  org             Org      @relation(fields: [orgId], references: [id])
+  name            String
+  provider        String
+  credentialsKey  String?
+  namespace       String   @default("primary")
+  status          String   @default("READY") // READY | QUEUED | SYNCING | ERROR | REVOKED
+  lastSyncedAt    DateTime?
+  error           String?
+  windowStart     DateTime?
+  windowEnd       DateTime?
+  cursor          String?
+  leaseId         String?
+  leaseExpiresAt  DateTime?
+  nextAttemptAt   DateTime?
+  failures        Int      @default(0)
+  createdAt       DateTime @default(now())
+  grants          CustomerConnectionGrant[]
+  records         CustomerRecord[]
+
+  @@unique([orgId, id])
+  @@unique([orgId, credentialsKey])
+  @@index([status, nextAttemptAt])
+}
+
+model CustomerConnectionGrant {
+  orgId        String
+  connectionId String
+  userId       String
+  connection   CustomerConnection @relation(fields: [orgId, connectionId], references: [orgId, id], onDelete: Cascade)
+  user         User               @relation(fields: [orgId, userId], references: [orgId, id], onDelete: Cascade)
+
+  @@id([connectionId, userId])
+  @@index([orgId, userId])
+}
+
+// Canonical identity only: names and other fields always come from a permitted
+// source record. A CRM namespace separates multiple systems/portals in one org.
+model CustomerEntity {
+  id        String @id @default(cuid())
+  orgId     String
+  org       Org    @relation(fields: [orgId], references: [id])
+  namespace String
+  system    String
+  kind      String
+  externalId String
+
+  accounts CustomerRecord[] @relation("CustomerAccount")
+  deals    CustomerRecord[] @relation("CustomerDeal")
+  contacts CustomerRecord[] @relation("CustomerContact")
+
+  @@unique([orgId, id])
+  @@unique([orgId, namespace, system, kind, externalId])
+}
+
+model CustomerRecord {
+  id             String   @id @default(cuid())
+  orgId          String
+  connectionId   String
+  connection     CustomerConnection @relation(fields: [orgId, connectionId], references: [orgId, id])
+  kind           String
+  externalId     String
+  title          String
+  fieldsJson     String   @default("{}")
+  text           String?
+  sourceUrl      String?
+  visibility     String   @default("SELLER")
+  refsJson       String   @default("[]")
+  occurredAt     DateTime?
+  sourceUpdatedAt DateTime?
+  sourceCheckedAt DateTime?
+  syncedAt       DateTime @default(now())
+  deletedAt      DateTime?
+  suppressResync Boolean  @default(false)
+  manualRequired Boolean  @default(false)
+  matchStatus    String   @default("UNMATCHED") // MATCHED | UNMATCHED | MANUAL
+  accountId      String?
+  account        CustomerEntity? @relation("CustomerAccount", fields: [orgId, accountId], references: [orgId, id])
+  dealId         String?
+  deal           CustomerEntity? @relation("CustomerDeal", fields: [orgId, dealId], references: [orgId, id])
+  contactId      String?
+  contact        CustomerEntity? @relation("CustomerContact", fields: [orgId, contactId], references: [orgId, id])
+  briefEvidence  CustomerBriefEvidence[]
+  fileJob        CustomerFileJob?
+  parentId       String?
+  parent         CustomerRecord? @relation("CustomerDerivedEvidence", fields: [orgId, parentId], references: [orgId, id])
+  derivatives    CustomerRecord[] @relation("CustomerDerivedEvidence")
+
+  @@unique([orgId, id])
+  @@unique([connectionId, kind, externalId])
+  @@index([orgId, accountId, dealId, contactId])
+  @@index([orgId, matchStatus, kind])
+  @@index([connectionId, sourceCheckedAt])
+  @@index([orgId, parentId])
+}
+
+model CustomerBrief {
+  id          String   @id @default(cuid())
+  orgId       String
+  org         Org      @relation(fields: [orgId], references: [id])
+  userId      String
+  user        User     @relation(fields: [orgId, userId], references: [orgId, id])
+  // The generic scenario template is not updated with customer details.
+  scenarioId  String
+  title       String
+  objective   String
+  buyerJson   String
+  sellerJson  String
+  createdAt   DateTime @default(now())
+  invalidatedAt DateTime?
+  evidence    CustomerBriefEvidence[]
+  sessions    RoleplaySession[]
+
+  @@unique([orgId, id])
+  @@index([orgId, userId, createdAt])
+}
+
+model CustomerBriefEvidence {
+  orgId    String
+  briefId  String
+  recordId String
+  brief    CustomerBrief  @relation(fields: [orgId, briefId], references: [orgId, id], onDelete: Cascade)
+  record   CustomerRecord @relation(fields: [orgId, recordId], references: [orgId, id])
+
+  @@id([briefId, recordId])
+  @@index([orgId, recordId])
+}
+
+model CustomerFileJob {
+  id              String   @id @default(cuid())
+  orgId           String
+  recordId        String   @unique
+  record          CustomerRecord @relation(fields: [orgId, recordId], references: [orgId, id])
+  objectRef       String
+  fileName        String
+  contentType     String
+  status          String   @default("QUEUED") // UPLOADING | QUEUED | PROCESSING | READY | ERROR | PURGE
+  transcript      String?
+  byteLength      Int
+  remoteMedia     String?
+  leaseId         String?
+  leaseExpiresAt  DateTime?
+  createdAt       DateTime @default(now())
+
+  @@index([status, leaseExpiresAt])
+  @@index([orgId, createdAt])
+  @@unique([orgId, recordId])
 }
 
 model Grade {
@@ -207,12 +438,12 @@ model Grade {
   overallScore        Int // 0..100, weighted rollup — see src/lib/scoring.ts
   band                String // exceptional | strong | developing | needs_coaching
   // JSON: string[]
-  strengthsJson    String @default("[]")
-  improvementsJson String @default("[]")
-  summary          String @default("")
+  strengthsJson       String @default("[]")
+  improvementsJson    String @default("[]")
+  summary             String @default("")
   // JSON: Mechanics ({ talkRatio, questionCount, longestMonologueSec, fillerWords, interruptions })
-  mechanicsJson String @default("{}")
-  gradedBy      String @default("mock") // model id, or "mock"
+  mechanicsJson       String @default("{}")
+  gradedBy            String @default("mock") // model id, or "mock"
 
   // Manager calibration layer
   managerOverrideScore Int?
@@ -262,6 +493,24 @@ model Lead {
 
 // Immutable signup funnel record — identity (Clerk) + tenant (Org/User) + attribution.
 // Status advances: signed_up → provisioned → activated → converted (Stripe, Phase 1).
+// Who changed a workspace from the platform dashboard, and what changed.
+// Actor identity comes from Clerk on the server. No secrets, transcripts, or recordings.
+model AdminAudit {
+  id           String   @id @default(cuid())
+  actorClerkId String
+  actorEmail   String
+  orgId        String?
+  org          Org?     @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  action       String
+  reason       String   @default("")
+  beforeJson   String   @default("{}")
+  afterJson    String   @default("{}")
+  createdAt    DateTime @default(now())
+
+  @@index([orgId, createdAt])
+  @@index([createdAt])
+}
+
 model SignupEvent {
   id          String @id @default(cuid())
   clerkUserId String
@@ -291,17 +540,34 @@ model SignupEvent {
   // Optional link to a prior marketing Lead row
   leadId String?
 
-  signedUpAt     DateTime  @default(now())
-  provisionedAt  DateTime?
-  activatedAt    DateTime?
-  convertedAt    DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  signedUpAt    DateTime  @default(now())
+  provisionedAt DateTime?
+  activatedAt   DateTime?
+  convertedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   @@unique([clerkUserId])
   @@index([email])
   @@index([status, signedUpAt])
   @@index([utmSource, utmCampaign])
+}
+
+// Trial sequence send log. One row per workspace per note, so a retry does not
+// send the welcome, nudge, or close email twice.
+model TrialEmail {
+  id     String   @id @default(cuid())
+  orgId  String
+  kind   String
+  sentAt DateTime @default(now())
+
+  @@unique([orgId, kind])
+}
+
+// Addresses that asked to stop the trial sequence.
+model TrialEmailOptOut {
+  email     String   @id
+  createdAt DateTime @default(now())
 }
 
 // Stripe webhook inbox. stripeEventId is unique, making webhook processing
@@ -315,4 +581,29 @@ model BillingEvent {
   processedAt   DateTime @default(now())
 
   @@index([orgId, processedAt])
+}
+
+model RateLimitBucket {
+  id        String   @id
+  count     Int      @default(1)
+  expiresAt DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+}
+
+// One row per HubSpot company or open deal we create from a demo request.
+// The unique key is claimed before the HubSpot write so two submissions cannot
+// both miss search (HubSpot's index lags) and open a second record.
+model HubspotLink {
+  key        String   @id
+  // Identifies the request that currently owns an empty claim. Release and
+  // complete only touch a row that still has this id, so an older failure
+  // cannot delete a newer claim.
+  claimId    String
+  contactId  String?
+  companyId  String?
+  dealId     String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
