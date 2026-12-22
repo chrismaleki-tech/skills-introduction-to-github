@@ -7,7 +7,7 @@ import { MobileNav } from "./mobile-nav";
 export function MarketingHeader() {
   const clerk = isClerkEnabled();
   return (
-    <header className="absolute inset-x-0 top-0 z-20">
+    <header className="absolute inset-x-0 top-0 z-[60]">
       <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-6 sm:px-6 sm:py-5">
         <BrandLink size="lg" compactOnMobile textClassName="font-display text-marketing-ink" />
         <nav className="flex min-w-0 items-center gap-2 text-sm font-medium text-muted sm:gap-6">
