@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { adminSchemaStatus, requirePlatformOwnerPage } from "@/lib/platform-admin";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 const LINKS = [
   { href: "/admin", label: "Overview" },

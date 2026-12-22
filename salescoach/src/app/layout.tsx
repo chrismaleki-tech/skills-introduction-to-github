@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -9,22 +10,24 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Erota — Practice your next sales call before it counts",
-    template: "%s · Erota Sales Intelligence",
+    default: SITE_TITLE,
+    template: `%s · ${SITE_NAME}`,
   },
-  description:
-    "Voice sales practice with realistic AI prospects. Handle tough objections out loud, get scored on your team's methodology, and walk into your next customer call prepared.",
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "Erota — Practice your next sales call before it counts",
+    title: SITE_TITLE,
     description:
       "Talk with realistic AI prospects, handle tough objections, and get actionable feedback before your next customer call.",
     type: "website",
-    siteName: "Erota Sales Intelligence",
+    siteName: SITE_NAME,
+    url: SITE_URL,
   },
   twitter: {
     card: "summary_large_image",
-    title: "Erota — Practice your next sales call before it counts",
+    title: SITE_TITLE,
     description:
       "Voice sales practice with realistic AI prospects, scored on your team's methodology.",
   },

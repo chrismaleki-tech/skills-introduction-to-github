@@ -7,8 +7,15 @@ const clerkEnabled = Boolean(
 
 const isPublic = createRouteMatcher([
   "/",
+  "/pricing",
+  "/faq",
+  "/about",
+  "/security",
   "/privacy",
   "/terms",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/llms.txt",
   "/sign-in(.*)",
   "/sign-up(.*)",
   "/start",

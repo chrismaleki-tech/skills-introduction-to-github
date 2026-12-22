@@ -5,6 +5,7 @@ import { BrandLockup } from "@/components/brand-logo";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "How Erota Sales Intelligence collects and uses information from our website and product.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

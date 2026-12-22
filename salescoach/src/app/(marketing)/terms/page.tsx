@@ -5,6 +5,7 @@ import { BrandLockup } from "@/components/brand-logo";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: "Terms governing use of Erota Sales Intelligence.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

@@ -10,18 +10,18 @@ export function MarketingHeader() {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-6 sm:px-6 sm:py-5">
         <BrandLink size="lg" compactOnMobile textClassName="font-display text-marketing-ink" />
         <nav className="flex min-w-0 items-center gap-2 text-sm font-medium text-muted sm:gap-6">
-          <a href="#how-it-works" className="hidden sm:inline hover:text-marketing-ink transition-colors">
+          <Link href="/#how-it-works" className="hidden sm:inline hover:text-marketing-ink transition-colors">
             How it works
-          </a>
-          <a href="#scenarios" className="hidden transition-colors hover:text-marketing-ink md:inline">
+          </Link>
+          <Link href="/#scenarios" className="hidden transition-colors hover:text-marketing-ink md:inline">
             Scenarios
-          </a>
-          <a href="#pricing" className="hidden sm:inline hover:text-marketing-ink transition-colors">
+          </Link>
+          <Link href="/pricing" className="hidden sm:inline hover:text-marketing-ink transition-colors">
             Pricing
-          </a>
-          <a href="#faq" className="hidden transition-colors hover:text-marketing-ink md:inline">
+          </Link>
+          <Link href="/faq" className="hidden transition-colors hover:text-marketing-ink md:inline">
             FAQ
-          </a>
+          </Link>
           {clerk ? (
             <ClerkAuthNav />
           ) : (
@@ -52,15 +52,21 @@ export function MarketingFooter() {
           <p className="mt-1 text-sm text-muted">Practice your next sales call before it counts.</p>
         </div>
         <div className="flex flex-wrap gap-5 text-sm text-muted">
-          <a href="#how-it-works" className="hover:text-marketing-ink">
+          <Link href="/#how-it-works" className="hover:text-marketing-ink">
             How it works
-          </a>
-          <a href="#pricing" className="hover:text-marketing-ink">
+          </Link>
+          <Link href="/pricing" className="hover:text-marketing-ink">
             Pricing
-          </a>
-          <a href="#faq" className="hover:text-marketing-ink">
+          </Link>
+          <Link href="/faq" className="hover:text-marketing-ink">
             FAQ
-          </a>
+          </Link>
+          <Link href="/about" className="hover:text-marketing-ink">
+            About
+          </Link>
+          <Link href="/security" className="hover:text-marketing-ink">
+            Security
+          </Link>
           <Link href="/privacy" className="hover:text-marketing-ink">
             Privacy
           </Link>

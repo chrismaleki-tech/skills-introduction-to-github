@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
 import { isDemoAuth, isClerkEnabled } from "@/lib/auth-mode";
@@ -13,6 +14,10 @@ import { MobileNav } from "@/components/mobile-nav";
 import { BrandMark } from "@/components/brand-logo";
 import { ClerkRoot } from "@/components/clerk-root";
 import { customerContextEnabled } from "@/lib/customer-context/config";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();

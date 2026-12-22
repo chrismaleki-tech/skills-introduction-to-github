@@ -1,12 +1,21 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { DemoForm } from "@/components/marketing/demo-form";
 import { Faq } from "@/components/marketing/faq";
+import { MARKETING_FAQ } from "@/components/marketing/faq-items";
 import { FeedbackIllustration, VoiceIllustration } from "@/components/marketing/voice-illustration";
 import { isClerkEnabled } from "@/lib/auth-mode";
 import { PLANS, type PlanKey } from "@/lib/plans";
 import { CALL_TYPES } from "@/lib/scenario-options";
 import { TRIAL_ALLOWANCE } from "@/lib/plans";
+import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  title: { absolute: SITE_TITLE },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+};
 
 // Trial length is set at provisioning (src/lib/provision.ts). Keep in sync.
 const TRIAL_DAYS = TRIAL_ALLOWANCE.days;
@@ -43,7 +52,7 @@ export default function MarketingHomePage() {
       <section className="mkt-hero-wash relative overflow-hidden pt-24 sm:pt-28">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-6 sm:px-6 sm:pb-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
           <div className="min-w-0">
-            <p className="mkt-rise-visible text-xs font-bold uppercase tracking-[0.2em] text-brand">AI Role Play</p>
+            <p className="mkt-rise-visible text-xs font-bold uppercase tracking-[0.2em] text-brand">Erota Sales Intelligence</p>
             <h1 className="mkt-rise-visible mt-4 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-marketing-ink sm:text-5xl lg:text-[3.4rem]">
               Practice your next sales call before it counts.
             </h1>
@@ -484,91 +493,7 @@ export default function MarketingHomePage() {
               </a>
             </p>
           </div>
-          <Faq
-            items={[
-              {
-                q: "Is this a spoken conversation?",
-                a: (
-                  <>
-                    Yes. You talk through your browser microphone and the prospect answers out loud in real time. You can
-                    interrupt them and they stop; brief pauses mid-sentence won&apos;t cut you off. A typed role-play is
-                    available if you&apos;re somewhere you can&apos;t speak.
-                  </>
-                ),
-              },
-              {
-                q: "Can I customize the prospect and scenario?",
-                a: (
-                  <>
-                    Yes. Start from one of eight ready-made calls, or build your own: what you sell, the prospect&apos;s
-                    industry, role, and company size, the call type, your objective, difficulty (beginner, intermediate,
-                    advanced), their attitude (friendly, neutral, skeptical, busy), and the main objection. Every field in
-                    the briefing is editable, including the prospect&apos;s voice. Scenarios can be saved, reused, and
-                    duplicated.
-                  </>
-                ),
-              },
-              {
-                q: "Can I create a scenario from a business website?",
-                a: (
-                  <>
-                    Yes. Paste a prospect&apos;s public website. Erota reads the public page, summarizes what the business
-                    does and who it serves, and drafts a fictional contact with plausible needs and objections for the
-                    call type you choose. Facts stated on the site are listed separately from assumptions made for the
-                    simulation, and we never name real employees. If a site can&apos;t be read, you can describe the business
-                    instead.
-                  </>
-                ),
-              },
-              {
-                q: "What feedback will I receive?",
-                a: (
-                  <>
-                    A score for each skill in your team&apos;s methodology (MEDDIC, SPIN Selling, Challenger, Discovery
-                    Call Fundamentals, or a custom rubric), an overall score, quote-backed strengths and improvements, and a
-                    summary that takes the scenario&apos;s objective and difficulty into account. Feedback arrives after
-                    you end the call; the prospect stays in character during it.
-                  </>
-                ),
-              },
-              {
-                q: "Are sessions recorded or transcribed?",
-                a: (
-                  <>
-                    AI Role Play sessions are spoken conversations that are transcribed live so you and your manager can read the conversation afterwards;
-                    Erota stores that transcript and the score, not the audio of the role-play. Calls you upload for
-                    review are stored as audio and transcribed; audio is deleted after 90 days by default and records after
-                    365 days, or sooner if you delete them. Details are in our{" "}
-                    <Link href="/privacy" className="font-semibold text-brand hover:underline">
-                      privacy policy
-                    </Link>
-                    .
-                  </>
-                ),
-              },
-              {
-                q: "What is included in the trial?",
-                a: (
-                  <>
-                    A {TRIAL_DAYS}-day free trial with {TRIAL_ROLEPLAY_MIN} minutes of AI Role Play (spoken conversations with an AI prospect) and{" "}
-                    {TRIAL_CALL_REVIEW_HOURS} hours of call review, plus scoring, scenarios, and dashboards, for up to {TRIAL_SEAT_LIMIT} seats. Usage is shared
-                    across your workspace for the full trial, so inviting teammates does not add minutes. No credit card. When
-                    an allowance runs out or the trial ends, that activity pauses until you pick a plan; your data stays.
-                  </>
-                ),
-              },
-              {
-                q: "Can teams use their own sales playbook?",
-                a: (
-                  <>
-                    Yes. Choose a methodology preset or define your own scoring dimensions, and fill in your company
-                    profile — products, buyer personas, common objections, competitors, and approved talk tracks. Prospects
-                    and grading are grounded in that profile, so practice reinforces how your team actually sells.
-                  </>
-                ),
-              },
-            ]}
-          />
+          <Faq items={MARKETING_FAQ} />
         </div>
       </section>
 

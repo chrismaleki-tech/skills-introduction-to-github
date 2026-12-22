@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { isClerkEnabled } from "@/lib/auth-mode";
 import { BrandLockup } from "@/components/brand-logo";
 import { ClerkRoot } from "@/components/clerk-root";
 import { SignUp } from "@clerk/nextjs";
+
+export const metadata: Metadata = {
+  title: "Sign up",
+  robots: { index: false, follow: false },
+};
 
 export default function SignUpPage() {
   if (!isClerkEnabled()) redirect("/dashboard");
