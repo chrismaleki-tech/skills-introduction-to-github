@@ -2,12 +2,13 @@ import Link from "next/link";
 import { isClerkEnabled } from "@/lib/auth-mode";
 import { BrandLink, BrandLockup } from "@/components/brand-logo";
 import { ClerkAuthNav } from "./auth-nav";
+import { MobileNav } from "./mobile-nav";
 
 export function MarketingHeader() {
   const clerk = isClerkEnabled();
   return (
     <header className="absolute inset-x-0 top-0 z-20">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-6 sm:px-6 sm:py-5">
+      <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-4 sm:gap-6 sm:px-6 sm:py-5">
         <BrandLink size="lg" compactOnMobile textClassName="font-display text-marketing-ink" />
         <nav className="flex min-w-0 items-center gap-2 text-sm font-medium text-muted sm:gap-6">
           <Link href="/#how-it-works" className="hidden sm:inline hover:text-marketing-ink transition-colors">
@@ -26,7 +27,7 @@ export function MarketingHeader() {
             <ClerkAuthNav />
           ) : (
             <>
-              <Link href="/dashboard" className="hover:text-marketing-ink transition-colors">
+              <Link href="/dashboard" className="hidden hover:text-marketing-ink transition-colors sm:inline">
                 Open app
               </Link>
               <Link
@@ -37,6 +38,7 @@ export function MarketingHeader() {
               </Link>
             </>
           )}
+          <MobileNav />
         </nav>
       </div>
     </header>
@@ -63,6 +65,21 @@ export function MarketingFooter() {
           </Link>
           <Link href="/about" className="hover:text-marketing-ink">
             About
+          </Link>
+          <Link href="/ai-sales-roleplay" className="hover:text-marketing-ink">
+            AI sales role-play
+          </Link>
+          <Link href="/meddic-roleplay" className="hover:text-marketing-ink">
+            MEDDIC practice
+          </Link>
+          <Link href="/call-review" className="hover:text-marketing-ink">
+            Call review
+          </Link>
+          <Link href="/for-sales-teams" className="hover:text-marketing-ink">
+            For sales teams
+          </Link>
+          <Link href="/for-reps" className="hover:text-marketing-ink">
+            For reps
           </Link>
           <Link href="/security" className="hover:text-marketing-ink">
             Security

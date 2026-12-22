@@ -12,6 +12,14 @@ export const PUBLIC_MARKETING_PATHS = [
   "/security",
   "/privacy",
   "/terms",
+  "/ai-sales-roleplay",
+  "/meddic-roleplay",
+  "/call-review",
+  "/for-sales-teams",
+  "/for-reps",
+  "/compare/hyperbound",
+  "/compare/second-nature",
+  "/compare/yoodli",
 ] as const;
 
 export function absoluteUrl(path: string): string {
@@ -78,6 +86,14 @@ This is not a contact database, and it is not the adult storytelling product tha
 - FAQ: ${SITE_URL}/faq
 - About: ${SITE_URL}/about
 - Security: ${SITE_URL}/security
+- AI sales role-play: ${SITE_URL}/ai-sales-roleplay
+- MEDDIC role-play: ${SITE_URL}/meddic-roleplay
+- Call review: ${SITE_URL}/call-review
+- For sales teams: ${SITE_URL}/for-sales-teams
+- For reps: ${SITE_URL}/for-reps
+- Compare Hyperbound: ${SITE_URL}/compare/hyperbound
+- Compare Second Nature: ${SITE_URL}/compare/second-nature
+- Compare Yoodli: ${SITE_URL}/compare/yoodli
 - Trial: 14-day free trial, no credit card, up to 5 seats
 - Paid plans: Pro $55/seat/month, Max $100/seat/month, Enterprise custom
 

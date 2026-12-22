@@ -25,11 +25,35 @@ describe("public SEO", () => {
       "/security",
       "/privacy",
       "/terms",
+      "/ai-sales-roleplay",
+      "/meddic-roleplay",
+      "/call-review",
+      "/for-sales-teams",
+      "/for-reps",
+      "/compare/hyperbound",
+      "/compare/second-nature",
+      "/compare/yoodli",
     ]);
   });
 
   it("keeps crawl files and marketing pages public", () => {
-    for (const path of ["/pricing", "/faq", "/about", "/security", "/robots.txt", "/sitemap.xml", "/llms.txt"]) {
+    for (const path of [
+      "/pricing",
+      "/faq",
+      "/about",
+      "/security",
+      "/ai-sales-roleplay",
+      "/meddic-roleplay",
+      "/call-review",
+      "/for-sales-teams",
+      "/for-reps",
+      "/compare/hyperbound",
+      "/compare/second-nature",
+      "/compare/yoodli",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/llms.txt",
+    ]) {
       assert.match(proxy, new RegExp(`"${path.replace(".", "\\.")}"`));
     }
   });
@@ -42,5 +66,7 @@ describe("public SEO", () => {
     assert.match(text, /www\.erota\.io/);
     assert.match(text, /adult storytelling product/);
     assert.match(text, /\$55\/seat\/month/);
+    assert.match(text, /\/ai-sales-roleplay/);
+    assert.match(text, /\/compare\/hyperbound/);
   });
 });
