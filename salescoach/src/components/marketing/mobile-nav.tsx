@@ -10,7 +10,11 @@ const LINKS = [
   { href: "/faq", label: "FAQ" },
   { href: "/about", label: "About" },
   { href: "/ai-sales-roleplay", label: "AI sales role-play" },
+  { href: "/meddic-roleplay", label: "MEDDIC practice" },
+  { href: "/call-review", label: "Call review" },
   { href: "/for-sales-teams", label: "For sales teams" },
+  { href: "/for-reps", label: "For reps" },
+  { href: "/security", label: "Security" },
   { href: "/sign-in", label: "Sign in" },
 ] as const;
 
