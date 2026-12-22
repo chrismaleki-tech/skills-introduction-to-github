@@ -14,11 +14,6 @@ export function CookieConsent() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    document.documentElement.classList.toggle("cookie-banner-open", visible);
-    return () => document.documentElement.classList.remove("cookie-banner-open");
-  }, [visible]);
-
   function choose(value: "accepted" | "declined") {
     window.localStorage.setItem(COOKIE_CONSENT_KEY, value);
     window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_EVENT, { detail: value }));
@@ -27,11 +22,11 @@ export function CookieConsent() {
 
   if (!visible) return null;
   return (
-    <aside className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-xl border border-line bg-white p-3 shadow-xl sm:bottom-5 sm:flex sm:items-center sm:gap-5 sm:p-4">
+    <aside className="shrink-0 border-t border-line bg-white px-4 py-3 shadow-[0_-8px_24px_rgba(45,62,80,0.08)] sm:flex sm:items-center sm:gap-5 sm:px-6 sm:py-4">
       <p className="text-xs leading-relaxed text-muted">
-        We use a tag to measure visits, including visits from ads. With your permission, we also store an
-        optional first-party cookie to remember which campaign brought you here. Authentication cookies are required
-        for the app. Learn more in our{" "}
+        With your permission, we load a tag to measure visits, including visits from ads, and store an optional
+        first-party cookie to remember which campaign brought you here. Authentication cookies are required for the
+        app. Learn more in our{" "}
         <Link href="/privacy" className="font-semibold text-brand hover:underline">
           Privacy Policy
         </Link>
@@ -43,7 +38,7 @@ export function CookieConsent() {
           onClick={() => choose("declined")}
           className="rounded-lg border border-line px-3 py-2 text-xs font-semibold text-marketing-ink"
         >
-          Decline optional
+          Decline
         </button>
         <button
           type="button"

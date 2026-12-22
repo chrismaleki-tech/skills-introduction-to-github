@@ -16,7 +16,7 @@ export default function PrivacyPage() {
         <BrandLockup size="sm" textClassName="text-marketing-ink" />
       </Link>
       <h1 className="mt-6 font-display text-4xl font-semibold tracking-tight text-marketing-ink">Privacy Policy</h1>
-      <p className="mt-3 text-sm text-muted">Last updated: December 13, 2026</p>
+      <p className="mt-3 text-sm text-muted">Last updated: December 22, 2026</p>
 
       <div className="mt-10 space-y-8 text-sm leading-relaxed text-marketing-ink">
         <section>
@@ -81,11 +81,11 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-lg font-semibold">Cookies</h2>
           <p className="mt-2 text-muted">
-            Authentication cookies are required to keep signed-in users secure. The public website loads one
-            measurement tag for visits and advertising. Signed-in pages, admin, and invite links do not load it. That
-            measurement may set its own cookies.
-            With your permission, we also store a first-party attribution cookie for up to 30 days to understand which
-            campaign introduced you to Erota. You may decline that optional cookie from the website notice.
+            Authentication cookies are required to keep signed-in users secure. With your permission, the public
+            website loads one measurement tag for visits and advertising, and stores a first-party attribution cookie
+            for up to 30 days to understand which campaign introduced you to Erota. Signed-in pages, admin, and invite
+            links do not load the measurement tag. That measurement may set its own cookies. You may decline both from
+            the website notice.
           </p>
         </section>
 

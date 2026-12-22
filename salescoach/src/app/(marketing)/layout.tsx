@@ -1,20 +1,21 @@
 import { AttributionCapture } from "@/components/marketing/attribution-capture";
 import { CookieConsent } from "@/components/marketing/cookie-consent";
+import { GoogleTag } from "@/components/marketing/google-tag";
 import { MarketingJsonLd } from "@/components/marketing/json-ld";
 import { MarketingFooter, MarketingHeader } from "@/components/marketing/shell";
-import { GOOGLE_TAG_INLINE, GOOGLE_TAG_SRC } from "@/lib/google-tag";
 
 export default function MarketingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-marketing-bg text-marketing-ink">
+    <div className="flex h-dvh flex-col bg-marketing-bg text-marketing-ink">
       <MarketingJsonLd />
-      <script async src={GOOGLE_TAG_SRC} />
-      <script id="google-tag" dangerouslySetInnerHTML={{ __html: GOOGLE_TAG_INLINE }} />
+      <GoogleTag />
       <AttributionCapture />
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
+        <MarketingHeader />
+        {children}
+        <MarketingFooter />
+      </div>
       <CookieConsent />
-      <MarketingHeader />
-      {children}
-      <MarketingFooter />
     </div>
   );
 }
