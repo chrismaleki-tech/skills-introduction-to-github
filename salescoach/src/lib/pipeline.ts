@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { advanceAssignments } from "./assignments";
 import { rubricForCallType } from "./call-type-rubrics";
+import { resolveScoringRubric } from "./scoring-rubric";
 import { callTypeLabel, difficultyLabel } from "./scenario-options";
 import { gradeTranscript } from "./grading";
 import { decideSampling, durationBand, type RepMonthStats } from "./sampling";
@@ -19,7 +20,6 @@ import type { AppUser } from "./session";
 import {
   EMPTY_COMPANY_PROFILE,
   parseCompanyProfile,
-  parseDimensions,
   parseIngestionPolicy,
   parseMessages,
   parsePersona,
@@ -295,7 +295,8 @@ async function gradeSubject(args: {
   const methodologyId = args.methodologyId ?? org.activeMethodologyId;
   if (!methodologyId) throw new Error("No active methodology configured for this team.");
   const methodology = await db.methodology.findUniqueOrThrow({ where: { id: methodologyId } });
-  const callRubric = args.callType ? rubricForCallType(args.callType) : null;
+  const scoringRubric = resolveScoringRubric(args.callType, methodology);
+  if (!scoringRubric) throw new Error("No scoring rubric configured for this conversation.");
 
   const grounded = args.grounded;
   if (grounded && (await resolveRoleplayAccess(grounded.session, grounded.user)).kind !== "grounded") {
@@ -303,7 +304,7 @@ async function gradeSubject(args: {
   }
   const result = await gradeTranscript({
     segments: segmentsFromTurns(turnsFromSegments(args.segments)),
-    dimensions: callRubric?.dimensions ?? parseDimensions(methodology.dimensionsJson),
+    dimensions: scoringRubric.dimensions,
     company: grounded ? EMPTY_COMPANY_PROFILE : parseCompanyProfile(org.companyContext?.profileJson ?? "{}"),
     subjectType: args.subjectType,
     callType: args.callType,

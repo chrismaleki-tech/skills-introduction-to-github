@@ -43,7 +43,7 @@ export default async function SettingsPage() {
         <Card title="Organization">
           <OrgNameForm name={org.name} />
           <div className="mt-5 border-t border-line pt-4 text-sm">
-            <span className="text-muted">Active methodology: </span>
+            <span className="text-muted">Active rubric, used for uploaded calls with no call type: </span>
             {activeMethodology ? (
               <Link href="/rubrics" className="text-brand hover:underline">
                 {activeMethodology.name}

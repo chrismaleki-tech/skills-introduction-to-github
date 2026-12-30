@@ -22,13 +22,15 @@ import { DifficultyPill, fmtCallType } from "@/components/roleplay/difficulty-pi
 import { GradeSessionButton } from "@/components/roleplay/grade-session-button";
 import { buyerIdentity, parseBuyerBrief, practiceObjective } from "@/lib/grounded-roleplay";
 import { resolveRoleplayAccess } from "@/lib/roleplay-access";
+import { resolveScoringRubric, rubricLabel } from "@/lib/scoring-rubric";
+import { RubricBrief } from "@/components/rubric-brief";
 
 export default async function RoleplaySessionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await currentUser();
   const session = await db.roleplaySession.findUnique({
     where: { id },
-    include: { scenario: true, rep: true, grade: true },
+    include: { scenario: { include: { methodology: true } }, rep: true, grade: true },
   });
   const access = session && await resolveRoleplayAccess(session, user, true);
   if (!session || !access || access.kind === "hidden" || access.kind === "forbidden") notFound();
@@ -44,6 +46,11 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
   const winConditions = grounded ? (objective ? [objective] : []) : parseStringArray(session.scenario.winConditionsJson);
   const messages = normalizeMessages(parseMessages(session.messagesJson));
   const offlineGrade = Boolean(session.grade && session.grade.gradedBy === "mock");
+  const methodology = session.scenario.methodology
+    ?? (user.org.activeMethodologyId
+      ? await db.methodology.findUnique({ where: { id: user.org.activeMethodologyId } })
+      : null);
+  const scoringRubric = resolveScoringRubric(session.scenario.callType, methodology);
 
   const briefing = (
     <Card title={grounded ? "Private customer briefing" : "Scenario briefing"} className="mb-6">
@@ -62,6 +69,11 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
           <DifficultyPill difficulty={session.scenario.difficulty} />
         </div>
       </div>
+      {scoringRubric && (
+        <div className="mt-4">
+          <RubricBrief name={scoringRubric.name} dimensions={scoringRubric.dimensions} />
+        </div>
+      )}
       {winConditions.length > 0 && (
         <div className="mt-4">
           <div className="text-xs text-muted uppercase tracking-wider mb-1.5">{grounded ? "Practice objective" : "A winning conversation"}</div>
@@ -215,6 +227,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
               segments={segments}
               repName={session.rep.name}
               prospectName={persona.name}
+              rubricName={rubricLabel(session.scenario.callType, methodology?.name)}
             />
           </>
         )}

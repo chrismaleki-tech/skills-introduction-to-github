@@ -65,7 +65,7 @@ export default async function GettingStartedPage({
               />
               <GuideItem
                 title="Define what good sounds like"
-                body="Review the active rubric. Every real call and role-play uses it for consistent scoring."
+                body="Review the rubrics. A role-play or uploaded call with a known call type uses that call's rubric. An uploaded call with no call type uses the team's active rubric."
                 href="/rubrics"
                 link="Review Rubrics"
               />

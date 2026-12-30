@@ -14,13 +14,13 @@ export default function ForSalesTeamsPage() {
     <MarketingTopicPage
       eyebrow="Erota Sales Intelligence"
       title="Sales coaching for managers who cannot sit on every call"
-      lede="Erota Sales Intelligence gives managers one methodology for practice and live-call review, plus a team view of score trends and skill gaps."
+      lede="Erota Sales Intelligence scores practice and live-call review on the rubric for that call type, plus a team view of score trends and skill gaps."
     >
       <section>
         <h2 className="text-lg font-semibold">What a manager can do</h2>
         <p className="mt-2 text-muted">
-          Assign the scenario that targets a rep&apos;s gap. Grade uploaded calls with the same rubric used in
-          role-play. Invite the team, manage seats, and watch whether the skill moves after practice.
+          Assign the scenario that targets a rep&apos;s gap. Grade an uploaded call on the rubric for that call type.
+          Invite the team, manage seats, and watch whether the skill moves after practice.
         </p>
       </section>
       <section>

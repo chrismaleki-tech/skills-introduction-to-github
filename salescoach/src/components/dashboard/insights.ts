@@ -1,3 +1,4 @@
+import { rubricLabel } from "@/lib/scoring-rubric";
 import { parseDimensionScores } from "@/lib/types";
 
 // Pure aggregation helpers shared by the dashboard, team drill-down, and /me
@@ -70,6 +71,49 @@ export function dimensionAverages(dimensionScoreJsons: string[]): Map<string, nu
   const out = new Map<string, number>();
   for (const [key, { sum, n }] of acc) out.set(key, sum / n);
   return out;
+}
+
+export interface SkillGrade {
+  subjectType: string;
+  callType?: string | null;
+  dimensionScoresJson: string;
+  personId: string | null;
+}
+
+export interface SkillGroup {
+  id: string;
+  title: string;
+  subjectType: "CALL" | "ROLEPLAY";
+  rubricName: string;
+  dimensions: { key: string; name: string }[];
+  grades: SkillGrade[];
+}
+
+// Practice and calls can be scored on different rubrics, so skill averages
+// stay inside one rubric and one activity type.
+export function skillGroups(grades: SkillGrade[], teamRubricName: string | null): SkillGroup[] {
+  const groups = new Map<string, SkillGroup>();
+  for (const grade of grades) {
+    const subjectType = grade.subjectType === "CALL" ? "CALL" : "ROLEPLAY";
+    const rubricName = rubricLabel(grade.callType, teamRubricName);
+    const id = `${subjectType}:${rubricName}`;
+    const group = groups.get(id) ?? {
+      id,
+      title: `${subjectType === "CALL" ? "Calls" : "Practice"} · ${rubricName}`,
+      subjectType,
+      rubricName,
+      dimensions: [],
+      grades: [],
+    };
+    group.grades.push(grade);
+    for (const score of parseDimensionScores(grade.dimensionScoresJson)) {
+      if (!group.dimensions.some((dimension) => dimension.key === score.key)) {
+        group.dimensions.push({ key: score.key, name: score.name });
+      }
+    }
+    groups.set(id, group);
+  }
+  return [...groups.values()].sort((a, b) => a.title.localeCompare(b.title));
 }
 
 // Lowest-scoring dimension of a single grade — the "work on this" pointer.

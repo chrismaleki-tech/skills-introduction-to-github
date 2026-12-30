@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { parseDimensions } from "@/lib/types";
 import { Card, EmptyState, ScoreBadge, StatusPill, fmtDate } from "@/components/ui";
 import { ChartLegend, PairedBars, ScoreTimeline, type TimelinePoint } from "@/components/dashboard/charts";
 import {
@@ -9,6 +8,7 @@ import {
   daysAgo,
   dimensionAverages,
   effectiveScore,
+  skillGroups,
   monthStart,
   roundOrNull,
 } from "@/components/dashboard/insights";
@@ -47,7 +47,7 @@ export async function RepDetail({
       },
       include: {
         call: { select: { repId: true, prospectName: true, callType: true, callDate: true } },
-        roleplay: { select: { repId: true, startedAt: true, scenario: { select: { title: true } } } },
+        roleplay: { select: { repId: true, startedAt: true, scenario: { select: { title: true, callType: true } } } },
       },
       orderBy: { createdAt: "desc" },
     }),
@@ -79,12 +79,27 @@ export async function RepDetail({
     label: `${g.subjectType === "CALL" ? `Call · ${g.call?.prospectName || "Unknown prospect"}` : `Role-play · ${g.roleplay?.scenario.title ?? ""}`} — ${effectiveScore(g)} on ${fmtDate(activityDate(g))}`,
   }));
 
-  // Dimension breakdown vs team (60 days)
-  const dims = methodology ? parseDimensions(methodology.dimensionsJson) : [];
-  const repDims = dimensionAverages(repGrades60.map((g) => g.dimensionScoresJson));
-  const teamDims = dimensionAverages(
-    orgGrades.filter((g) => activityDate(g) >= since60 && repOf(g) != null).map((g) => g.dimensionScoresJson),
-  );
+  // Dimension breakdown vs team (60 days), kept inside the rubric that scored the work.
+  const callTypeOf = (g: (typeof orgGrades)[number]) => g.call?.callType ?? g.roleplay?.scenario.callType ?? null;
+  const grades60 = orgGrades.filter((g) => activityDate(g) >= since60 && repOf(g) != null);
+  const toSkillGrade = (g: (typeof orgGrades)[number]) => ({
+    subjectType: g.subjectType,
+    callType: callTypeOf(g),
+    dimensionScoresJson: g.dimensionScoresJson,
+    personId: repOf(g),
+  });
+  const teamGroups = skillGroups(grades60.map(toSkillGrade), methodology?.name ?? null);
+  const groups = skillGroups(
+    grades60.filter((g) => repOf(g) === repId).map(toSkillGrade),
+    methodology?.name ?? null,
+  ).map((group) => {
+    const teamGroup = teamGroups.find((candidate) => candidate.id === group.id);
+    return {
+      ...group,
+      repDims: dimensionAverages(group.grades.map((g) => g.dimensionScoresJson)),
+      teamDims: dimensionAverages((teamGroup?.grades ?? []).map((g) => g.dimensionScoresJson)),
+    };
+  });
 
   const recent = [...repGrades].sort((a, b) => activityDate(b).getTime() - activityDate(a).getTime()).slice(0, 10);
 
@@ -124,21 +139,29 @@ export async function RepDetail({
         )}
       </Card>
 
-      <Card title="Dimension breakdown · last 60 days">
-        {dims.length === 0 ? (
-          <EmptyState title="No active methodology" hint="Per-dimension comparison needs an active rubric." />
-        ) : repGrades60.length === 0 ? (
-          <EmptyState title="No dimension data yet" hint={`Averages appear once ${whose} calls or role-plays are graded.`} />
+      <Card title="Skill breakdown · last 60 days">
+        <p className="text-sm text-muted mb-4">
+          Practice and calls are shown separately, on the rubric that scored them.
+        </p>
+        {groups.length === 0 ? (
+          <EmptyState title="No skill scores yet" hint={`Averages appear once ${whose} calls or role-plays are graded.`} />
         ) : (
-          <PairedBars
-            rows={dims.map((d) => ({
-              name: d.name,
-              primary: repDims.get(d.key) ?? null,
-              secondary: teamDims.get(d.key) ?? null,
-            }))}
-            primaryLabel={selfView ? "You" : "Rep"}
-            secondaryLabel="Team"
-          />
+          <div className="space-y-6">
+            {groups.map((group) => (
+              <div key={group.id}>
+                <h3 className="text-sm font-medium mb-2">{group.title}</h3>
+                <PairedBars
+                  rows={group.dimensions.map((dimension) => ({
+                    name: dimension.name,
+                    primary: group.repDims.get(dimension.key) ?? null,
+                    secondary: group.teamDims.get(dimension.key) ?? null,
+                  }))}
+                  primaryLabel={selfView ? "You" : "Rep"}
+                  secondaryLabel="Team"
+                />
+              </div>
+            ))}
+          </div>
         )}
       </Card>
 

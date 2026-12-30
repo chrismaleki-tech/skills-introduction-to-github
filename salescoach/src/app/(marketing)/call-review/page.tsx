@@ -5,7 +5,7 @@ import { MarketingTopicPage } from "@/components/marketing/topic-page";
 export const metadata: Metadata = {
   title: "Sales call review",
   description:
-    "Upload a real sales call recording or transcript to Erota Sales Intelligence and get the same methodology scorecard used in AI role-play.",
+    "Upload a real sales call recording or transcript to Erota Sales Intelligence and get a scorecard for that call type.",
   alternates: { canonical: "/call-review" },
 };
 
@@ -13,8 +13,8 @@ export default function CallReviewPage() {
   return (
     <MarketingTopicPage
       eyebrow="Erota Sales Intelligence"
-      title="Review real sales calls with the same scorecard"
-      lede="Erota Sales Intelligence grades uploaded recordings or transcripts with the same rubric used in practice, so coaching stays consistent from rehearsal to live calls."
+      title="Review real sales calls with a call-type scorecard"
+      lede="Erota Sales Intelligence grades an uploaded recording or transcript on the rubric for that call type. A call with no call type uses the team's active rubric."
     >
       <section>
         <h2 className="text-lg font-semibold">What you can upload</h2>

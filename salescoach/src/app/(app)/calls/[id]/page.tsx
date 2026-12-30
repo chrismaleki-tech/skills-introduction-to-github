@@ -10,6 +10,7 @@ import {
   turnsFromSegments,
 } from "@/lib/conversation-time";
 import { GradeView } from "@/components/grade-view";
+import { rubricLabel } from "@/lib/scoring-rubric";
 import { TranscriptView } from "@/components/transcript-view";
 import { ConversationFocus } from "@/components/conversation-focus";
 import { GradeNowButton } from "@/components/calls/grade-now-button";
@@ -51,6 +52,9 @@ export default async function CallReviewPage({
   });
   const callWarnings = timelineWarnings(turns, recordedMs);
   const canGradeNow = !call.grade && (call.status === "INGESTED" || call.status === "SKIPPED");
+  const gradeMethodology = call.grade
+    ? await db.methodology.findUnique({ where: { id: call.grade.methodologyId }, select: { name: true } })
+    : null;
 
   return (
     <div>
@@ -120,6 +124,7 @@ export default async function CallReviewPage({
                 segments={segments}
                 repName={call.rep.name}
                 prospectName={call.prospectName || "Prospect"}
+                rubricName={rubricLabel(call.callType, gradeMethodology?.name)}
               />
               {manager && (
                 <Card title="Manager override">
