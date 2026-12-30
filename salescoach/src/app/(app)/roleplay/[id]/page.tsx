@@ -2,10 +2,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/session";
-import { parseMessages, parsePersona, parseStringArray, type TranscriptSegment } from "@/lib/types";
-import { Card, EmptyState, PageHeader, StatusPill, fmtDateTime, fmtDuration } from "@/components/ui";
+import { parseMessages, parsePersona, parseStringArray } from "@/lib/types";
+import {
+  conversationEndMs,
+  durationLabels,
+  normalizeMessages,
+  segmentsFromTurns,
+  timelineWarnings,
+  turnsFromMessages,
+} from "@/lib/conversation-time";
+import { Card, EmptyState, PageHeader, StatusPill, fmtDateTime } from "@/components/ui";
 import { GradeView } from "@/components/grade-view";
 import { TranscriptView } from "@/components/transcript-view";
+import { ConversationFocus } from "@/components/conversation-focus";
 import { RoleplayChat } from "@/components/roleplay/chat";
 import { VoiceRoleplay } from "@/components/roleplay/voice-session";
 import { voiceAvailable } from "@/lib/roleplay";
@@ -33,7 +42,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
   const title = grounded ? access.brief.title : session.scenario.title;
   const objective = grounded ? practiceObjective(access.brief.objective) : "";
   const winConditions = grounded ? (objective ? [objective] : []) : parseStringArray(session.scenario.winConditionsJson);
-  const messages = parseMessages(session.messagesJson);
+  const messages = normalizeMessages(parseMessages(session.messagesJson));
   const offlineGrade = Boolean(session.grade && session.grade.gradedBy === "mock");
 
   const briefing = (
@@ -135,18 +144,28 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
   }
 
   // --- COMPLETED / GRADED: transcript + grade ---
-  const segments: TranscriptSegment[] = messages.map((m) => ({
-    speaker: m.role,
-    startSec: m.atMs / 1000,
-    endSec: m.atMs / 1000,
-    text: m.text,
-  }));
+  const turns = turnsFromMessages(messages);
+  const segments = segmentsFromTurns(turns);
+  const conversationMs = conversationEndMs(turns);
+  const elapsedMs =
+    session.endedAt != null ? Math.max(0, session.endedAt.getTime() - session.startedAt.getTime()) : null;
+  const labels = durationLabels({ conversationMs, billedSec: session.durationSec });
+  const warnings = timelineWarnings(turns, elapsedMs ?? conversationMs);
+  const durationText = [
+    labels.conversation ? `Conversation ${labels.conversation}` : "Conversation time unavailable",
+    elapsedMs != null && labels.conversation && Math.floor(elapsedMs / 1000) !== Math.floor((conversationMs ?? 0) / 1000)
+      ? `Elapsed ${durationLabels({ conversationMs: elapsedMs, billedSec: session.durationSec }).conversation}`
+      : null,
+    `Billed ${labels.billed}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div>
       <PageHeader
         title={title}
-        subtitle={`${session.rep.name} · ${fmtDateTime(session.startedAt)} · ${fmtDuration(session.durationSec)} · ${session.mode === "VOICE" ? "Voice" : "Text"} role-play`}
+        subtitle={`${session.rep.name} · ${fmtDateTime(session.startedAt)} · ${durationText} · ${session.mode === "VOICE" ? "Voice" : "Text"} role-play`}
         actions={
           <div className="flex items-center gap-3">
             <StatusPill status={session.status} />
@@ -158,6 +177,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
       />
       {briefing}
 
+      <ConversationFocus>
       <div className="space-y-6">
         {session.status === "COMPLETED" && !session.grade && (
           <Card>
@@ -171,7 +191,12 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
         )}
 
         {segments.length > 0 ? (
-          <TranscriptView segments={segments} repName={session.rep.name} prospectName={persona.name} />
+          <TranscriptView
+            segments={segments}
+            repName={session.rep.name}
+            prospectName={persona.name}
+            warnings={warnings}
+          />
         ) : (
           <Card>
             <EmptyState title="No transcript" hint="This session ended before any messages were exchanged." />
@@ -185,10 +210,16 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
                 Offline practice score. Live AI scoring is not configured for this workspace, so this scorecard uses the practice transcript and rubric.
               </p>
             )}
-            <GradeView grade={session.grade} />
+            <GradeView
+              grade={session.grade}
+              segments={segments}
+              repName={session.rep.name}
+              prospectName={persona.name}
+            />
           </>
         )}
       </div>
+      </ConversationFocus>
     </div>
   );
 }

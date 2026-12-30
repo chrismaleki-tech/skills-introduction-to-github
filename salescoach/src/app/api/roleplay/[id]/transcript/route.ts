@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/session";
 import { parseMessages, type RoleplayMessage } from "@/lib/types";
+import { cleanTurnId, normalizeMessages, positionalTurnId } from "@/lib/conversation-time";
 import { meterRoleplaySession, roleplayCutoffMessage } from "@/lib/usage";
 import { resolveRoleplayAccess, visibleGroundedRoleplay } from "@/lib/roleplay-access";
 
@@ -19,7 +20,7 @@ import { resolveRoleplayAccess, visibleGroundedRoleplay } from "@/lib/roleplay-a
 const MAX_MESSAGES = 400;
 const MAX_MESSAGE_CHARS = 4000;
 
-type IncomingMessage = { role?: unknown; text?: unknown; atMs?: unknown };
+type IncomingMessage = { role?: unknown; text?: unknown; atMs?: unknown; id?: unknown };
 
 function normalize(raw: unknown): RoleplayMessage[] | null {
   if (!Array.isArray(raw)) return null;
@@ -30,10 +31,13 @@ function normalize(raw: unknown): RoleplayMessage[] | null {
     if (typeof item.text !== "string") return null;
     const text = item.text.trim().slice(0, MAX_MESSAGE_CHARS);
     if (!text) continue;
-    const atMs = typeof item.atMs === "number" && Number.isFinite(item.atMs) ? Math.max(0, Math.round(item.atMs)) : 0;
-    out.push({ role: item.role, text, atMs });
+    // Keep a negative or otherwise invalid clock so the review can warn.
+    // Missing clocks stay 0 only when the client omitted the field.
+    const atMs = typeof item.atMs === "number" && Number.isFinite(item.atMs) ? Math.round(item.atMs) : 0;
+    const id = cleanTurnId(item.id) ?? positionalTurnId(out.length);
+    out.push({ id, role: item.role, text, atMs });
   }
-  return out;
+  return normalizeMessages(out);
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -61,7 +65,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const body = ((await req.json().catch(() => ({}))) ?? {}) as { messages?: unknown; switchToText?: unknown };
-  const existing = parseMessages(session.messagesJson);
+  const existing = normalizeMessages(parseMessages(session.messagesJson));
   let merged = existing;
   if (access.kind === "grounded") {
     // Grounded voice turns are saved by the server's message endpoint. Client

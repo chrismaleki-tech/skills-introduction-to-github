@@ -14,6 +14,7 @@ import {
 } from "./usage";
 import { captureError } from "./monitoring";
 import { resolveRoleplayAccess, visibleGroundedRoleplay } from "./roleplay-access";
+import { normalizeMessages, segmentsFromTurns, turnsFromMessages, turnsFromSegments } from "./conversation-time";
 import type { AppUser } from "./session";
 import {
   EMPTY_COMPANY_PROFILE,
@@ -116,9 +117,15 @@ export async function processCall(callId: string, input?: Partial<IngestCallInpu
     // Work out the transcript source first; none of this is paid work.
     let known: { segments: TranscriptSegment[]; engine: string } | null = null;
     if (call.transcript) {
-      known = { segments: parseSegments(call.transcript.segmentsJson), engine: call.transcript.engine };
+      known = {
+        segments: segmentsFromTurns(turnsFromSegments(parseSegments(call.transcript.segmentsJson))),
+        engine: call.transcript.engine,
+      };
     } else if (input?.providedTranscript) {
-      known = { segments: parseProvidedTranscript(input.providedTranscript), engine: "provided" };
+      known = {
+        segments: segmentsFromTurns(turnsFromSegments(parseProvidedTranscript(input.providedTranscript))),
+        engine: "provided",
+      };
     }
 
     const meter = meterSecondsForCall({
@@ -193,12 +200,16 @@ export async function gradeRoleplay(sessionId: string, user?: NonNullable<AppUse
       (session.customerBriefId !== null && access?.kind !== "grounded")) {
     throw new RoleplayAccessError();
   }
-  const messages = parseMessages(session.messagesJson);
-  const segments: TranscriptSegment[] = messages.map((m) => ({
-    speaker: m.role,
-    startSec: m.atMs / 1000,
-    endSec: m.atMs / 1000 + Math.max(2, m.text.split(/\s+/).length * 0.45),
-    text: m.text,
+  const messages = normalizeMessages(parseMessages(session.messagesJson));
+  const segments: TranscriptSegment[] = turnsFromMessages(messages).map((turn) => ({
+    turnId: turn.turnId,
+    speaker: turn.speaker,
+    startSec: turn.startMs == null ? Number.NaN : turn.startMs / 1000,
+    endSec:
+      turn.startMs == null
+        ? Number.NaN
+        : turn.startMs / 1000 + Math.max(2, turn.text.split(/\s+/).length * 0.45),
+    text: turn.text,
   }));
   if (!segments.length) throw new Error("Role-play has no transcript to grade.");
 
@@ -291,7 +302,7 @@ async function gradeSubject(args: {
     throw new RoleplayAccessError();
   }
   const result = await gradeTranscript({
-    segments: args.segments,
+    segments: segmentsFromTurns(turnsFromSegments(args.segments)),
     dimensions: callRubric?.dimensions ?? parseDimensions(methodology.dimensionsJson),
     company: grounded ? EMPTY_COMPANY_PROFILE : parseCompanyProfile(org.companyContext?.profileJson ?? "{}"),
     subjectType: args.subjectType,
@@ -353,10 +364,11 @@ async function gradeSubject(args: {
 }
 
 async function storeTranscript(callId: string, segments: TranscriptSegment[], engine: string) {
+  const stored = segmentsFromTurns(turnsFromSegments(segments));
   await db.transcript.create({
     data: {
       callId,
-      segmentsJson: JSON.stringify(segments),
+      segmentsJson: JSON.stringify(stored),
       fullText: segments.map((s) => `${s.speaker.toUpperCase()}: ${s.text}`).join("\n"),
       engine,
     },
