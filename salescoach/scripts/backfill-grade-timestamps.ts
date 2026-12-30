@@ -96,6 +96,7 @@ async function main() {
   let quotesAmbiguous = 0;
   let gradesChanged = 0;
   const backup: BackupRow[] = [];
+  const pending: { gradeId: string; dimensionScoresJson: string }[] = [];
 
   for (const grade of grades) {
     examined += 1;
@@ -136,15 +137,19 @@ async function main() {
     if (!changed) continue;
     gradesChanged += 1;
     backup.push({ gradeId: grade.id, dimensionScoresJson: grade.dimensionScoresJson });
-    if (apply) {
+    pending.push({ gradeId: grade.id, dimensionScoresJson: JSON.stringify(next) });
+  }
+
+  // Write the rollback file before any grade row changes.
+  if (apply && backupPath) writeFileSync(backupPath, JSON.stringify(backup));
+  if (apply) {
+    for (const row of pending) {
       await db.grade.update({
-        where: { id: grade.id },
-        data: { dimensionScoresJson: JSON.stringify(next) },
+        where: { id: row.gradeId },
+        data: { dimensionScoresJson: row.dimensionScoresJson },
       });
     }
   }
-
-  if (apply && backupPath) writeFileSync(backupPath, JSON.stringify(backup));
 
   console.log(
     JSON.stringify({

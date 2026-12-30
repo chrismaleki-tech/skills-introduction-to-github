@@ -77,6 +77,23 @@ export function positionalTurnId(index: number): string {
   return `turn_${String(index).padStart(3, "0")}`;
 }
 
+/** Pick an id that is not already used in this conversation. */
+export function allocateTurnId(seen: Set<string>, preferred: string | null, index: number): string {
+  if (preferred && !seen.has(preferred)) return preferred;
+  let cursor = index;
+  let id = positionalTurnId(cursor);
+  while (seen.has(id)) {
+    cursor += 1;
+    id = positionalTurnId(cursor);
+  }
+  return id;
+}
+
+export function nextTurnId(messages: { id?: string }[]): string {
+  const seen = new Set(messages.map((message) => message.id).filter((id): id is string => Boolean(id)));
+  return allocateTurnId(seen, null, messages.length);
+}
+
 export function cleanTurnId(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const id = value.trim();
@@ -86,8 +103,7 @@ export function cleanTurnId(value: unknown): string | null {
 export function normalizeMessages(messages: RoleplayMessage[]): RoleplayMessage[] {
   const seen = new Set<string>();
   return messages.map((message, index) => {
-    const requested = cleanTurnId(message.id);
-    const id = requested && !seen.has(requested) ? requested : positionalTurnId(index);
+    const id = allocateTurnId(seen, cleanTurnId(message.id), index);
     seen.add(id);
     const atMs = typeof message.atMs === "number" && Number.isFinite(message.atMs) ? Math.round(message.atMs) : Number.NaN;
     return {
@@ -112,8 +128,7 @@ export function turnsFromMessages(messages: RoleplayMessage[]): TimelineTurn[] {
 export function turnsFromSegments(segments: TranscriptSegment[]): TimelineTurn[] {
   const seen = new Set<string>();
   return segments.map((segment, index) => {
-    const requested = cleanTurnId(segment.turnId);
-    const turnId = requested && !seen.has(requested) ? requested : positionalTurnId(index);
+    const turnId = allocateTurnId(seen, cleanTurnId(segment.turnId), index);
     seen.add(turnId);
     const startMs = secondsToMs(segment.startSec);
     const endMs = secondsToMs(segment.endSec);

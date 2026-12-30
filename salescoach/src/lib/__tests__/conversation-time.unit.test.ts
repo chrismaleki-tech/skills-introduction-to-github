@@ -69,6 +69,12 @@ describe("conversation timestamps", () => {
     ]);
     assert.equal(turns[0].turnId, "same");
     assert.notEqual(turns[1].turnId, "same");
+    const collided = turnsFromMessages([
+      { id: "turn_001", role: "rep", text: "Kept", atMs: 1000 },
+      { role: "prospect", text: "Needs an id", atMs: 2000 },
+    ]);
+    assert.equal(collided[0].turnId, "turn_001");
+    assert.notEqual(collided[1].turnId, "turn_001");
   });
 
   it("resolves evidence from the transcript turn and ignores a model timestamp", () => {

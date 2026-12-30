@@ -39,7 +39,14 @@ export function GradeView({
 
   const evidenceFor = (line: string): QuoteRef | undefined => {
     const dimension = dims.find((item) => line.startsWith(`${item.name}:`));
-    return dimension?.quotes.find((quote) => quote.turnId && quote.atMs != null);
+    if (!dimension) return undefined;
+    const repQuotes = dimension.quotes.filter(
+      (quote) => quote.speaker === "rep" && quote.turnId && quote.atMs != null,
+    );
+    const mentioned = repQuotes.filter((quote) => quote.text && line.includes(quote.text));
+    if (mentioned.length === 1) return mentioned[0];
+    if (mentioned.length === 0 && repQuotes.length === 1) return repQuotes[0];
+    return undefined;
   };
 
   return (
