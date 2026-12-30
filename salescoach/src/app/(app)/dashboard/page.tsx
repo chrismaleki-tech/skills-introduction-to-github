@@ -35,11 +35,8 @@ export default async function DashboardPage() {
   const last14 = daysAgo(now, 14);
   const earliest = new Date(Math.min(pStart.getTime(), trendStart.getTime(), last30.getTime()));
 
-  const [members, methodology, grades, monthCalls, activeAssignments, gettingStartedSteps, trial] = await Promise.all([
+  const [members, grades, monthCalls, activeAssignments, gettingStartedSteps, trial] = await Promise.all([
     db.user.findMany({ where: { orgId: user.orgId, removedAt: null }, orderBy: { name: "asc" } }),
-    user.org.activeMethodologyId
-      ? db.methodology.findUnique({ where: { id: user.org.activeMethodologyId } })
-      : Promise.resolve(null),
     // Time windows use the activity date (call date / role-play start), since
     // grade rows can be created later than the activity they score.
     db.grade.findMany({
@@ -49,8 +46,9 @@ export default async function DashboardPage() {
         OR: [{ call: { callDate: { gte: earliest } } }, { roleplay: { startedAt: { gte: earliest }, customerBriefId: null } }],
       },
       include: {
-        call: { select: { repId: true, prospectName: true, callDate: true, callType: true } },
-        roleplay: { select: { repId: true, startedAt: true, scenario: { select: { title: true, callType: true } } } },
+        call: { select: { repId: true, prospectName: true, callDate: true } },
+        roleplay: { select: { repId: true, startedAt: true, scenario: { select: { title: true } } } },
+        methodology: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: "asc" },
     }),
@@ -68,7 +66,6 @@ export default async function DashboardPage() {
 
   const reps = members.filter((member) => member.role === "REP");
   const repOf = (g: (typeof grades)[number]) => g.call?.repId ?? g.roleplay?.repId ?? null;
-  const callTypeOf = (g: (typeof grades)[number]) => g.call?.callType ?? g.roleplay?.scenario.callType ?? null;
   const repById = new Map(members.map((member) => [member.id, member]));
   const gradedPersonIds = new Set(grades.map((grade) => repOf(grade)).filter((id): id is string => Boolean(id)));
   // Reps stay on the board. Anyone else appears once they have a graded call or role-play,
@@ -107,11 +104,11 @@ export default async function DashboardPage() {
   const heatmaps = skillGroups(
     grades30.map((grade) => ({
       subjectType: grade.subjectType,
-      callType: callTypeOf(grade),
       dimensionScoresJson: grade.dimensionScoresJson,
       personId: repOf(grade),
+      methodologyId: grade.methodology.id,
+      methodologyName: grade.methodology.name,
     })),
-    methodology?.name ?? null,
   ).map((group) => {
     const people = boardPeople.filter((person) => group.grades.some((grade) => grade.personId === person.id));
     const rows: HeatmapRow[] = people.map((person) => {

@@ -22,7 +22,7 @@ import { DifficultyPill, fmtCallType } from "@/components/roleplay/difficulty-pi
 import { GradeSessionButton } from "@/components/roleplay/grade-session-button";
 import { buyerIdentity, parseBuyerBrief, practiceObjective } from "@/lib/grounded-roleplay";
 import { resolveRoleplayAccess } from "@/lib/roleplay-access";
-import { resolveScoringRubric, rubricLabel } from "@/lib/scoring-rubric";
+import { resolveScoringRubric, rubricFromStoredScores } from "@/lib/scoring-rubric";
 import { RubricBrief } from "@/components/rubric-brief";
 
 export default async function RoleplaySessionPage({ params }: { params: Promise<{ id: string }> }) {
@@ -30,7 +30,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
   const user = await currentUser();
   const session = await db.roleplaySession.findUnique({
     where: { id },
-    include: { scenario: { include: { methodology: true } }, rep: true, grade: true },
+    include: { scenario: { include: { methodology: true } }, rep: true, grade: { include: { methodology: { select: { id: true, name: true } } } } },
   });
   const access = session && await resolveRoleplayAccess(session, user, true);
   if (!session || !access || access.kind === "hidden" || access.kind === "forbidden") notFound();
@@ -227,7 +227,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
               segments={segments}
               repName={session.rep.name}
               prospectName={persona.name}
-              rubricName={rubricLabel(session.scenario.callType, methodology?.name)}
+              rubricName={rubricFromStoredScores(session.grade.dimensionScoresJson, session.grade.methodology).name}
             />
           </>
         )}

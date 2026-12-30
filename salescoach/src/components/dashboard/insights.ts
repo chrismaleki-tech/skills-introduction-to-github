@@ -1,4 +1,4 @@
-import { rubricLabel } from "@/lib/scoring-rubric";
+import { rubricFromStoredScores } from "@/lib/scoring-rubric";
 import { parseDimensionScores } from "@/lib/types";
 
 // Pure aggregation helpers shared by the dashboard, team drill-down, and /me
@@ -75,9 +75,10 @@ export function dimensionAverages(dimensionScoreJsons: string[]): Map<string, nu
 
 export interface SkillGrade {
   subjectType: string;
-  callType?: string | null;
   dimensionScoresJson: string;
   personId: string | null;
+  methodologyId?: string | null;
+  methodologyName?: string | null;
 }
 
 export interface SkillGroup {
@@ -91,12 +92,16 @@ export interface SkillGroup {
 
 // Practice and calls can be scored on different rubrics, so skill averages
 // stay inside one rubric and one activity type.
-export function skillGroups(grades: SkillGrade[], teamRubricName: string | null): SkillGroup[] {
+export function skillGroups(grades: SkillGrade[]): SkillGroup[] {
   const groups = new Map<string, SkillGroup>();
   for (const grade of grades) {
     const subjectType = grade.subjectType === "CALL" ? "CALL" : "ROLEPLAY";
-    const rubricName = rubricLabel(grade.callType, teamRubricName);
-    const id = `${subjectType}:${rubricName}`;
+    const rubric = rubricFromStoredScores(grade.dimensionScoresJson, {
+      id: grade.methodologyId,
+      name: grade.methodologyName,
+    });
+    const rubricName = rubric.name;
+    const id = `${subjectType}:${rubric.id}`;
     const group = groups.get(id) ?? {
       id,
       title: `${subjectType === "CALL" ? "Calls" : "Practice"} · ${rubricName}`,

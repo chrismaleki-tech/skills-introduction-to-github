@@ -33,11 +33,7 @@ export async function RepDetail({
   const since60 = daysAgo(now, 60);
   const earliest = new Date(Math.min(mStart.getTime(), since60.getTime()));
 
-  const org = await db.org.findUniqueOrThrow({ where: { id: orgId } });
-  const [methodology, orgGrades, assignments] = await Promise.all([
-    org.activeMethodologyId
-      ? db.methodology.findUnique({ where: { id: org.activeMethodologyId } })
-      : Promise.resolve(null),
+  const [orgGrades, assignments] = await Promise.all([
     // Windows keyed on activity date (call date / role-play start), since
     // grades can be created later than the activity they score.
     db.grade.findMany({
@@ -47,7 +43,8 @@ export async function RepDetail({
       },
       include: {
         call: { select: { repId: true, prospectName: true, callType: true, callDate: true } },
-        roleplay: { select: { repId: true, startedAt: true, scenario: { select: { title: true, callType: true } } } },
+        roleplay: { select: { repId: true, startedAt: true, scenario: { select: { title: true } } } },
+        methodology: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: "desc" },
     }),
@@ -80,18 +77,17 @@ export async function RepDetail({
   }));
 
   // Dimension breakdown vs team (60 days), kept inside the rubric that scored the work.
-  const callTypeOf = (g: (typeof orgGrades)[number]) => g.call?.callType ?? g.roleplay?.scenario.callType ?? null;
   const grades60 = orgGrades.filter((g) => activityDate(g) >= since60 && repOf(g) != null);
   const toSkillGrade = (g: (typeof orgGrades)[number]) => ({
     subjectType: g.subjectType,
-    callType: callTypeOf(g),
     dimensionScoresJson: g.dimensionScoresJson,
     personId: repOf(g),
+    methodologyId: g.methodology.id,
+    methodologyName: g.methodology.name,
   });
-  const teamGroups = skillGroups(grades60.map(toSkillGrade), methodology?.name ?? null);
+  const teamGroups = skillGroups(grades60.map(toSkillGrade));
   const groups = skillGroups(
     grades60.filter((g) => repOf(g) === repId).map(toSkillGrade),
-    methodology?.name ?? null,
   ).map((group) => {
     const teamGroup = teamGroups.find((candidate) => candidate.id === group.id);
     return {

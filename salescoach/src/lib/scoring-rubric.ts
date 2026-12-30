@@ -1,6 +1,6 @@
-import { rubricForCallType } from "./call-type-rubrics";
+import { CALL_TYPE_RUBRICS, rubricForCallType } from "./call-type-rubrics";
 import { rollupScore } from "./scoring";
-import { parseDimensions, type DimensionScore, type RubricDimension } from "./types";
+import { parseDimensionScores, parseDimensions, type DimensionScore, type RubricDimension } from "./types";
 
 // One rule for every graded conversation:
 // a known call type uses that call's built-in rubric.
@@ -45,6 +45,31 @@ export function rubricLabel(
   const builtIn = callType ? rubricForCallType(callType) : null;
   if (builtIn) return builtIn.name;
   return teamRubricName?.trim() || "Team rubric";
+}
+
+export interface StoredRubric {
+  id: string;
+  name: string;
+}
+
+// A grade keeps the skills it was scored on. Later edits to a scenario's call
+// type, or to the active team rubric, must not rename that stored scorecard.
+export function rubricFromStoredScores(
+  dimensionScoresJson: string,
+  methodology: { id?: string | null; name?: string | null } | null,
+): StoredRubric {
+  const keys = parseDimensionScores(dimensionScoresJson).map((score) => score.key).filter(Boolean);
+  if (keys.length > 0) {
+    const matches = CALL_TYPE_RUBRICS.filter((rubric) => {
+      const rubricKeys = new Set(rubric.dimensions.map((dimension) => dimension.key));
+      return keys.every((key) => rubricKeys.has(key));
+    });
+    if (matches.length === 1) {
+      return { id: `call_type:${matches[0].callType}`, name: matches[0].name };
+    }
+  }
+  const name = methodology?.name?.trim() || "Team rubric";
+  return { id: `team:${methodology?.id ?? name}`, name };
 }
 
 export interface ScoreLine {
