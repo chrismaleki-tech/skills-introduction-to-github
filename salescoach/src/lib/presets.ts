@@ -20,6 +20,10 @@ export interface MethodologyPreset {
   dimensions: RubricDimension[];
 }
 
+export function presetDescription(name: string, stored: string): string {
+  return METHODOLOGY_PRESETS.find((preset) => preset.name === name)?.description ?? stored;
+}
+
 export const METHODOLOGY_PRESETS: MethodologyPreset[] = [
   {
     name: "Discovery Call Fundamentals",

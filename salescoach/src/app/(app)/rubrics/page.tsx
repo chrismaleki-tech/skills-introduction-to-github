@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { CALL_TYPE_RUBRICS } from "@/lib/call-type-rubrics";
-import { METHODOLOGY_PRESETS } from "@/lib/presets";
+import { presetDescription } from "@/lib/presets";
+import { ensureGlobalPresets } from "@/lib/provision";
 import { currentUser, isManagerRole } from "@/lib/session";
 import { parseDimensions } from "@/lib/types";
 import { Card, EmptyState, LinkButton, PageHeader } from "@/components/ui";
@@ -16,6 +17,7 @@ export default async function RubricsPage() {
   const user = await currentUser();
   if (!isManagerRole(user.role)) redirect("/me");
 
+  await ensureGlobalPresets();
   const [orgRubrics, presets] = await Promise.all([
     db.methodology.findMany({
       where: { orgId: user.orgId, isPreset: false },
@@ -116,7 +118,7 @@ export default async function RubricsPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         {presets.map((preset) => {
           const dims = parseDimensions(preset.dimensionsJson);
-          const description = METHODOLOGY_PRESETS.find((item) => item.name === preset.name)?.description ?? preset.description;
+          const description = presetDescription(preset.name, preset.description);
           return (
             <Card key={preset.id}>
               <Link

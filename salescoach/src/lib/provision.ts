@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
-import { METHODOLOGY_PRESETS } from "./presets";
+import { METHODOLOGY_PRESETS, presetDescription } from "./presets";
 import { EMPTY_COMPANY_PROFILE } from "./types";
 import { markSignupProvisioned, recordSignup, type Attribution } from "./signups";
 import { maybeSendTrialWelcome } from "./trial-email";
@@ -82,7 +82,7 @@ export async function createOrgWithDefaults(tx: Prisma.TransactionClient, orgNam
       data: {
         orgId: org.id,
         name: discovery.name,
-        description: discovery.description,
+        description: presetDescription(discovery.name, discovery.description),
         isPreset: false,
         dimensionsJson: discovery.dimensionsJson,
       },

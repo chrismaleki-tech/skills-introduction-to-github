@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
-import { METHODOLOGY_PRESETS } from "@/lib/presets";
+import { presetDescription } from "@/lib/presets";
+import { ensureGlobalPresets } from "@/lib/provision";
 import { parseDimensions } from "@/lib/types";
 import { PageHeader } from "@/components/ui";
 import { CloneRubricButton } from "@/components/settings/rubric-actions";
@@ -16,6 +17,7 @@ export default async function RubricDetailPage({ params }: { params: Promise<{ i
   const user = await currentUser();
   if (!isManagerRole(user.role)) redirect("/me");
 
+  await ensureGlobalPresets();
   const rubric = await db.methodology.findUnique({ where: { id } });
   if (!rubric || (!rubric.isPreset && rubric.orgId !== user.orgId)) notFound();
 
@@ -27,7 +29,7 @@ export default async function RubricDetailPage({ params }: { params: Promise<{ i
       <div>
         <PageHeader
           title={rubric.name}
-          subtitle={METHODOLOGY_PRESETS.find((item) => item.name === rubric.name)?.description ?? rubric.description}
+          subtitle={presetDescription(rubric.name, rubric.description)}
           actions={<CloneRubricButton id={rubric.id} label="Copy to edit" />}
         />
         <p className="text-sm text-muted mb-6 -mt-4">

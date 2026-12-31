@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { presetDescription } from "@/lib/presets";
 import { currentUser, isManagerRole } from "@/lib/session";
 
 // POST /api/rubrics/[id]/clone — copy a preset (or one of the team's own rubrics)
@@ -19,7 +20,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     data: {
       orgId: user.orgId,
       name: `${source.name} (copy)`,
-      description: source.description,
+      description: source.isPreset ? presetDescription(source.name, source.description) : source.description,
       isPreset: false,
       dimensionsJson: source.dimensionsJson,
     },
