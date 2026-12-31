@@ -86,7 +86,7 @@ export default async function CallsPage({
         <div className="bg-surface border border-line rounded-xl">
           <EmptyState
             title="No calls yet"
-            hint="Upload a recording or paste a transcript to get a score and coaching notes. If a phone system is connected, finished calls appear here automatically."
+            hint="Upload a recording or paste a transcript. If a phone system is connected, finished calls appear here automatically."
             action={<LinkButton href="/calls/upload">Upload your first call</LinkButton>}
           />
         </div>

@@ -89,8 +89,7 @@ export default async function MePage() {
             None of your calls have been graded this month. Flag an important call for feedback or{" "}
             <Link href="/calls/upload" className="font-medium underline underline-offset-2 hover:text-sky-200">
               upload one directly
-            </Link>{" "}
-            . Requested and uploaded calls are always graded.
+            </Link>. Requested calls are always graded. Uploaded calls are graded when they are long enough.
           </div>
         )}
       </div>

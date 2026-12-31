@@ -157,8 +157,8 @@ export default async function CallReviewPage({
                     <GradeNowButton callId={call.id} label="Grade this call now" />
                     <p className="text-xs text-muted">
                       {manager
-                        ? "This scores the call now. It does not change which other calls are selected this month."
-                        : "This asks for the call to be scored. It does not change which other calls are selected this month."}
+                        ? "This scores the call now."
+                        : "This asks for the call to be scored."}
                     </p>
                   </div>
                 )}

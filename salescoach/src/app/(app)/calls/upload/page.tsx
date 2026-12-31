@@ -3,6 +3,7 @@ import { currentUser, isManagerRole } from "@/lib/session";
 import { Card, PageHeader } from "@/components/ui";
 import { UploadForm } from "@/components/calls/upload-form";
 import { allowance, startBlockReason } from "@/lib/usage";
+import { parseIngestionPolicy } from "@/lib/types";
 
 const WEBHOOK_EXAMPLE = `curl -X POST https://your-host/api/ingest/webhook \\
   -H "Content-Type: application/json" \\
@@ -31,12 +32,16 @@ export default async function UploadCallPage() {
     allowance(user.org, user.id, "call_review"),
     startBlockReason(user.org, user.id, "call_review"),
   ]);
+  const policy = parseIngestionPolicy(user.org.ingestionPolicyJson);
+  const subtitle = policy.gradeManualUploads
+    ? "Add a recording or paste a transcript. Calls that are long enough are scored when processing finishes."
+    : "Add a recording or paste a transcript. Uploaded calls are saved, and a manager can score them later.";
 
   return (
     <div className="max-w-3xl">
       <PageHeader
         title="Upload a call"
-        subtitle="Uploaded calls are always scored. Add a recording or paste a transcript, and the scorecard appears when processing finishes."
+        subtitle={subtitle}
       />
 
       <Card>

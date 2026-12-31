@@ -33,11 +33,11 @@ export function PolicyForm({ policy }: { policy: IngestionPolicy }) {
       return;
     }
     if (!Number.isInteger(sampleThreshold) || sampleThreshold < 1 || sampleThreshold > 100) {
-      setError("Calls scored in full must be between 1 and 100.");
+      setError("Monthly call limit must be between 1 and 100.");
       return;
     }
     if (!Number.isInteger(size) || size < 1 || size > 100) {
-      setError("Extra calls scored must be between 1 and 100.");
+      setError("Calls scored when busy must be between 1 and 100.");
       return;
     }
     setSaving(true);
@@ -73,7 +73,7 @@ export function PolicyForm({ policy }: { policy: IngestionPolicy }) {
             }}
           />
         </Field>
-        <Field label="Calls scored in full" hint="Calls per rep each month that are all scored.">
+        <Field label="Monthly call limit" hint="While a rep is on pace for this many connected calls or fewer, every eligible connected call is scored.">
           <TextInput
             type="number"
             min={1}
@@ -86,7 +86,7 @@ export function PolicyForm({ policy }: { policy: IngestionPolicy }) {
             }}
           />
         </Field>
-        <Field label="Extra calls scored" hint="How many additional calls are scored after that.">
+        <Field label="Calls scored when busy" hint="Once a rep is on pace for more than that, about this many connected calls are scored for the month.">
           <TextInput
             type="number"
             min={1}
@@ -113,9 +113,9 @@ export function PolicyForm({ policy }: { policy: IngestionPolicy }) {
         Always score uploaded calls
       </label>
       <p className="text-sm text-muted">
-        Reps with more than {threshold || "?"} calls long enough to score each month get {sampleSize || "?"} of
-        those calls scored at random. Below that, every eligible call is scored. Requested calls and uploads
-        are always scored.
+        Uploads do not count toward the monthly limit. While a rep is on pace for {threshold || "?"} or fewer
+        connected calls long enough to score, every one of those calls is scored. Above that, about{" "}
+        {sampleSize || "?"} connected calls are scored for the month. Requested calls are always scored.
       </p>
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={saving}>
