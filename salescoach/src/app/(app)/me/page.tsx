@@ -94,7 +94,7 @@ export default async function MePage() {
             </Link>. Requested calls are always graded.{" "}
             {policy.gradeManualUploads
               ? "Uploaded calls are graded when they are long enough."
-              : "Uploaded calls are saved, and a manager can score them later."}
+              : "Uploaded calls are saved without a score. Open the call to ask for scoring."}
           </div>
         )}
       </div>

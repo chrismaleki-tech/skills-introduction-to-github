@@ -35,7 +35,7 @@ export default async function UploadCallPage() {
   const policy = parseIngestionPolicy(user.org.ingestionPolicyJson);
   const subtitle = policy.gradeManualUploads
     ? "Add a recording or paste a transcript. Calls that are long enough are scored when processing finishes."
-    : "Add a recording or paste a transcript. Uploaded calls are saved, and a manager can score them later.";
+    : "Add a recording or paste a transcript. Uploaded calls are saved without a score. Open the call to ask for scoring.";
 
   return (
     <div className="max-w-3xl">
