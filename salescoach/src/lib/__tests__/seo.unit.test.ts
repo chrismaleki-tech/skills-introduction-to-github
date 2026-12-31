@@ -100,6 +100,8 @@ describe("public SEO", () => {
       assert.equal(page.openGraph?.title, page.twitter?.title);
       assert.equal(String(page.openGraph?.title).split(SITE_NAME).length, 2);
       assert.equal(page.twitter?.description, page.description);
+      assert.deepEqual(page.openGraph?.images, [`${SITE_URL}/opengraph-image.png`]);
+      assert.deepEqual(page.twitter?.images, [`${SITE_URL}/twitter-image.png`]);
     }
   });
 

@@ -40,8 +40,21 @@ export function marketingMetadata({ title, description, alternates }: {
     title: { absolute: fullTitle },
     description,
     alternates,
-    openGraph: { title: fullTitle, description, url: alternates.canonical, type: "website", siteName: SITE_NAME },
-    twitter: { card: "summary_large_image", title: fullTitle, description },
+    // Next replaces the root social metadata when a page supplies its own.
+    openGraph: {
+      title: fullTitle,
+      description,
+      url: alternates.canonical,
+      type: "website",
+      siteName: SITE_NAME,
+      images: [absoluteUrl("/opengraph-image.png")],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: [absoluteUrl("/twitter-image.png")],
+    },
   };
 }
 
