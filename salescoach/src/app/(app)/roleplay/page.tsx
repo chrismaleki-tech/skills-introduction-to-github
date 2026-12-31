@@ -48,7 +48,7 @@ export default async function RoleplayPage() {
     <div>
       <PageHeader
         title="Role-Play"
-        subtitle="Practice live conversations against AI prospects built from your company's real personas and objections. Each role-play is scored on the rubric for that call type."
+        subtitle="Practice a sales conversation with an AI prospect. Each practice call is scored on the skills for that kind of call."
       />
 
       <section className="mb-10">
@@ -117,7 +117,7 @@ export default async function RoleplayPage() {
                     {persona.company && <div>{persona.company}</div>}
                     <div className="mt-1 text-xs">
                       {fmtCallType(s.callType)}
-                      {rubricForCallType(s.callType) ? ` · ${rubricForCallType(s.callType)?.name} rubric` : ""}
+                      {rubricForCallType(s.callType) ? ` · ${rubricForCallType(s.callType)?.name} scorecard` : ""}
                     </div>
                   </div>
                   <StartSessionButton scenarioId={s.id} voiceEnabled={voice} blockedReason={block?.reason ?? null} manager={manager} />
@@ -136,7 +136,7 @@ export default async function RoleplayPage() {
           {sessions.length === 0 ? (
             <EmptyState
               title="No sessions yet"
-              hint="Start a role-play above — your graded sessions will show up here."
+              hint="Start a role-play above. Scored practice calls will show up here."
             />
           ) : (
             <div className="overflow-x-auto -m-5">

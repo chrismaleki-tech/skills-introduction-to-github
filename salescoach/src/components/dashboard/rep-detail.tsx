@@ -106,20 +106,20 @@ export async function RepDetail({
           <div className="text-xs text-muted uppercase tracking-wider">{selfView ? "Your avg this month" : "Avg this month"}</div>
           <div className="mt-2">{repAvg != null ? <ScoreBadge score={repAvg} size="lg" /> : <span className="text-2xl font-semibold text-muted">–</span>}</div>
           <div className="text-xs text-muted mt-2">
-            {repMonth.length} graded {repMonth.length === 1 ? "activity" : "activities"} this month
+            {repMonth.length} scored {repMonth.length === 1 ? "call or practice" : "calls and practice"} this month
           </div>
         </div>
         <div className="bg-surface border border-line rounded-xl p-4">
           <div className="text-xs text-muted uppercase tracking-wider">Team avg this month</div>
           <div className="mt-2">{teamAvg != null ? <ScoreBadge score={teamAvg} size="lg" /> : <span className="text-2xl font-semibold text-muted">–</span>}</div>
-          <div className="text-xs text-muted mt-2">across all graded calls and role-plays</div>
+          <div className="text-xs text-muted mt-2">across all scored calls and practice calls</div>
         </div>
         <div className="bg-surface border border-line rounded-xl p-4">
           <div className="text-xs text-muted uppercase tracking-wider">Last 60 days</div>
           <div className="text-2xl font-semibold mt-1 tabular-nums">{repGrades60.length}</div>
           <div className="text-xs text-muted mt-2">
             {repGrades60.filter((g) => g.subjectType === "CALL").length} calls ·{" "}
-            {repGrades60.filter((g) => g.subjectType === "ROLEPLAY").length} role-plays graded
+            {repGrades60.filter((g) => g.subjectType === "ROLEPLAY").length} practice calls scored
           </div>
         </div>
       </div>
@@ -127,8 +127,8 @@ export async function RepDetail({
       <Card title="Score history · last 60 days" action={<ChartLegend />}>
         {points.length === 0 ? (
           <EmptyState
-            title="No graded activity in the last 60 days"
-            hint={selfView ? "Run a role-play or upload a call to get scored." : "Graded calls and role-plays will chart here."}
+            title="No scores in the last 60 days"
+            hint={selfView ? "Finish a practice call or upload a call to get a score." : "Scored calls and practice calls will chart here."}
           />
         ) : (
           <ScoreTimeline points={points} start={since60.getTime()} end={now.getTime()} />
@@ -137,10 +137,10 @@ export async function RepDetail({
 
       <Card title="Skill breakdown · last 60 days">
         <p className="text-sm text-muted mb-4">
-          Practice and calls are shown separately, on the rubric that scored them.
+          Practice calls and real calls are shown separately, using the scorecard that scored them.
         </p>
         {groups.length === 0 ? (
-          <EmptyState title="No skill scores yet" hint={`Averages appear once ${whose} calls or role-plays are graded.`} />
+          <EmptyState title="No skill scores yet" hint={`Averages appear once ${whose} calls or practice calls are scored.`} />
         ) : (
           <div className="space-y-6">
             {groups.map((group) => (
@@ -161,9 +161,9 @@ export async function RepDetail({
         )}
       </Card>
 
-      <Card title="Recent graded activity">
+      <Card title="Recent scores">
         {recent.length === 0 ? (
-          <EmptyState title="Nothing graded yet" hint={`${selfView ? "Your" : "This rep's"} most recent scored calls and role-plays will list here.`} />
+          <EmptyState title="No scores yet" hint={`${selfView ? "Your" : "This rep's"} most recent scored calls and practice calls will list here.`} />
         ) : (
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <table className="min-w-[34rem] w-full text-sm">

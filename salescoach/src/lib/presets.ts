@@ -20,11 +20,15 @@ export interface MethodologyPreset {
   dimensions: RubricDimension[];
 }
 
+export function presetDescription(name: string, stored: string): string {
+  return METHODOLOGY_PRESETS.find((preset) => preset.name === name)?.description ?? stored;
+}
+
 export const METHODOLOGY_PRESETS: MethodologyPreset[] = [
   {
     name: "Discovery Call Fundamentals",
     description:
-      "Methodology-neutral fundamentals for discovery and first calls. Good default for teams without a formal methodology.",
+      "Starting skills for discovery and first calls. A good default if your team does not already use a named sales method.",
     dimensions: [
       {
         key: "opening",
@@ -96,7 +100,7 @@ export const METHODOLOGY_PRESETS: MethodologyPreset[] = [
   },
   {
     name: "MEDDIC",
-    description: "Qualification-driven rubric: Metrics, Economic buyer, Decision criteria/process, Identify pain, Champion.",
+    description: "Scores whether the rep uncovered Metrics, the Economic buyer, Decision criteria and process, Pain, and a Champion.",
     dimensions: [
       {
         key: "metrics",
@@ -168,7 +172,7 @@ export const METHODOLOGY_PRESETS: MethodologyPreset[] = [
   },
   {
     name: "SPIN Selling",
-    description: "Question-sequence rubric: Situation, Problem, Implication, Need-payoff.",
+    description: "Scores the question sequence: Situation, Problem, Implication, and Need-payoff.",
     dimensions: [
       {
         key: "situation",
@@ -240,7 +244,7 @@ export const METHODOLOGY_PRESETS: MethodologyPreset[] = [
   },
   {
     name: "Challenger",
-    description: "Teach-Tailor-Take-Control rubric for insight-led selling.",
+    description: "Scores insight-led selling: teach, tailor, and take control of the conversation.",
     dimensions: [
       {
         key: "teach",

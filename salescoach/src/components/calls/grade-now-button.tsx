@@ -29,12 +29,12 @@ export function GradeNowButton({
       const res = await fetch(`/api/calls/${callId}/grade`, { method: "POST" });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string; billingUrl?: string } | null;
-        setError(data?.error ?? "Grading failed. Try again.");
+        setError(data?.error ?? "Scoring failed. Try again.");
         if (res.status === 402) setBillingUrl(data?.billingUrl ?? "/billing");
       }
       router.refresh();
     } catch {
-      setError("Grading failed. Try again.");
+      setError("Scoring failed. Try again.");
     } finally {
       setPending(false);
     }
@@ -43,7 +43,7 @@ export function GradeNowButton({
   return (
     <div className="space-y-2">
       <Button variant={variant} onClick={gradeNow} disabled={pending}>
-        {pending ? "Grading…" : label}
+        {pending ? "Scoring…" : label}
       </Button>
       {error && (
         <p className="text-xs text-rose-700" role="alert">

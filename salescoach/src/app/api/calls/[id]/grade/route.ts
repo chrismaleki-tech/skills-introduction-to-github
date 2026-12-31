@@ -44,14 +44,14 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json(usageLimitPayload(err), { status: 402 });
     }
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Grading failed." },
+      { error: err instanceof Error ? err.message : "Scoring failed." },
       { status: 500 },
     );
   }
 
   const grade = await db.grade.findUnique({ where: { callId: call.id } });
   if (!grade) {
-    return NextResponse.json({ error: "Grading finished without a grade." }, { status: 500 });
+    return NextResponse.json({ error: "Scoring finished without a score." }, { status: 500 });
   }
   return NextResponse.json({ overallScore: grade.overallScore });
 }

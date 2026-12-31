@@ -18,7 +18,7 @@ export function ActivateRubricButton({ id }: { id: string }) {
     setBusy(false);
     if (!res.ok) {
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(data?.error ?? "Could not set this rubric active.");
+      setError(data?.error ?? "Could not make this the team scorecard.");
       return;
     }
     router.refresh();
@@ -27,7 +27,7 @@ export function ActivateRubricButton({ id }: { id: string }) {
   return (
     <div>
       <Button variant="secondary" onClick={activate} disabled={busy}>
-        {busy ? "Setting active…" : "Set active"}
+        {busy ? "Saving…" : "Use this scorecard"}
       </Button>
       {error && <p className="text-xs text-rose-700 mt-1.5">{error}</p>}
     </div>
@@ -46,7 +46,7 @@ export function CreateRubricButton() {
     if (!res.ok) {
       setBusy(false);
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(data?.error ?? "Could not create a rubric.");
+      setError(data?.error ?? "Could not create a scorecard.");
       return;
     }
     const data = (await res.json()) as { id: string };
@@ -57,7 +57,7 @@ export function CreateRubricButton() {
   return (
     <div>
       <Button onClick={create} disabled={busy}>
-        {busy ? "Creating…" : "Create rubric"}
+        {busy ? "Creating…" : "Create scorecard"}
       </Button>
       {error && <p className="text-xs text-rose-700 mt-1.5">{error}</p>}
     </div>
@@ -66,7 +66,7 @@ export function CreateRubricButton() {
 
 export function CloneRubricButton({
   id,
-  label = "Clone to my team",
+  label = "Copy to my team",
   variant = "primary",
 }: {
   id: string;
@@ -84,7 +84,7 @@ export function CloneRubricButton({
     if (!res.ok) {
       setBusy(false);
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(data?.error ?? "Could not clone this rubric.");
+      setError(data?.error ?? "Could not copy this scorecard.");
       return;
     }
     const data = (await res.json()) as { id: string };
@@ -95,7 +95,7 @@ export function CloneRubricButton({
   return (
     <div>
       <Button variant={variant} onClick={clone} disabled={busy}>
-        {busy ? "Cloning…" : label}
+        {busy ? "Copying…" : label}
       </Button>
       {error && <p className="text-xs text-rose-700 mt-1.5">{error}</p>}
     </div>

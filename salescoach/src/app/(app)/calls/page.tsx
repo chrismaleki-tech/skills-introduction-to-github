@@ -193,7 +193,7 @@ function CoverageStrip({
 
   return (
     <div className="mb-6 rounded-xl border border-line bg-surface px-5 py-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <span className="text-xs text-muted uppercase tracking-wider">Coverage this month</span>
+      <span className="text-xs text-muted uppercase tracking-wider">This month&apos;s calls</span>
       <span className="text-sm tabular-nums">{parts.join(" · ")}</span>
     </div>
   );

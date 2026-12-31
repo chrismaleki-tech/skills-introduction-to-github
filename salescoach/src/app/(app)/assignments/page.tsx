@@ -156,8 +156,8 @@ export default async function AssignmentsPage({
         title="Assignments"
         subtitle={
           manager
-            ? "Practice work across the team. Progress counts graded role-plays and uploaded calls automatically."
-            : "Practice work from your manager. Progress counts your graded role-plays and uploaded calls automatically."
+            ? "Practice work across the team. Progress counts scored role-plays and uploaded calls automatically."
+            : "Practice work from your manager. Progress counts your scored role-plays and uploaded calls automatically."
         }
       />
 

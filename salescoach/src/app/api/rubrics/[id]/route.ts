@@ -12,31 +12,31 @@ function fail(error: string, status = 400) {
 function validateDimensions(
   input: unknown,
 ): { dimensions: RubricDimension[]; error?: never } | { error: string; dimensions?: never } {
-  if (!Array.isArray(input)) return { error: "Dimensions must be an array." };
-  if (input.length < 3) return { error: "A rubric needs at least 3 dimensions." };
+  if (!Array.isArray(input)) return { error: "Skills must be a list." };
+  if (input.length < 3) return { error: "A scorecard needs at least 3 skills." };
   const out: RubricDimension[] = [];
   const seenKeys = new Set<string>();
   for (const raw of input) {
-    if (typeof raw !== "object" || raw === null) return { error: "Each dimension must be an object." };
+    if (typeof raw !== "object" || raw === null) return { error: "Each skill must be complete." };
     const d = raw as Record<string, unknown>;
     const key = typeof d.key === "string" ? d.key.trim() : "";
     const name = typeof d.name === "string" ? d.name.trim() : "";
     const description = typeof d.description === "string" ? d.description.trim() : "";
     const weight = typeof d.weight === "number" ? d.weight : NaN;
-    if (!key) return { error: "Every dimension needs a key." };
-    if (seenKeys.has(key)) return { error: `Duplicate dimension key "${key}".` };
+    if (!key) return { error: "Every skill needs a key." };
+    if (seenKeys.has(key)) return { error: `Duplicate skill key "${key}".` };
     seenKeys.add(key);
-    if (!name) return { error: "Every dimension needs a name." };
+    if (!name) return { error: "Every skill needs a name." };
     if (!Number.isFinite(weight) || weight <= 0)
-      return { error: `Dimension "${name}" needs a weight greater than 0.` };
+      return { error: `Skill "${name}" needs a weight greater than 0.` };
     if (!Array.isArray(d.levels) || d.levels.length !== 5)
-      return { error: `Dimension "${name}" must have exactly 5 level descriptions.` };
+      return { error: `Skill "${name}" must have exactly 5 level descriptions.` };
     const levels: RubricLevel[] = [];
     for (let i = 0; i < 5; i++) {
       const lvl = d.levels[i] as Record<string, unknown> | null;
       const levelDesc =
         lvl && typeof lvl === "object" && typeof lvl.description === "string" ? lvl.description.trim() : "";
-      if (!levelDesc) return { error: `Dimension "${name}" is missing the level ${i + 1} description.` };
+      if (!levelDesc) return { error: `Skill "${name}" is missing the level ${i + 1} description.` };
       levels.push({ score: i + 1, description: levelDesc });
     }
     out.push({
@@ -58,7 +58,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const rubric = await db.methodology.findUnique({ where: { id } });
   if (!rubric || rubric.isPreset || rubric.orgId !== user.orgId)
-    return fail("Rubric not found for your team.", 404);
+    return fail("Scorecard not found for your team.", 404);
 
   const body = (await req.json().catch(() => null)) as {
     name?: unknown;
@@ -70,7 +70,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const data: { name?: string; description?: string; dimensionsJson?: string } = {};
   if (body.name !== undefined) {
     const name = typeof body.name === "string" ? body.name.trim() : "";
-    if (!name) return fail("Rubric name cannot be empty.");
+    if (!name) return fail("Scorecard name cannot be empty.");
     data.name = name.slice(0, 120);
   }
   if (body.description !== undefined) {

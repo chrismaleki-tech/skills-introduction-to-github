@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { coachingPlan, pickPracticeScenario, type CoachingGrade } from "../coaching-home";
+import { coachingPlan, pickPracticeScenario, scorecardCaption, skillHelp, type CoachingGrade } from "../coaching-home";
 
 const now = new Date("2026-12-31T12:00:00Z");
 
@@ -55,6 +55,26 @@ describe("coaching home", () => {
     assert.equal(plan.weak?.key, "discovery_next");
     assert.equal(plan.practice.kind, "roleplay");
     assert.equal(plan.practice.callType, "discovery");
+    assert.equal(plan.practice.title, "Practice a discovery call");
+  });
+
+  it("explains a skill in plain language from the scorecard that produced it", () => {
+    assert.equal(scorecardCaption("call_type:demo", "Demo"), "Product demo scorecard");
+    assert.equal(
+      skillHelp("call_type:demo", "demo_fit"),
+      "Shows the path this team would actually use. Skips the rest.",
+    );
+    assert.equal(
+      skillHelp("team:team-1", "next_steps", [
+        {
+          id: "team-1",
+          dimensionsJson: JSON.stringify([
+            { key: "next_steps", name: "Next step", description: "Agrees a dated next step.", weight: 1, levels: [] },
+          ]),
+        },
+      ]),
+      "Agrees a dated next step.",
+    );
   });
 
   it("recommends a call upload when the weak skill belongs to the team rubric", () => {

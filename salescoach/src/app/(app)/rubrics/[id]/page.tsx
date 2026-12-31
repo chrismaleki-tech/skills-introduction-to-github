@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
+import { presetDescription } from "@/lib/presets";
+import { ensureGlobalPresets } from "@/lib/provision";
 import { parseDimensions } from "@/lib/types";
 import { PageHeader } from "@/components/ui";
 import { CloneRubricButton } from "@/components/settings/rubric-actions";
@@ -15,6 +17,7 @@ export default async function RubricDetailPage({ params }: { params: Promise<{ i
   const user = await currentUser();
   if (!isManagerRole(user.role)) redirect("/me");
 
+  await ensureGlobalPresets();
   const rubric = await db.methodology.findUnique({ where: { id } });
   if (!rubric || (!rubric.isPreset && rubric.orgId !== user.orgId)) notFound();
 
@@ -26,11 +29,11 @@ export default async function RubricDetailPage({ params }: { params: Promise<{ i
       <div>
         <PageHeader
           title={rubric.name}
-          subtitle={rubric.description}
-          actions={<CloneRubricButton id={rubric.id} label="Clone to edit" />}
+          subtitle={presetDescription(rubric.name, rubric.description)}
+          actions={<CloneRubricButton id={rubric.id} label="Copy to edit" />}
         />
         <p className="text-sm text-muted mb-6 -mt-4">
-          This is a read-only preset. Clone it to get an editable copy owned by your team.
+          This is a read-only preset. Copy it to get an editable scorecard for your team.
         </p>
         <ReadOnlyDimensions dims={dims} />
       </div>
@@ -45,14 +48,14 @@ export default async function RubricDetailPage({ params }: { params: Promise<{ i
         actions={
           isActive ? (
             <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-              Active
+              Team scorecard
             </span>
           ) : undefined
         }
       />
       <p className="text-sm text-muted mb-6 -mt-4">
-        Rename the skills, the five score levels, and the weights, then save. Once this rubric is active, it scores
-        an uploaded call that has no call type. Role-plays keep using the call type rubric.
+        Rename the skills, the five score levels, and the weights, then save. Once this scorecard is the team scorecard, it scores
+        an uploaded call that has no call type. Role-plays keep using the scorecard for that kind of call.
       </p>
       <RubricEditor
         id={rubric.id}

@@ -36,7 +36,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const repTurns = parseMessages(session.messagesJson).filter((m) => m.role === "rep").length;
   if (repTurns < 2) {
     return NextResponse.json(
-      { error: "Have the conversation before grading — send at least two messages." },
+      { error: "Have the conversation before scoring. Send at least two messages." },
       { status: 422 },
     );
   }
@@ -52,7 +52,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   } catch (err) {
     if (err instanceof RoleplayAccessError) return NextResponse.json({ error: "Session not found" }, { status: 404 });
     return NextResponse.json(
-      { error: access.kind === "generic" && err instanceof Error ? err.message : "Grading failed" },
+      { error: access.kind === "generic" && err instanceof Error ? err.message : "Scoring failed" },
       { status: 500 },
     );
   }

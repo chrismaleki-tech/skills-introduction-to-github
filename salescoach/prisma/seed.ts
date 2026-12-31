@@ -184,9 +184,9 @@ async function main() {
   const active = await db.methodology.create({
     data: {
       orgId: org.id,
-      name: "Meridian Sales Rubric (Discovery Fundamentals + custom)",
+      name: "Meridian team scorecard (Discovery Fundamentals + custom)",
       description:
-        "Cloned from Discovery Call Fundamentals with a company-specific dimension for quantifying missed-shipment impact.",
+        "Copied from Discovery Call Fundamentals, with a company skill for quantifying missed-shipment impact.",
       dimensionsJson: JSON.stringify([
         ...METHODOLOGY_PRESETS[0].dimensions,
         {

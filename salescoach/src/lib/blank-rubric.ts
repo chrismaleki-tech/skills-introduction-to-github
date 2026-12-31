@@ -3,7 +3,7 @@ import type { RubricDimension } from "./types";
 // Starting point for a team rubric created from scratch. Three skills is the
 // minimum a rubric can be saved with. The manager renames them in the editor.
 
-export const BLANK_RUBRIC_NAME = "Untitled rubric";
+export const BLANK_RUBRIC_NAME = "Untitled scorecard";
 
 export const DEFAULT_LEVEL_DESCRIPTIONS = [
   "1 = No evidence of this on the call; the rep skips it entirely.",

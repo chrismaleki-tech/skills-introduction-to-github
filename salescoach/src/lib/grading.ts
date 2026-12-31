@@ -266,7 +266,7 @@ function deriveNarrative(scores: DimensionScore[], input: GradeInput) {
     .map((d) => `${d.name}: ${d.rationale}`);
   const mech = computeMechanics(input.segments);
   const summary =
-    `${input.subjectType === "ROLEPLAY" ? "Role-play" : "Call"} graded across ${scores.length} dimensions. ` +
+    `${input.subjectType === "ROLEPLAY" ? "This practice call" : "This call"} was scored on ${scores.length} skills. ` +
     `Strongest: ${sorted[0]?.name ?? "n/a"}. Biggest opportunity: ${sorted[sorted.length - 1]?.name ?? "n/a"}. ` +
     `Talk ratio ${Math.round(mech.talkRatio * 100)}%, ${mech.questionCount} questions asked.`;
   return { strengths, improvements, summary };

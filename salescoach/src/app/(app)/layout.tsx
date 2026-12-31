@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(manager
       ? [
           { href: "/team", label: "Team" },
-          { href: "/rubrics", label: "Rubrics" },
+          { href: "/rubrics", label: "Scorecards" },
           { href: "/company", label: "Company Profile" },
           { href: "/billing", label: "Billing" },
           { href: "/settings", label: "Settings" },
@@ -93,7 +93,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="p-3 border-t border-line space-y-2">
             {isDemoAuth() && !aiAvailable() && (
               <div className="rounded-lg border border-amber-500/40 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800">
-                Demo mode: no OPENAI_API_KEY set. Grading and role-play use deterministic engines.
+                Demo mode: live AI is not configured. Scoring and role-play use practice results.
               </div>
             )}
             {isDemoAuth() && storageBackend() === "local" && (
@@ -118,7 +118,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             if (access.status === "suspended") {
               return (
                 <div className="mb-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                  Erota has paused AI Role Play and call review for this workspace.
+                  Erota Sales Intelligence has paused AI Role Play and call review for this workspace.
                   {access.suspendedReason ? ` ${access.suspendedReason}` : ""} This is not a subscription cancellation.
                   Saved results stay viewable.
                 </div>

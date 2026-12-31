@@ -63,11 +63,11 @@ export function GradeView({
               <BandPill score={effective} />
               {grade.managerOverrideScore != null && (
                 <span className="text-xs text-amber-700">
-                  Manager override (AI scored {grade.overallScore})
+                  Manager changed this score (original score {grade.overallScore})
                 </span>
               )}
             </div>
-            <p className="text-sm text-muted mt-2">{grade.summary}</p>
+            <p className="text-sm text-muted mt-2">{plainSummary(grade.summary)}</p>
           </div>
           <div className="w-full text-left text-xs text-muted sm:w-auto sm:text-right">
             <div>{new Date(grade.createdAt).toLocaleString()}</div>
@@ -83,7 +83,7 @@ export function GradeView({
 
       <Card title="How this score was calculated">
         <p className="text-sm text-muted">
-          {rubricName ? `Scored on the ${rubricName} rubric. ` : ""}
+          {rubricName ? `Scored on the ${rubricName} scorecard. ` : ""}
           {breakdown.explanation}
         </p>
         <ul className="mt-3 space-y-1.5 text-sm">
@@ -98,11 +98,11 @@ export function GradeView({
         </ul>
         <p className="mt-3 text-sm">
           Overall score {breakdown.overall}
-          {grade.managerOverrideScore != null ? ` · manager override ${grade.managerOverrideScore}` : ""}
+          {grade.managerOverrideScore != null ? ` · manager changed this score to ${grade.managerOverrideScore}` : ""}
         </p>
       </Card>
 
-      <Card title="Rubric dimensions">
+      <Card title="Skill scores">
         <div className="space-y-4">
           {dims.map((d) => (
             <div key={d.key} className="border-b border-line last:border-0 pb-4 last:pb-0">
@@ -185,7 +185,7 @@ export function GradeView({
         </ul>
       </Card>
 
-      <Card title="Mechanics (informational — not part of the score)">
+      <Card title="Call habits (not part of the score)">
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 text-center">
           <Mech label="Talk ratio" value={`${Math.round(mech.talkRatio * 100)}%`} warn={mech.talkRatio > 0.65} />
           <Mech label="Questions" value={String(mech.questionCount)} warn={mech.questionCount < 3} />
@@ -196,6 +196,12 @@ export function GradeView({
       </Card>
     </div>
   );
+}
+
+function plainSummary(summary: string): string {
+  return summary
+    .replace(/^Call graded across (\d+) dimensions\./, "This call was scored on $1 skills.")
+    .replace(/^Role-play graded across (\d+) dimensions\./, "This practice call was scored on $1 skills.");
 }
 
 function EvidenceQuote({

@@ -12,7 +12,7 @@ type PendingInvite = { id: string; email: string; role: string; link: string; ex
 
 const ROLE_OPTIONS = [
   { value: "REP", label: "Rep", hint: "Uploads calls, runs role-plays, sees their own scores." },
-  { value: "MANAGER", label: "Manager", hint: "Everything a rep can do, plus the team dashboard, rubrics, and billing." },
+  { value: "MANAGER", label: "Manager", hint: "Everything a rep can do, plus the team dashboard, scorecards, and billing." },
   { value: "TRAINER", label: "Trainer", hint: "Manager access focused on coaching and assignments." },
   { value: "ADMIN", label: "Admin", hint: "Full control, including inviting other admins." },
 ];

@@ -43,14 +43,14 @@ export default async function SettingsPage() {
         <Card title="Organization">
           <OrgNameForm name={org.name} />
           <div className="mt-5 border-t border-line pt-4 text-sm">
-            <span className="text-muted">Active rubric, used for uploaded calls with no call type: </span>
+            <span className="text-muted">Team scorecard, used for uploaded calls with no call type: </span>
             {activeMethodology ? (
               <Link href="/rubrics" className="text-brand hover:underline">
                 {activeMethodology.name}
               </Link>
             ) : (
               <Link href="/rubrics" className="text-amber-700 hover:underline">
-                none set — choose one in Rubrics
+                none set. Choose one in Scorecards.
               </Link>
             )}
           </div>
@@ -74,8 +74,7 @@ export default async function SettingsPage() {
 
         <Card title="Score bands reference">
           <p className="text-sm text-muted mb-4">
-            Every grade rolls up to a 0-100 score from the weighted rubric dimensions, then lands in one of
-            four bands.
+            Each scored call gets a score from 0 to 100, based on the skills on its scorecard. That score falls into one of four groups.
           </p>
           <ul className="space-y-2">
             {SCORE_BANDS.map((band) => (

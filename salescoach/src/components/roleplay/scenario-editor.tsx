@@ -321,7 +321,7 @@ export function ScenarioEditor({
           <Field label="What you sell" hint="So the prospect reacts to your actual offering">
             <input value={form.offering} onChange={set("offering")} placeholder="Inventory software for multi-warehouse distributors" className={inputCls} />
           </Field>
-          <Field label="Your objective for this call" hint="Also used when grading the call">
+          <Field label="Your objective for this call" hint="Also used when scoring the call">
             <input value={form.objective} onChange={set("objective")} placeholder="Uncover their top two pain points and book a demo" className={inputCls} />
           </Field>
           <Field label="Situation" hint="How this call came about">
@@ -389,7 +389,7 @@ export function ScenarioEditor({
               <Field label="Other context the prospect knows">
                 <textarea value={form.notes} onChange={set("notes")} rows={2} className={inputCls} />
               </Field>
-              <Field label="What a winning call accomplishes (one per line)" hint="Shown to the rep and used for grading">
+              <Field label="What a winning call accomplishes (one per line)" hint="Shown to the rep and used for scoring">
                 <textarea value={form.winConditions} onChange={set("winConditions")} rows={3} className={inputCls} />
               </Field>
               {(form.facts || form.assumptions || form.sourceUrl) && (

@@ -1,9 +1,10 @@
+import { rubricForCallType } from "./call-type-rubrics";
 import { callTypeLabel } from "./scenario-options";
 import { rubricFromStoredScores } from "./scoring-rubric";
-import { parseDimensionScores } from "./types";
+import { parseDimensionScores, parseDimensions } from "./types";
 
 // The signed-in home screen answers three questions from stored skill scores:
-// which skill moved, which skill is still weak, and which practice to start.
+// which skill improved, which skill needs practice, and which practice to start.
 // Scores stay inside the rubric that produced them. A Discovery skill is never
 // compared with a similarly named skill on the team's rubric.
 
@@ -203,8 +204,8 @@ function practiceFor(weak: WeakSkill | null, gradeCount: number): PracticePlan {
   if (gradeCount === 0 || !weak) {
     return {
       kind: "first",
-      title: "Start a role-play",
-      detail: "Finish one graded conversation. Home will then show the skill that moved and the skill to practice next.",
+      title: "Start a practice call",
+      detail: "Finish one scored practice call or sales call. Home will then show which skill improved and which skill to practice next.",
       href: "/roleplay",
       callType: null,
     };
@@ -213,8 +214,8 @@ function practiceFor(weak: WeakSkill | null, gradeCount: number): PracticePlan {
   if (callType) {
     return {
       kind: "roleplay",
-      title: `Practice ${weak.rubricName}`,
-      detail: `Start a ${weak.rubricName.toLowerCase()} role-play and focus on ${weak.name}.`,
+      title: practiceTitle(callType),
+      detail: `Start this practice call and focus on ${weak.name}.`,
       href: "/roleplay",
       callType,
     };
@@ -222,7 +223,7 @@ function practiceFor(weak: WeakSkill | null, gradeCount: number): PracticePlan {
   return {
     kind: "upload",
     title: "Upload a call",
-    detail: `Your weak skill is ${weak.name} on ${weak.rubricName}. Upload a call so that rubric can score the next conversation.`,
+    detail: `Your lowest recent score is ${weak.name} on the ${weak.rubricName} scorecard. Upload a call so the next conversation can be scored the same way.`,
     href: "/calls/upload",
     callType: null,
   };
@@ -243,6 +244,37 @@ export function coachingPlan(grades: CoachingGrade[], now = new Date()): Coachin
 
 export function formatSkillScore(score: number): string {
   return score.toFixed(1);
+}
+
+export function scorecardCaption(rubricId: string, rubricName: string): string {
+  if (rubricId.startsWith("call_type:")) {
+    return `${callTypeLabel(rubricId.slice("call_type:".length))} scorecard`;
+  }
+  return `${rubricName} scorecard`;
+}
+
+export function skillHelp(
+  rubricId: string,
+  key: string,
+  teamRubrics: { id: string; dimensionsJson: string }[] = [],
+): string | null {
+  if (rubricId.startsWith("call_type:")) {
+    const rubric = rubricForCallType(rubricId.slice("call_type:".length));
+    return rubric?.dimensions.find((dimension) => dimension.key === key)?.description ?? null;
+  }
+  const methodologyId = rubricId.startsWith("team:") ? rubricId.slice("team:".length) : rubricId;
+  const rubric = teamRubrics.find((item) => item.id === methodologyId);
+  if (!rubric) return null;
+  const description = parseDimensions(rubric.dimensionsJson).find((dimension) => dimension.key === key)?.description?.trim();
+  return description || null;
+}
+
+function practiceTitle(callType: string): string {
+  if (callType === "objection_handling") return "Practice handling objections";
+  if (callType === "negotiation") return "Practice pricing and negotiation";
+  if (callType === "closing") return "Practice closing the sale";
+  if (callType === "renewal") return "Practice a renewal call";
+  return `Practice a ${callTypeLabel(callType).toLowerCase()}`;
 }
 
 export interface PracticeScenario {
