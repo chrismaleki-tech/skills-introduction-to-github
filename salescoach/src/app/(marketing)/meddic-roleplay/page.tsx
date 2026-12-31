@@ -5,7 +5,7 @@ import { MarketingTopicPage } from "@/components/marketing/topic-page";
 export const metadata: Metadata = {
   title: "MEDDIC role-play",
   description:
-    "Practice MEDDIC discovery with Erota Sales Intelligence. Run a spoken sales call, then get scored on metrics, economic buyer, decision criteria, decision process, identify pain, and champion.",
+    "Practice MEDDIC discovery questions with an AI buyer. Explore six ways to uncover business impact, decision criteria and who can approve a deal.",
   alternates: { canonical: "/meddic-roleplay" },
 };
 
@@ -34,6 +34,21 @@ export default function MeddicRoleplayPage() {
           </Link>
           .
         </p>
+      </section>
+      <section>
+        <h2 className="text-lg font-semibold">Six MEDDIC questions to rehearse</h2>
+        <p className="mt-2 text-muted">
+          Imagine a sales leader says new hires take too long to ramp. Pick a question that fits their
+          last answer. These are practice prompts, not a list of automatic scoring criteria.
+        </p>
+        <ul className="mt-3 space-y-2 text-muted">
+          <li><strong>Metrics:</strong> How long does it take a new rep to book a first meeting today?</li>
+          <li><strong>Economic buyer:</strong> Who can approve the training budget?</li>
+          <li><strong>Decision criteria:</strong> What would a pilot need to prove?</li>
+          <li><strong>Decision process:</strong> What happens between a successful pilot and a purchase?</li>
+          <li><strong>Identify pain:</strong> What work gets delayed when managers have to coach every call?</li>
+          <li><strong>Champion:</strong> Who would make the case for a change when we’re not in the room?</li>
+        </ul>
       </section>
     </MarketingTopicPage>
   );

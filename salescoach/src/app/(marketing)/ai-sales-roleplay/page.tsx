@@ -33,6 +33,21 @@ export default function AiSalesRoleplayPage() {
         </p>
       </section>
       <section>
+        <h2 className="text-lg font-semibold">Cold call practice: “We already have a vendor”</h2>
+        <p className="mt-2 text-muted">
+          Set up a cold call with a busy VP of Sales. Make the existing vendor the main objection.
+          Your goal is to learn what would make the buyer reconsider, not to pitch every feature.
+        </p>
+        <blockquote className="my-4 border-l-2 border-brand bg-marketing-wash px-4 py-3">
+          “That makes sense. When you last renewed, what did you wish the vendor did better?”
+        </blockquote>
+        <p className="text-muted">
+          Try that question, then listen for a specific problem. If the buyer mentions slow onboarding,
+          ask how long a new rep takes to make a first call. Check the scorecard for the moment you
+          earned a next step or lost the buyer. Run the same scenario again with a different follow-up.
+        </p>
+      </section>
+      <section>
         <h2 className="text-lg font-semibold">Who it is for</h2>
         <p className="mt-2 text-muted">
           Sales teams use it to coach without sitting on every call. Individual reps use it to rehearse tomorrow&apos;s
@@ -46,6 +61,18 @@ export default function AiSalesRoleplayPage() {
           </Link>
           .
         </p>
+      </section>
+      <section>
+        <h2 className="text-lg font-semibold">Compare AI sales role-play tools</h2>
+        <p className="mt-2 text-muted">
+          Try the same objection in each tool. Compare how the buyer responds, which parts of the
+          conversation the scorecard cites, and what it costs to add your team.
+        </p>
+        <ul className="mt-3 space-y-2 font-semibold text-brand">
+          <li><Link href="/compare/hyperbound" className="hover:underline">Hyperbound: plans and call scoring</Link></li>
+          <li><Link href="/compare/second-nature" className="hover:underline">Second Nature: training and certification</Link></li>
+          <li><Link href="/compare/yoodli" className="hover:underline">Yoodli: delivery and sales coaching</Link></li>
+        </ul>
       </section>
     </MarketingTopicPage>
   );
