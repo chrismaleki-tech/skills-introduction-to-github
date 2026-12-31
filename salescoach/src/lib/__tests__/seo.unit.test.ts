@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { PUBLIC_MARKETING_PATHS, SITE_NAME, SITE_URL, llmsTxt, organizationJsonLd } from "../seo";
+import {
+  COMPANY_LINKEDIN, PUBLIC_MARKETING_PATHS, SITE_NAME, SITE_URL,
+  llmsTxt, marketingMetadata, organizationJsonLd,
+} from "../seo";
+import robotsRoute from "../../app/robots";
+import sitemapRoute from "../../app/sitemap";
 
 const proxy = readFileSync(new URL("../../proxy.ts", import.meta.url), "utf8");
 const layout = readFileSync(new URL("../../app/layout.tsx", import.meta.url), "utf8");
@@ -58,15 +63,52 @@ describe("public SEO", () => {
     }
   });
 
+  it("allows every sitemap URL without opening the private /me routes", () => {
+    const { rules } = robotsRoute();
+    const disallow = (Array.isArray(rules) ? rules : [rules]).find((rule) => rule.userAgent === "*")?.disallow;
+    assert.ok(Array.isArray(disallow));
+    // A plain robots path matches prefixes, not just complete path segments.
+    const blocked = (path: string) => disallow.some((rule) =>
+      rule.endsWith("$") ? path === rule.slice(0, -1) : path.startsWith(rule),
+    );
+    for (const { url } of sitemapRoute()) {
+      assert.equal(blocked(new URL(url).pathname), false, url);
+    }
+    for (const path of ["/me", "/me/", "/me/preferences", "/me?tab=profile"]) {
+      assert.ok(blocked(path), path);
+    }
+  });
+
   it("describes the sales product for search engines and AI retrievers", () => {
     const json = organizationJsonLd();
     const text = llmsTxt();
     assert.equal(json["@graph"][0].name, SITE_NAME);
+    assert.deepEqual(json["@graph"][0].sameAs, [COMPANY_LINKEDIN]);
     assert.match(text, /Erota Sales Intelligence/);
     assert.match(text, /www\.erota\.io/);
-    assert.match(text, /adult storytelling product/);
+    assert.ok(text.includes(COMPANY_LINKEDIN));
     assert.match(text, /\$55\/seat\/month/);
     assert.match(text, /\/ai-sales-roleplay/);
     assert.match(text, /\/compare\/hyperbound/);
+  });
+
+  it("keeps social previews on the canonical page with exactly one brand name", () => {
+    for (const [title, canonical] of [["Pricing", "/pricing"], [`${SITE_NAME} vs Hyperbound`, "/compare/hyperbound"]]) {
+      const page = marketingMetadata({ title, description: "Page summary", alternates: { canonical } });
+      assert.equal(page.openGraph?.url, page.alternates?.canonical);
+      assert.equal(page.openGraph?.url, canonical);
+      assert.equal(page.openGraph?.title, page.twitter?.title);
+      assert.equal(String(page.openGraph?.title).split(SITE_NAME).length, 2);
+      assert.equal(page.twitter?.description, page.description);
+      assert.deepEqual(page.openGraph?.images, [`${SITE_URL}/opengraph-image.png`]);
+      assert.deepEqual(page.twitter?.images, [`${SITE_URL}/twitter-image.png`]);
+    }
+  });
+
+  it("links every comparison from the AI sales role-play guide", () => {
+    const guide = readFileSync(new URL("../../app/(marketing)/ai-sales-roleplay/page.tsx", import.meta.url), "utf8");
+    for (const path of PUBLIC_MARKETING_PATHS.filter((path) => path.startsWith("/compare/"))) {
+      assert.ok(guide.includes(`href="${path}"`), path);
+    }
   });
 });

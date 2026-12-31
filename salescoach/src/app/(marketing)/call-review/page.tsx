@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingTopicPage } from "@/components/marketing/topic-page";
+import { marketingMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = marketingMetadata({
   title: "Sales call review",
   description:
     "Upload a real sales call recording or transcript to Erota Sales Intelligence and get a scorecard for that call type.",
   alternates: { canonical: "/call-review" },
-};
+});
 
 export default function CallReviewPage() {
   return (

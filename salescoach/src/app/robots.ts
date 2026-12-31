@@ -14,7 +14,10 @@ export default function robots(): MetadataRoute.Robots {
         "/calls",
         "/customers",
         "/getting-started",
-        "/me",
+        // A bare /me prefix would also block /meddic-roleplay.
+        "/me$",
+        "/me/",
+        "/me?",
         "/roleplay",
         "/rubrics",
         "/scenarios",
