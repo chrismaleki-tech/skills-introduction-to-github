@@ -1,9 +1,55 @@
 # Erota Sales Intelligence visibility coordinator
 
-Run this from the agent conversation, not the customer-facing application. Use
-`https://www.erota.io` as the production source of truth. Keep the demo on hold.
+Use `https://www.erota.io` as the production source of truth. Keep the demo on hold.
 
-## Dispatch
+## Automated monthly report
+
+The production Vercel deployment schedules `GET /api/cron/visibility` on the
+28th at 15:00 UTC. Check the project's **Cron Jobs** after deploying. Only
+production accepts the bearer `CRON_SECRET`. The job measures the site, never
+requests indexing, resubmits sitemaps, contacts publishers or modifies ads.
+Platform owners can read **Admin → Visibility** (`/admin/visibility`), select
+a UTC month and expand per-page verdicts and prompt evidence. Workspace admins
+do not have access. No report contents go to the public repository.
+
+- **Public checks:** sitemap membership, robots access for Googlebot and the
+  inspection tool, `llms.txt`, page status, indexing directives, canonical,
+  title, description, social tags and link paths from the homepage. Run
+  `node --import tsx scripts/check-visibility.ts` from `salescoach/` with Node
+  22+ for a read-only live check without storage, API keys, charges or alerts.
+  These checks cannot establish Google index status.
+- **Optional Google data:** enable Search Console API and, for GA4, Analytics
+  Data API. Set `VISIBILITY_GOOGLE_CLIENT_ID`, `VISIBILITY_GOOGLE_CLIENT_SECRET`
+  and `VISIBILITY_GOOGLE_REFRESH_TOKEN` in production secrets for an account
+  with access to the `https://www.erota.io/` URL-prefix property. Use offline
+  OAuth with `https://www.googleapis.com/auth/webmasters.readonly` and, for
+  analytics, `https://www.googleapis.com/auth/analytics.readonly` plus the
+  numeric `VISIBILITY_GA4_PROPERTY_ID`. Use a production OAuth client; test
+  refresh tokens can expire. The site verification file does not grant API
+  access. Inspections show Google's stored verdict, not a live test. Performance
+  and aggregate GA4 reports use 28 inclusive calendar dates ending three days
+  before the run, in each service's reporting time zone.
+- **Optional AI panel:** only set both `VISIBILITY_OPENAI_API_KEY` and
+  `VISIBILITY_OPENAI_MODEL` after approving API spend. Use a dedicated
+  project and a Responses model supporting web search and structured outputs.
+  Each run makes up to 12 billable requests: ten separate web searches and two
+  grouped unaided samples. The app's grading key is never used. Unverified
+  searches, missing citations in web answers and failed samples are excluded,
+  not misses. Review heuristic scores against the text and source URLs. Changes
+  compare successful matching prompts, mode, provider and model with the prior
+  month, not other assistants or Google rankings.
+
+Keep the existing S3/R2 bucket private. Grant read and conditional write access
+to `operations/visibility/YYYY-MM.json` and keep the prefix outside audio
+retention rules. The job claims the month before calling providers. Duplicate
+deliveries skip completed or active runs. On a crash, check Vercel logs before
+manually rerunning the cron after ten minutes in the same UTC month; an
+interrupted paid request might be billed again. A finished report with partial
+results is final for that month. Missing connections are marked unavailable.
+Failures and review items use the existing operations logs and optional
+`ALERT_WEBHOOK_URL` with a summary only. No alert is sent for a clean report.
+
+## Manual dispatch from the agent conversation
 
 For a full pass, give each numbered item to a separate worker. For the monthly
 measurement pass, run only 1, 6 and 7, read-only. Give each worker its own
