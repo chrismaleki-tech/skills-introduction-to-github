@@ -174,7 +174,7 @@ export default async function DashboardPage() {
         subtitle={`See how ${user.org.name} is scoring, which skills need work, and which calls were scored this month. If a manager changed a score, that score is the one shown.`}
       />
 
-      <GettingStartedChecklist steps={gettingStartedSteps} compact />
+      <GettingStartedChecklist steps={gettingStartedSteps} compact manager />
 
       {trial && (
         <div className="mb-6">

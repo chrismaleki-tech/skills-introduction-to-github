@@ -205,7 +205,7 @@ function practiceFor(weak: WeakSkill | null, gradeCount: number): PracticePlan {
     return {
       kind: "first",
       title: "Start a practice call",
-      detail: "Finish one scored practice call or uploaded call. Home will then show which skill improved and which skill to practice next.",
+      detail: "Finish one scored practice call or sales call. Home will then show which skill improved and which skill to practice next.",
       href: "/roleplay",
       callType: null,
     };

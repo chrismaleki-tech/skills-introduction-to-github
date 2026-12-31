@@ -128,7 +128,7 @@ export default async function CallReviewPage({
                 rubricName={rubricFromStoredScores(call.grade.dimensionScoresJson, gradeMethodology).name}
               />
               {manager && (
-                <Card title="Change this score">
+                <Card title="Change the score or add a note">
                   <OverrideForm
                     callId={call.id}
                     initialScore={call.grade.managerOverrideScore}

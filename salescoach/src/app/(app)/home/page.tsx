@@ -67,13 +67,13 @@ export default async function HomePage() {
               <p className="mt-1 text-sm text-muted">{scorecardCaption(plan.moved.rubricId, plan.moved.rubricName)}</p>
               {movedHelp && <p className="mt-2 text-sm text-muted">{movedHelp}</p>}
               <p className="mt-4 text-sm">
-                Score went from {formatSkillScore(plan.moved.from)} to {formatSkillScore(plan.moved.to)} out of 5.
+                Compared with earlier scores, this skill went from {formatSkillScore(plan.moved.from)} to {formatSkillScore(plan.moved.to)} out of 5.
               </p>
             </div>
           ) : (
             <p className="text-sm text-muted">
               {plan.gradeCount === 0
-                ? "Finish a scored practice call or uploaded call to see which skill improved."
+                ? "Finish a scored practice call or sales call to see which skill improved."
                 : "No skill has improved yet. A later score needs to be higher than the earlier average for the same skill."}
             </p>
           )}

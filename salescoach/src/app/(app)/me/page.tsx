@@ -39,7 +39,7 @@ export default async function MePage() {
         subtitle="Your scores, skill breakdown, and open practice assignments."
       />
 
-      <GettingStartedChecklist steps={gettingStartedSteps} compact />
+      <GettingStartedChecklist steps={gettingStartedSteps} compact manager={isManagerRole(user.role)} />
 
       <div className="space-y-6 mb-6">
         {trial && <TrialStatusCard status={trial} manager={isManagerRole(user.role)} />}

@@ -35,7 +35,7 @@ export default async function GettingStartedPage({
         </div>
       )}
 
-      <GettingStartedChecklist steps={steps} />
+      <GettingStartedChecklist steps={steps} manager={manager} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Quick walkthrough">

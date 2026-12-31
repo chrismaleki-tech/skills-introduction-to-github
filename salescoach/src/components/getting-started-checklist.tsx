@@ -4,9 +4,11 @@ import type { GettingStartedStep } from "@/lib/getting-started";
 export function GettingStartedChecklist({
   steps,
   compact = false,
+  manager = false,
 }: {
   steps: GettingStartedStep[];
   compact?: boolean;
+  manager?: boolean;
 }) {
   const completed = steps.filter((step) => step.complete).length;
   const percent = Math.round((completed / steps.length) * 100);
@@ -21,7 +23,11 @@ export function GettingStartedChecklist({
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-brand">Getting started</p>
             <h2 className="mt-1 text-lg font-semibold">
-              {completed === steps.length ? "You’re ready to practice" : "Set up your workspace"}
+              {completed === steps.length
+                ? manager
+                  ? "You’re ready to coach"
+                  : "You’re ready to practice"
+                : "Set up your workspace"}
             </h2>
             <p className="mt-1 text-sm text-muted">
               {completed} of {steps.length} steps complete

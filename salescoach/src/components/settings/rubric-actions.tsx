@@ -66,7 +66,7 @@ export function CreateRubricButton() {
 
 export function CloneRubricButton({
   id,
-  label = "Clone to my team",
+  label = "Copy to my team",
   variant = "primary",
 }: {
   id: string;
@@ -84,7 +84,7 @@ export function CloneRubricButton({
     if (!res.ok) {
       setBusy(false);
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(data?.error ?? "Could not clone this rubric.");
+      setError(data?.error ?? "Could not copy this scorecard.");
       return;
     }
     const data = (await res.json()) as { id: string };
@@ -95,7 +95,7 @@ export function CloneRubricButton({
   return (
     <div>
       <Button variant={variant} onClick={clone} disabled={busy}>
-        {busy ? "Cloning…" : label}
+        {busy ? "Copying…" : label}
       </Button>
       {error && <p className="text-xs text-rose-700 mt-1.5">{error}</p>}
     </div>

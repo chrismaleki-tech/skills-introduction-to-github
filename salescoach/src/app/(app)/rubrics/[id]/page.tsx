@@ -27,10 +27,10 @@ export default async function RubricDetailPage({ params }: { params: Promise<{ i
         <PageHeader
           title={rubric.name}
           subtitle={rubric.description}
-          actions={<CloneRubricButton id={rubric.id} label="Clone to edit" />}
+          actions={<CloneRubricButton id={rubric.id} label="Copy to edit" />}
         />
         <p className="text-sm text-muted mb-6 -mt-4">
-          This is a read-only preset. Clone it to get an editable copy owned by your team.
+          This is a read-only preset. Copy it to get an editable scorecard for your team.
         </p>
         <ReadOnlyDimensions dims={dims} />
       </div>
