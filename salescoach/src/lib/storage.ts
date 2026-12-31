@@ -25,7 +25,7 @@ function s3Configured() {
   );
 }
 
-function s3(): S3Client {
+export function s3(): S3Client {
   return new S3Client({
     region: process.env.S3_REGION || "auto",
     endpoint: process.env.S3_ENDPOINT || undefined,

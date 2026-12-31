@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/admin/workspaces", label: "Workspaces" },
   { href: "/admin/signups", label: "Signups" },
   { href: "/admin/leads", label: "Demo requests" },
+  { href: "/admin/visibility", label: "Visibility" },
 ];
 
 export default async function PlatformAdminLayout({ children }: { children: React.ReactNode }) {
