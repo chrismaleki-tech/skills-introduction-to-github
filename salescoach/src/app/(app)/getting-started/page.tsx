@@ -98,9 +98,9 @@ export default async function GettingStartedPage({
               />
               <GuideItem
                 title="Review your trend"
-                body="Use My Performance to compare recent scores and identify the next skill to improve."
-                href="/me"
-                link="View My Performance"
+                body="Open Home to see the skill that moved, the skill that is still weak, and one practice to start."
+                href="/home"
+                link="Open Home"
               />
             </div>
           )}
@@ -127,6 +127,10 @@ export default async function GettingStartedPage({
 
         <Card title="Where to find results">
           <ul className="space-y-3 text-sm">
+            <li>
+              <strong>Home:</strong>{" "}
+              <span className="text-muted">the skill that moved, the skill that is still weak, and one practice to start.</span>
+            </li>
             <li>
               <strong>My Performance:</strong>{" "}
               <span className="text-muted">your scores, trends, skill breakdown, and open assignments.</span>

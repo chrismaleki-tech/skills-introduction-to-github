@@ -117,9 +117,9 @@ export async function getGettingStartedSteps(user: {
     },
     {
       title: "Review your performance",
-      description: "See scores, skill trends, feedback, and open assignments in one place.",
-      href: "/me",
-      action: "View performance",
+      description: "See the skill that moved, the skill that is still weak, and one practice to start.",
+      href: "/home",
+      action: "Open Home",
       complete: roleplayCount > 0 || callCount > 0,
     },
   ];
