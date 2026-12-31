@@ -28,13 +28,13 @@ export default async function RubricsPage() {
     <div>
       <PageHeader
         title="Rubrics"
-        subtitle="Role-plays use the call type rubric. Your active rubric scores an uploaded call that has no call type."
+        subtitle="A role-play or uploaded call with a known call type uses that call's rubric. Your active rubric scores an uploaded call that has no call type."
         actions={<CreateRubricButton />}
       />
 
       <h2 className="text-sm font-medium text-muted uppercase tracking-wider mb-3">Call type rubrics</h2>
       <p className="text-sm text-muted mb-4">
-        A role-play is scored on the rubric for that call. These are built in.
+        A role-play or uploaded call is scored on the rubric for that call. These are built in.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         {CALL_TYPE_RUBRICS.map((rubric) => (

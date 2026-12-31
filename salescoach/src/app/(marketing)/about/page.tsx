@@ -16,9 +16,9 @@ export default function AboutPage() {
         <h2 className="text-lg font-semibold">What it is</h2>
         <p className="mt-2 text-muted">
           Erota Sales Intelligence is a sales training product. Reps practice spoken sales calls with realistic AI
-          prospects, handle objections, and get scored on MEDDIC, SPIN, Challenger, Discovery Call Fundamentals, or a
-          custom playbook. Managers can assign the scenario that targets a skill gap and grade uploaded real calls
-          with the same rubric.
+          prospects, handle objections, and get scored on the rubric for that call type. Managers can assign the
+          scenario that targets a skill gap and grade uploaded real calls.
+          A call with a known type uses that call&apos;s rubric. A call with no call type uses the team&apos;s active rubric.
         </p>
       </section>
       <section>

@@ -56,7 +56,7 @@ export async function getGettingStartedSteps(user: {
       },
       {
         title: "Confirm your scoring rubric",
-        description: "Use the active rubric or customize a preset to match your sales process.",
+        description: "Call-type rubrics score practice and typed calls. The active rubric scores an uploaded call with no call type.",
         href: "/rubrics",
         action: "Review rubrics",
         complete: Boolean(user.org.activeMethodologyId),

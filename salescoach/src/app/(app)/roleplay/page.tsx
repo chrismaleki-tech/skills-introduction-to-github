@@ -8,6 +8,7 @@ import { StartSessionButton } from "@/components/roleplay/start-session-button";
 import { voiceAvailable } from "@/lib/roleplay";
 import { visibleGroundedRoleplay } from "@/lib/roleplay-access";
 import { allowance, fmtMinutes, LOW_ALLOWANCE_WARNING_SECONDS, startBlockReason } from "@/lib/usage";
+import { rubricForCallType } from "@/lib/call-type-rubrics";
 
 export default async function RoleplayPage() {
   const user = await currentUser();
@@ -47,7 +48,7 @@ export default async function RoleplayPage() {
     <div>
       <PageHeader
         title="Role-Play"
-        subtitle="Practice live conversations against AI prospects built from your company's real personas and objections, then get graded on the same rubric as your calls."
+        subtitle="Practice live conversations against AI prospects built from your company's real personas and objections. Each role-play is scored on the rubric for that call type."
       />
 
       <section className="mb-10">
@@ -114,7 +115,10 @@ export default async function RoleplayPage() {
                       {persona.title && ` — ${persona.title}`}
                     </div>
                     {persona.company && <div>{persona.company}</div>}
-                    <div className="mt-1 text-xs">{fmtCallType(s.callType)}</div>
+                    <div className="mt-1 text-xs">
+                      {fmtCallType(s.callType)}
+                      {rubricForCallType(s.callType) ? ` · ${rubricForCallType(s.callType)?.name} rubric` : ""}
+                    </div>
                   </div>
                   <StartSessionButton scenarioId={s.id} voiceEnabled={voice} blockedReason={block?.reason ?? null} manager={manager} />
                 </div>

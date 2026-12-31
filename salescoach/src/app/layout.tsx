@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: SITE_TITLE,
     description:
-      "Voice sales practice with realistic AI prospects, scored on your team's methodology.",
+      "Voice sales practice with realistic AI prospects, scored on the rubric for that call type.",
   },
 };
 

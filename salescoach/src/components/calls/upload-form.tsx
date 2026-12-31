@@ -8,6 +8,7 @@ import {
   MAX_AUDIO_BYTES,
   MAX_TRANSCRIPT_CHARS,
 } from "@/lib/upload-limits";
+import { rubricForCallType } from "@/lib/call-type-rubrics";
 
 // Manual upload form. Managers get a rep selector so they can upload on
 // behalf of their team; reps upload for themselves.
@@ -193,6 +194,12 @@ export function UploadForm({
               </option>
             ))}
           </select>
+          {rubricForCallType(callType) && (
+            <p className="mt-1.5 text-xs text-muted">
+              Scored on the {rubricForCallType(callType)?.name} rubric:{" "}
+              {rubricForCallType(callType)?.dimensions.map((dimension) => dimension.name).join(" · ")}
+            </p>
+          )}
         </div>
         <div>
           <label htmlFor="up-direction" className="block text-xs text-muted mb-1">

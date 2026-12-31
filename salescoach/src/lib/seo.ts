@@ -2,7 +2,7 @@ export const SITE_URL = "https://www.erota.io";
 export const SITE_NAME = "Erota Sales Intelligence";
 export const SITE_TITLE = "Erota Sales Intelligence — Practice your next sales call before it counts";
 export const SITE_DESCRIPTION =
-  "Voice sales practice with realistic AI prospects. Handle tough objections out loud, get scored on MEDDIC, SPIN, or your team's methodology, and walk into your next customer call prepared.";
+  "Voice sales practice with realistic AI prospects. Handle tough objections out loud, get scored on the rubric for that call type, and walk into your next customer call prepared.";
 
 export const PUBLIC_MARKETING_PATHS = [
   "/",
@@ -74,9 +74,9 @@ export function organizationJsonLd() {
 export function llmsTxt(): string {
   return `# ${SITE_NAME}
 
-> Voice sales practice with realistic AI prospects, scored on your team's methodology.
+> Voice sales practice with realistic AI prospects, scored on the rubric for that call type.
 
-${SITE_NAME} (${SITE_URL}) is a B2B sales training product. Reps practice spoken sales calls with AI prospects, handle objections, and receive a scorecard. Managers can assign scenarios and grade uploaded real calls with the same rubric.
+${SITE_NAME} (${SITE_URL}) is a B2B sales training product. Reps practice spoken sales calls with AI prospects, handle objections, and receive a scorecard. Managers can assign scenarios and grade uploaded real calls. A call with a known type uses that call's rubric, and a call with no call type uses the team's active rubric.
 
 This is not a contact database, and it is not the adult storytelling product that also uses the name Erota.
 

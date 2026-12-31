@@ -10,6 +10,7 @@ import {
   type TranscriptSegment,
 } from "@/lib/types";
 import { reconcileStoredQuote, turnsFromSegments } from "@/lib/conversation-time";
+import { scoreBreakdown } from "@/lib/scoring-rubric";
 import { BandPill, Card, ScoreBadge } from "./ui";
 import { TimestampButton } from "./conversation-focus";
 
@@ -21,11 +22,13 @@ export function GradeView({
   segments = [],
   repName = "Rep",
   prospectName = "Prospect",
+  rubricName,
 }: {
   grade: Grade;
   segments?: TranscriptSegment[];
   repName?: string;
   prospectName?: string;
+  rubricName?: string;
 }) {
   const turns = turnsFromSegments(segments);
   const dims = parseDimensionScores(grade.dimensionScoresJson).map((dimension) => ({
@@ -36,6 +39,7 @@ export function GradeView({
   const strengths = parseStringArray(grade.strengthsJson);
   const nextUp = [...dims].filter((d) => d.score <= 3).sort((a, b) => a.score - b.score).slice(0, WORK_ON_NEXT_COUNT);
   const effective = grade.managerOverrideScore ?? grade.overallScore;
+  const breakdown = scoreBreakdown(dims);
 
   const evidenceFor = (line: string): QuoteRef | undefined => {
     const dimension = dims.find((item) => line.startsWith(`${item.name}:`));
@@ -75,6 +79,27 @@ export function GradeView({
             {grade.managerComment}
           </div>
         )}
+      </Card>
+
+      <Card title="How this score was calculated">
+        <p className="text-sm text-muted">
+          {rubricName ? `Scored on the ${rubricName} rubric. ` : ""}
+          {breakdown.explanation}
+        </p>
+        <ul className="mt-3 space-y-1.5 text-sm">
+          {breakdown.lines.map((line) => (
+            <li key={line.key} className="flex items-baseline justify-between gap-3">
+              <span>{line.name}</span>
+              <span className="tabular-nums text-muted">
+                {line.score}/5 · weight {line.weight} · {line.points} points
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm">
+          Overall score {breakdown.overall}
+          {grade.managerOverrideScore != null ? ` · manager override ${grade.managerOverrideScore}` : ""}
+        </p>
       </Card>
 
       <Card title="Rubric dimensions">
