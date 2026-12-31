@@ -45,7 +45,7 @@ export default async function ScenarioDetailPage({ params }: { params: Promise<{
     <div>
       <PageHeader
         title={scenario.title}
-        subtitle={`${fmtCallType(scenario.callType)} · scored on the ${scoringRubric?.name ?? "team"} rubric`}
+        subtitle={`${fmtCallType(scenario.callType)} · scored on the ${scoringRubric?.name ?? "team"} scorecard`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <DifficultyPill difficulty={scenario.difficulty} />
@@ -197,7 +197,7 @@ export default async function ScenarioDetailPage({ params }: { params: Promise<{
 
           <Card title="Win conditions">
             {winConditions.length === 0 ? (
-              <p className="text-sm text-muted">No explicit win conditions — grading falls back to the rubric alone.</p>
+              <p className="text-sm text-muted">No win conditions are set. The call is scored on the scorecard alone.</p>
             ) : (
               <ul className="space-y-2 text-sm">
                 {winConditions.map((w, i) => (

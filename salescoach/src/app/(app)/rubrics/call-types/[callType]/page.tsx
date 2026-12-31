@@ -20,13 +20,13 @@ export default async function CallTypeRubricPage({ params }: { params: Promise<{
         subtitle={rubric.description}
         actions={
           <Link href="/rubrics" className="text-sm text-muted hover:text-foreground transition-colors">
-            Back to rubrics
+            Back to scorecards
           </Link>
         }
       />
       <p className="text-sm text-muted mb-6 -mt-4">
         This scores role-plays and uploaded calls of this kind. It is built in, so it is not edited here. An uploaded call
-        with no call type uses your team&apos;s active rubric instead.
+        with no call type uses your team&apos;s scorecard instead.
       </p>
       <ReadOnlyDimensions dims={rubric.dimensions} />
     </div>

@@ -12,7 +12,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const rubric = await db.methodology.findUnique({ where: { id } });
   if (!rubric || rubric.isPreset || rubric.orgId !== user.orgId) {
     return NextResponse.json(
-      { error: "Only rubrics owned by your team can be set active. Clone a preset first." },
+      { error: "Only a scorecard owned by your team can be used. Copy a preset first." },
       { status: 404 },
     );
   }

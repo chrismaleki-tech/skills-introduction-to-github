@@ -50,7 +50,7 @@ export function SkillHeatmap({ dimensions, rows }: { dimensions: { key: string; 
                 <td key={i} className="px-1 py-1">
                   <div
                     className={`rounded-md text-center py-1.5 text-xs font-medium tabular-nums ${cellTint(v)} ${row.isAverage ? "opacity-90" : ""}`}
-                    title={v != null ? `${row.name} — ${dimensions[i]?.name}: ${v.toFixed(2)} / 5` : "No graded activity in the last 30 days"}
+                    title={v != null ? `${row.name} — ${dimensions[i]?.name}: ${v.toFixed(2)} / 5` : "No scores in the last 30 days"}
                   >
                     {v != null ? v.toFixed(1) : "–"}
                   </div>

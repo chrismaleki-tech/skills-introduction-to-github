@@ -32,7 +32,15 @@ export async function ensureGlobalPresets() {
     const existing = await db.methodology.findFirst({
       where: { isPreset: true, orgId: null, name: preset.name },
     });
-    if (existing) continue;
+    if (existing) {
+      if (existing.description !== preset.description) {
+        await db.methodology.update({
+          where: { id: existing.id },
+          data: { description: preset.description },
+        });
+      }
+      continue;
+    }
     await db.methodology.create({
       data: {
         name: preset.name,

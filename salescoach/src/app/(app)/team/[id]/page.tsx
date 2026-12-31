@@ -17,7 +17,7 @@ export default async function TeamRepPage({ params }: { params: Promise<{ id: st
     <div>
       <PageHeader
         title={rep.name}
-        subtitle={`${rep.title || rep.role} · graded activity, skill breakdown, and assignments`}
+        subtitle={`${rep.title || rep.role} · scores, skill breakdown, and assignments`}
         actions={<LinkButton href={`/assignments?rep=${rep.id}`}>Assign practice</LinkButton>}
       />
       <RepDetail repId={rep.id} orgId={user.orgId} selfView={false} showAssignments={true} />

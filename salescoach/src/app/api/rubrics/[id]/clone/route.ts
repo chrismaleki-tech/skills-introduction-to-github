@@ -12,7 +12,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
   const source = await db.methodology.findUnique({ where: { id } });
   if (!source || (!source.isPreset && source.orgId !== user.orgId)) {
-    return NextResponse.json({ error: "Rubric not found." }, { status: 404 });
+    return NextResponse.json({ error: "Scorecard not found." }, { status: 404 });
   }
 
   const copy = await db.methodology.create({

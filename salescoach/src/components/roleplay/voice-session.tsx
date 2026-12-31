@@ -749,7 +749,7 @@ export function VoiceRoleplay({
       {lowMinutes && inCall && !cutoff && (
         <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 sm:px-5" role="status">
           {remaining <= 0
-            ? "Your workspace's AI Role Play minutes are about to run out; the call will end and be graded automatically."
+            ? "Your workspace's AI Role Play minutes are about to run out. The call will end and be scored automatically."
             : `About ${Math.max(1, Math.ceil(remaining / 60))} min of AI Role Play left for your workspace. The call ends automatically when they run out; wrap up your next step.`}
         </div>
       )}
@@ -913,7 +913,7 @@ function stateTitle(
   personaName: string,
   ending: "grading" | "notEnough" | null,
 ): string {
-  if (ending === "grading") return "Grading your call...";
+  if (ending === "grading") return "Scoring your call...";
   if (ending === "notEnough") return "Call ended before it really got going";
   switch (state) {
     case "idle":
@@ -937,9 +937,9 @@ function stateTitle(
 }
 
 function stateHint(state: CallState, muted: boolean, ending: "grading" | "notEnough" | null, cutoff = false): string {
-  if (ending === "grading") return "Saving the transcript and running it through the grading engine.";
-  if (ending === "notEnough" && cutoff) return "Grading needs at least two of your turns, so this short call was saved without a score.";
-  if (ending === "notEnough") return "Grading needs at least two of your turns. Resume the call to keep going, or come back later — the session stays open.";
+  if (ending === "grading") return "Saving the transcript and scoring the call.";
+  if (ending === "notEnough" && cutoff) return "Scoring needs at least two of your turns, so this short call was saved without a score.";
+  if (ending === "notEnough") return "Scoring needs at least two of your turns. Resume the call to keep going, or come back later. The session stays open.";
   switch (state) {
     case "idle":
       return "You'll be asked for microphone access. Headphones give the cleanest audio; speak naturally and feel free to interrupt.";

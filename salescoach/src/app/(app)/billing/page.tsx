@@ -170,10 +170,10 @@ export default async function BillingPage({
 
         <Card title="Included">
           <ul className="space-y-3 text-sm">
-            <li>✓ Call upload, transcription, and graded scorecards</li>
+            <li>✓ Call upload, transcription, and scored scorecards</li>
             <li>✓ AI Role Play and coaching feedback</li>
             <li>✓ Manager dashboard and assignments</li>
-            <li>✓ Custom company profile and rubric</li>
+            <li>✓ Custom company profile and scorecard</li>
           </ul>
           <p className="mt-6 text-xs text-muted">
             Receipts, invoices, payment methods, cancellation, and tax details are managed on the secure billing page.

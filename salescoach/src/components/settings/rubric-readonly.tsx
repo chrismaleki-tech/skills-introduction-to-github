@@ -5,10 +5,10 @@ export function ReadOnlyDimensions({ dims }: { dims: RubricDimension[] }) {
   const totalWeight = dims.reduce((s, d) => s + d.weight, 0);
   return (
     <Card
-      title="Dimensions"
+      title="Skills"
       action={
         <span className="text-xs text-muted tabular-nums">
-          {dims.length} dimensions · total weight {totalWeight % 1 === 0 ? totalWeight : totalWeight.toFixed(1)}
+          {dims.length} skills · total weight {totalWeight % 1 === 0 ? totalWeight : totalWeight.toFixed(1)}
         </span>
       }
     >

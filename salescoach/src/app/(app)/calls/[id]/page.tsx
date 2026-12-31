@@ -87,7 +87,7 @@ export default async function CallReviewPage({
               {call.failReason ?? "Scoring stopped without a detailed reason."}
             </p>
           </div>
-          <GradeNowButton callId={call.id} label="Retry grading" variant="secondary" />
+          <GradeNowButton callId={call.id} label="Retry scoring" variant="secondary" />
         </div>
       )}
 
@@ -111,7 +111,7 @@ export default async function CallReviewPage({
             <Card title="Transcript">
               <EmptyState
                 title="No transcript yet"
-                hint="A transcript is produced when the call is graded."
+                hint="A transcript appears after the call is scored."
               />
             </Card>
           )}
@@ -138,7 +138,7 @@ export default async function CallReviewPage({
               )}
             </>
           ) : (
-            <Card title="Grade">
+            <Card title="Score">
               <div className="text-center py-10 space-y-4">
                 <div>
                   <p className="font-medium text-foreground/70">This call has not been scored</p>

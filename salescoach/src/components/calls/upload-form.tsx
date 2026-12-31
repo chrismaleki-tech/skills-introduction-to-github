@@ -196,7 +196,7 @@ export function UploadForm({
           </select>
           {rubricForCallType(callType) && (
             <p className="mt-1.5 text-xs text-muted">
-              Scored on the {rubricForCallType(callType)?.name} rubric:{" "}
+              Scored on the {rubricForCallType(callType)?.name} scorecard:{" "}
               {rubricForCallType(callType)?.dimensions.map((dimension) => dimension.name).join(" · ")}
             </p>
           )}
@@ -302,7 +302,7 @@ export function UploadForm({
 
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={pending || blockedReason !== null}>
-          {pending ? "Uploading and grading…" : "Upload call"}
+          {pending ? "Uploading and scoring…" : "Upload call"}
         </Button>
         {error && (
           <span className="max-w-xl text-xs text-rose-700" role="alert">

@@ -7,7 +7,7 @@ import { parseDimensionScores, parseDimensions, type DimensionScore, type Rubric
 // An unknown call type uses the team's active rubric.
 
 export const SCORING_RULE =
-  "A role-play or uploaded call with a known call type is scored on that call's rubric. An uploaded call with no call type is scored on the team's active rubric.";
+  "A role-play or uploaded call with a known call type is scored on that call's scorecard. An uploaded call with no call type is scored on the team's scorecard.";
 
 export interface ScoringRubric {
   name: string;
@@ -44,7 +44,7 @@ export function rubricLabel(
 ): string {
   const builtIn = callType ? rubricForCallType(callType) : null;
   if (builtIn) return builtIn.name;
-  return teamRubricName?.trim() || "Team rubric";
+  return teamRubricName?.trim() || "Team scorecard";
 }
 
 export interface StoredRubric {
@@ -68,7 +68,7 @@ export function rubricFromStoredScores(
       return { id: `call_type:${matches[0].callType}`, name: matches[0].name };
     }
   }
-  const name = methodology?.name?.trim() || "Team rubric";
+  const name = methodology?.name?.trim() || "Team scorecard";
   return { id: `team:${methodology?.id ?? name}`, name };
 }
 

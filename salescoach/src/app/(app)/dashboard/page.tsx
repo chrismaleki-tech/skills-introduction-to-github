@@ -186,7 +186,7 @@ export default async function DashboardPage() {
         <Stat
           label="Team avg this month"
           value={teamAvg != null ? <ScoreBadge score={teamAvg} size="lg" /> : "–"}
-          sub={teamAvg != null ? avgDelta : "no grades yet this month"}
+          sub={teamAvg != null ? avgDelta : "no scores yet this month"}
         />
         <Stat label="Scored calls" value={monthCallGrades} sub={`this month · ${prevCallGrades} last month`} />
         <Stat label="Scored role-plays" value={monthRoleplayGrades} sub={`this month · ${prevRoleplayGrades} last month`} />

@@ -148,7 +148,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
         <Card>
           <EmptyState
             title="Session in progress"
-            hint={`${session.rep.name} is still in this role-play. The transcript and grade will appear here once they finish.`}
+            hint={`${session.rep.name} is still in this role-play. The transcript and score will appear here once they finish.`}
           />
         </Card>
       </div>
@@ -195,7 +195,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
           <Card>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <p className="text-sm text-muted">
-                This session ended without being graded. Run it through the grading engine to get the scorecard.
+                This session ended without a score. Score it to see the scorecard.
               </p>
               <GradeSessionButton sessionId={session.id} />
             </div>
@@ -219,7 +219,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
           <>
             {offlineGrade && (
               <p className="rounded-lg border border-line p-3 text-sm text-muted">
-                Offline practice score. Live AI scoring is not configured for this workspace, so this scorecard uses the practice transcript and rubric.
+                Offline practice score. Live AI scoring is not configured for this workspace, so this scorecard uses the practice transcript and the call scorecard.
               </p>
             )}
             <GradeView

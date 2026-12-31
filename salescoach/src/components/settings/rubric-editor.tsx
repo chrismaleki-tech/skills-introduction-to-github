@@ -86,7 +86,7 @@ export function RubricEditor({
   async function saveDetails() {
     const trimmed = draftName.trim();
     if (!trimmed) {
-      setDetailsError("Rubric name cannot be empty.");
+      setDetailsError("Scorecard name cannot be empty.");
       return;
     }
     setDetailsBusy(true);
@@ -124,7 +124,7 @@ export function RubricEditor({
   function removeDimension(key: string) {
     const dim = dims.find((d) => d.key === key);
     if (!dim || dims.length <= 3) return;
-    if (!confirm(`Remove "${dim.name}" from this rubric? It will no longer be scored on future grades.`))
+    if (!confirm(`Remove "${dim.name}" from this scorecard? It will no longer be scored on future calls.`))
       return;
     setDims((ds) => ds.filter((d) => d.key !== key));
     markDimsChanged();
@@ -133,7 +133,7 @@ export function RubricEditor({
   function addDimension() {
     const trimmedName = addName.trim();
     if (!trimmedName) {
-      setAddError("Give the dimension a name.");
+      setAddError("Give the skill a name.");
       return;
     }
     const weight = parseFloat(addWeight);
@@ -168,15 +168,15 @@ export function RubricEditor({
 
   async function saveDimensions() {
     if (dims.some((d) => !d.name.trim())) {
-      setDimsError("Every dimension needs a name.");
+      setDimsError("Every skill needs a name.");
       return;
     }
     if (dims.some((d) => d.levels.some((level) => !level.description.trim()))) {
-      setDimsError("Every dimension needs all five level descriptions.");
+      setDimsError("Every skill needs all five level descriptions.");
       return;
     }
     if (dims.some((d) => !Number.isFinite(d.weight) || d.weight <= 0)) {
-      setDimsError("Every dimension needs a weight greater than 0.");
+      setDimsError("Every skill needs a weight greater than 0.");
       return;
     }
     setDimsBusy(true);
@@ -194,7 +194,7 @@ export function RubricEditor({
 
   return (
     <div className="space-y-6">
-      <Card title="Rubric details">
+      <Card title="Scorecard details">
         <div className="space-y-4">
           <Field label="Name">
             <TextInput
@@ -227,16 +227,15 @@ export function RubricEditor({
       </Card>
 
       <Card
-        title="Dimensions"
+        title="Skills"
         action={
           <span className="text-xs text-muted tabular-nums">
-            {dims.length} dimensions · total weight {totalWeight % 1 === 0 ? totalWeight : totalWeight.toFixed(1)}
+            {dims.length} skills · total weight {totalWeight % 1 === 0 ? totalWeight : totalWeight.toFixed(1)}
           </span>
         }
       >
         <p className="text-sm text-muted mb-4">
-          Weight share shows how much of the 0-100 overall score each dimension controls. It recomputes live
-          as you edit weights.
+          Weight share shows how much of the 0-100 overall score each skill controls. It updates as you edit weights.
         </p>
         <div className="space-y-3">
           {dims.map((d) => (
@@ -279,7 +278,7 @@ export function RubricEditor({
                     onClick={() => removeDimension(d.key)}
                     disabled={dims.length <= 3}
                     title={
-                      dims.length <= 3 ? "A rubric needs at least 3 dimensions" : "Remove this dimension"
+                      dims.length <= 3 ? "A scorecard needs at least 3 skills" : "Remove this skill"
                     }
                     className="text-xs text-rose-700 hover:text-rose-800 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
@@ -314,11 +313,11 @@ export function RubricEditor({
         <div className="mt-5 border-t border-line pt-4">
           {!showAdd ? (
             <Button variant="secondary" onClick={() => setShowAdd(true)}>
-              Add company-specific dimension
+              Add a company skill
             </Button>
           ) : (
             <div className="space-y-4">
-              <h3 className="text-sm font-medium">New company-specific dimension</h3>
+              <h3 className="text-sm font-medium">New company skill</h3>
               <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
                 <Field label="Name">
                   <TextInput
@@ -332,7 +331,7 @@ export function RubricEditor({
                   <TextInput
                     value={addDesc}
                     onChange={(e) => setAddDesc(e.target.value)}
-                    placeholder="What this dimension measures"
+                    placeholder="What this skill measures"
                   />
                 </Field>
                 <Field label="Weight" hint="0.5 to 5">
@@ -361,7 +360,7 @@ export function RubricEditor({
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <Button onClick={addDimension}>Add dimension</Button>
+                <Button onClick={addDimension}>Add skill</Button>
                 <Button variant="secondary" onClick={() => setShowAdd(false)}>
                   Cancel
                 </Button>
@@ -373,16 +372,16 @@ export function RubricEditor({
 
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           <Button onClick={saveDimensions} disabled={dimsBusy || !dirty}>
-            {dimsBusy ? "Saving…" : "Save dimensions"}
+            {dimsBusy ? "Saving…" : "Save skills"}
           </Button>
-          {dirty && <span className="text-sm text-amber-700">Unsaved dimension changes</span>}
+          {dirty && <span className="text-sm text-amber-700">Unsaved skill changes</span>}
           <InlineError message={dimsError} />
-          {dimsSaved && !dirty && <InlineSuccess message="Dimensions saved." />}
+          {dimsSaved && !dirty && <InlineSuccess message="Skills saved." />}
         </div>
       </Card>
 
       <p className="text-xs text-muted">
-        Changes apply to future grades only; existing grades keep the rubric they were scored with.
+        Changes apply to future scores only. Existing scores keep the scorecard they were scored with.
       </p>
     </div>
   );

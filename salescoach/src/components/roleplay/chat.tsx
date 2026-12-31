@@ -222,10 +222,10 @@ export function RoleplayChat({
           <p className="text-xs text-muted">
             {cutoff
               ? repTurns < 2
-                ? "The session ended before it could be graded (two of your turns are needed)."
+                ? "The session ended before it could be scored. Two of your turns are needed."
                 : "The session has ended. Get your feedback below."
               : repTurns < 2
-                ? "Grading unlocks after two of your turns."
+                ? "Scoring unlocks after two of your turns."
                 : "End whenever the conversation reaches a natural close."}
           </p>
           <Button className="w-full sm:w-auto" variant="secondary" onClick={() => void endSession()} disabled={sending || ending || repTurns < 2}>

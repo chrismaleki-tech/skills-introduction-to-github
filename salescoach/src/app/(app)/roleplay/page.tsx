@@ -117,7 +117,7 @@ export default async function RoleplayPage() {
                     {persona.company && <div>{persona.company}</div>}
                     <div className="mt-1 text-xs">
                       {fmtCallType(s.callType)}
-                      {rubricForCallType(s.callType) ? ` · ${rubricForCallType(s.callType)?.name} rubric` : ""}
+                      {rubricForCallType(s.callType) ? ` · ${rubricForCallType(s.callType)?.name} scorecard` : ""}
                     </div>
                   </div>
                   <StartSessionButton scenarioId={s.id} voiceEnabled={voice} blockedReason={block?.reason ?? null} manager={manager} />
@@ -136,7 +136,7 @@ export default async function RoleplayPage() {
           {sessions.length === 0 ? (
             <EmptyState
               title="No sessions yet"
-              hint="Start a role-play above — your graded sessions will show up here."
+              hint="Start a role-play above. Scored practice calls will show up here."
             />
           ) : (
             <div className="overflow-x-auto -m-5">

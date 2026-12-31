@@ -18,7 +18,7 @@ export function ActivateRubricButton({ id }: { id: string }) {
     setBusy(false);
     if (!res.ok) {
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(data?.error ?? "Could not set this rubric active.");
+      setError(data?.error ?? "Could not make this the team scorecard.");
       return;
     }
     router.refresh();
@@ -27,7 +27,7 @@ export function ActivateRubricButton({ id }: { id: string }) {
   return (
     <div>
       <Button variant="secondary" onClick={activate} disabled={busy}>
-        {busy ? "Setting active…" : "Set active"}
+        {busy ? "Saving…" : "Use this scorecard"}
       </Button>
       {error && <p className="text-xs text-rose-700 mt-1.5">{error}</p>}
     </div>

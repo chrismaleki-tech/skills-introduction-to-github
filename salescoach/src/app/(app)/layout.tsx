@@ -93,7 +93,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="p-3 border-t border-line space-y-2">
             {isDemoAuth() && !aiAvailable() && (
               <div className="rounded-lg border border-amber-500/40 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800">
-                Demo mode: no OPENAI_API_KEY set. Grading and role-play use deterministic engines.
+                Demo mode: live AI is not configured. Scoring and role-play use practice results.
               </div>
             )}
             {isDemoAuth() && storageBackend() === "local" && (

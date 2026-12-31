@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { CALL_TYPE_RUBRICS } from "@/lib/call-type-rubrics";
+import { METHODOLOGY_PRESETS } from "@/lib/presets";
 import { currentUser, isManagerRole } from "@/lib/session";
 import { parseDimensions } from "@/lib/types";
 import { Card, EmptyState, LinkButton, PageHeader } from "@/components/ui";
@@ -85,7 +86,7 @@ export default async function RubricsPage() {
                   </Link>
                   {isActive && (
                     <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 shrink-0">
-                      Active
+                      Team scorecard
                     </span>
                   )}
                 </div>
@@ -115,6 +116,7 @@ export default async function RubricsPage() {
       <div className="grid gap-4 sm:grid-cols-2">
         {presets.map((preset) => {
           const dims = parseDimensions(preset.dimensionsJson);
+          const description = METHODOLOGY_PRESETS.find((item) => item.name === preset.name)?.description ?? preset.description;
           return (
             <Card key={preset.id}>
               <Link
@@ -123,7 +125,7 @@ export default async function RubricsPage() {
               >
                 {preset.name}
               </Link>
-              {preset.description && <p className="text-sm text-muted mt-1.5">{preset.description}</p>}
+              {description && <p className="text-sm text-muted mt-1.5">{description}</p>}
               <p className="text-xs text-muted mt-3 tabular-nums">{dims.length} skills</p>
               <div className="mt-4">
                 <CloneRubricButton id={preset.id} variant="secondary" />
