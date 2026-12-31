@@ -55,7 +55,7 @@ export function OverrideForm({
     <form onSubmit={submit} className="space-y-3">
       <div>
         <label htmlFor="override-score" className="block text-xs text-muted mb-1">
-          New score (0-100, leave blank to keep the current score)
+          New score (0-100). Leave blank to use the original score.
         </label>
         <input
           id="override-score"
