@@ -90,7 +90,7 @@ export default async function MePage() {
             <Link href="/calls/upload" className="font-medium underline underline-offset-2 hover:text-sky-200">
               upload one directly
             </Link>{" "}
-            — flagged and uploaded calls are always graded, regardless of sampling.
+            . Requested and uploaded calls are always graded.
           </div>
         )}
       </div>

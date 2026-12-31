@@ -62,8 +62,8 @@ export function WebhookCard({ secret }: { secret: string }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Point your dialer or call recorder at this endpoint and every call flows in automatically, subject to
-        the sampling policy above.
+        Send finished calls from your phone system or recorder to this address. Each call is matched to a
+        rep by email, then scored according to the rules above.
       </p>
       <div>
         <div className="text-xs font-medium text-muted uppercase tracking-wider mb-1.5">Webhook URL</div>

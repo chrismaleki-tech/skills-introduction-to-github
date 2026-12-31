@@ -33,11 +33,11 @@ export function PolicyForm({ policy }: { policy: IngestionPolicy }) {
       return;
     }
     if (!Number.isInteger(sampleThreshold) || sampleThreshold < 1 || sampleThreshold > 100) {
-      setError("Sampling threshold must be between 1 and 100.");
+      setError("Calls scored in full must be between 1 and 100.");
       return;
     }
     if (!Number.isInteger(size) || size < 1 || size > 100) {
-      setError("Sample size must be between 1 and 100.");
+      setError("Extra calls scored must be between 1 and 100.");
       return;
     }
     setSaving(true);
@@ -73,7 +73,7 @@ export function PolicyForm({ policy }: { policy: IngestionPolicy }) {
             }}
           />
         </Field>
-        <Field label="Sampling threshold" hint="Eligible calls per rep per month.">
+        <Field label="Calls scored in full" hint="Calls per rep each month that are all scored.">
           <TextInput
             type="number"
             min={1}
@@ -86,7 +86,7 @@ export function PolicyForm({ policy }: { policy: IngestionPolicy }) {
             }}
           />
         </Field>
-        <Field label="Sample size" hint="Calls graded beyond the threshold.">
+        <Field label="Extra calls scored" hint="How many additional calls are scored after that.">
           <TextInput
             type="number"
             min={1}
@@ -110,12 +110,12 @@ export function PolicyForm({ policy }: { policy: IngestionPolicy }) {
           }}
           className="accent-[var(--accent)] h-4 w-4"
         />
-        Always grade manual uploads (bypass sampling)
+        Always score uploaded calls
       </label>
       <p className="text-sm text-muted">
-        Reps with more than {threshold || "?"} eligible auto-ingested calls per month get a stratified random
-        sample of {sampleSize || "?"} graded; below that, everything is graded. Flagged calls and manual
-        uploads always grade.
+        Reps with more than {threshold || "?"} calls long enough to score each month get {sampleSize || "?"} of
+        those calls scored at random. Below that, every eligible call is scored. Requested calls and uploads
+        are always scored.
       </p>
       <div className="flex items-center gap-3">
         <Button onClick={save} disabled={saving}>

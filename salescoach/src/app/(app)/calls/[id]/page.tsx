@@ -22,6 +22,7 @@ import {
   PageHeader,
   SamplingPill,
   StatusPill,
+  callSourceLabel,
   fmtDateTime,
   fmtDuration,
 } from "@/components/ui";
@@ -64,7 +65,7 @@ export default async function CallReviewPage({
           callLabels.conversation && callLabels.conversation !== callLabels.recorded
             ? ` · Transcript ${callLabels.conversation}`
             : ""
-        } · via ${call.source.toLowerCase()}${
+        } · via ${callSourceLabel(call.source)}${
           call.meterStatus === "SETTLED" || call.meterStatus === "RESERVED"
             ? ` · ${fmtDuration(call.meteredSec)} of call review${call.meterEstimated ? " (estimated from the transcript)" : ""}`
             : ""
@@ -83,7 +84,7 @@ export default async function CallReviewPage({
           <div>
             <p className="text-sm font-medium text-rose-700">Processing failed</p>
             <p className="text-sm text-muted mt-0.5">
-              {call.failReason ?? "The pipeline reported an error without details."}
+              {call.failReason ?? "Scoring stopped without a detailed reason."}
             </p>
           </div>
           <GradeNowButton callId={call.id} label="Retry grading" variant="secondary" />
@@ -143,12 +144,12 @@ export default async function CallReviewPage({
                   <p className="font-medium text-foreground/70">This call has not been graded</p>
                   <p className="text-sm text-muted mt-1">
                     {call.status === "SKIPPED"
-                      ? "It was skipped by the sampling policy for being below the minimum duration."
+                      ? "This call was too short to score."
                       : call.status === "INGESTED"
-                        ? "It was ingested but not selected by the sampling policy."
+                        ? "This call arrived, but it was not selected for scoring."
                         : call.status === "FAILED"
-                          ? "Grading failed — retry it from the banner above."
-                          : "Grading is in progress."}
+                          ? "Scoring failed. Retry it from the banner above."
+                          : "Scoring is in progress."}
                   </p>
                 </div>
                 {canGradeNow && (
@@ -156,8 +157,8 @@ export default async function CallReviewPage({
                     <GradeNowButton callId={call.id} label="Grade this call now" />
                     <p className="text-xs text-muted">
                       {manager
-                        ? "Recorded as a manager-requested grade; it does not consume the sampling budget."
-                        : "Flags the call for grading; it does not count against your team's sampling budget."}
+                        ? "This scores the call now. It does not change which other calls are selected this month."
+                        : "This asks for the call to be scored. It does not change which other calls are selected this month."}
                     </p>
                   </div>
                 )}

@@ -36,7 +36,7 @@ export default async function UploadCallPage() {
     <div className="max-w-3xl">
       <PageHeader
         title="Upload a call"
-        subtitle="Manual uploads are always graded — they bypass the sampling policy."
+        subtitle="Uploaded calls are always scored. Add a recording or paste a transcript, and the scorecard appears when processing finishes."
       />
 
       <Card>
@@ -53,18 +53,17 @@ export default async function UploadCallPage() {
         />
       </Card>
 
-      <Card title="Automatic ingestion" className="mt-6">
+      <Card title="Automatic call import" className="mt-6">
         <details>
           <summary className="cursor-pointer text-sm text-muted hover:text-foreground transition-colors">
-            Connect a dialer or call provider via the ingestion webhook
+            Connect a phone system so finished calls arrive automatically
           </summary>
           <div className="mt-3 space-y-3 text-sm text-muted">
             <p>
-              Providers push finished calls to the webhook below. Each call is matched to a rep by
-              email, deduplicated on <code className="text-foreground/80">externalId</code>, and run
-              through the sampling policy — the response tells you whether it was graded and why.
-              The <code className="text-foreground/80">transcript</code> field is optional (REP:/PROSPECT:
-              lines or a JSON segments array); calls with audio are transcribed automatically.
+              Your phone system or recorder can send finished calls to the address below. Each call is
+              matched to a rep by email, then scored according to your team&apos;s call-scoring rules.
+              The response says whether the call was scored and why. A transcript is optional; calls
+              with audio are transcribed automatically.
             </p>
             <pre className="rounded-lg border border-line bg-surface-2 p-4 text-xs overflow-x-auto text-foreground/90">
               {WEBHOOK_EXAMPLE}

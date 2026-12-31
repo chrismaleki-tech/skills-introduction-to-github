@@ -29,14 +29,14 @@ export default async function SettingsPage() {
     <div>
       <PageHeader
         title="Team Settings"
-        subtitle="Ingestion policy, automatic call ingestion, and scoring reference for your team."
+        subtitle="Choose which calls get scored, connect a phone system, and review scoring for your team."
       />
       <div className="space-y-6">
-        <Card title="Ingestion & sampling policy">
+        <Card title="Which calls get scored">
           <PolicyForm policy={policy} />
         </Card>
 
-        <Card title="Automatic ingestion">
+        <Card title="Automatic call import">
           <WebhookCard secret={org.webhookSecret} />
         </Card>
 
