@@ -15,8 +15,8 @@ export function ClerkRoot({ children }: { children: React.ReactNode }) {
     <ClerkProvider
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
-      signInFallbackRedirectUrl="/dashboard"
-      signUpFallbackRedirectUrl="/dashboard"
+      signInFallbackRedirectUrl="/home"
+      signUpFallbackRedirectUrl="/home"
       afterSignOutUrl="/"
       appearance={clerkAppearance}
       localization={{

@@ -25,7 +25,7 @@ import {
 
 export default async function DashboardPage() {
   const user = await currentUser();
-  if (!isManagerRole(user.role)) redirect("/me");
+  if (!isManagerRole(user.role)) redirect("/home");
 
   const now = new Date();
   const mStart = monthStart(now);

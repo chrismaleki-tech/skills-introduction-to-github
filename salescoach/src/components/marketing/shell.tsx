@@ -27,7 +27,7 @@ export function MarketingHeader() {
             <ClerkAuthNav />
           ) : (
             <>
-              <Link href="/dashboard" className="hidden hover:text-marketing-ink transition-colors sm:inline">
+              <Link href="/home" className="hidden hover:text-marketing-ink transition-colors sm:inline">
                 Open app
               </Link>
               <Link
@@ -95,7 +95,7 @@ export function MarketingFooter() {
               Sign in
             </Link>
           )}
-          <Link href={isClerkEnabled() ? "/sign-up" : "/dashboard"} className="hover:text-marketing-ink">
+          <Link href={isClerkEnabled() ? "/sign-up" : "/home"} className="hover:text-marketing-ink">
             {isClerkEnabled() ? "Sign up" : "Open app"}
           </Link>
           <a href="mailto:support@erota.io" className="hover:text-marketing-ink">

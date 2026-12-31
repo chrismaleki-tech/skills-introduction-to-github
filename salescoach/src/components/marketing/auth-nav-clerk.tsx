@@ -27,7 +27,7 @@ function HeaderSession() {
   if (!userId) return <SignedOutLinks />;
   return (
     <>
-      <Link href="/dashboard" className="hover:text-marketing-ink transition-colors">
+      <Link href="/home" className="hover:text-marketing-ink transition-colors">
         Open app
       </Link>
       <UserButton />
