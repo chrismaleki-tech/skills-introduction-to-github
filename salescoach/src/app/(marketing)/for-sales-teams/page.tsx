@@ -1,12 +1,12 @@
-import { marketingMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { MarketingTopicPage } from "@/components/marketing/topic-page";
+import { marketingMetadata } from "@/lib/seo";
 
 export const metadata = marketingMetadata({
   title: "For sales teams",
   description:
     "Erota Sales Intelligence helps sales managers assign practice, score real calls, and coach a team without sitting on every conversation.",
-  path: "/for-sales-teams",
+  alternates: { canonical: "/for-sales-teams" },
 });
 
 export default function ForSalesTeamsPage() {

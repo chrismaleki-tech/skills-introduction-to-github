@@ -55,7 +55,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return marketingMetadata({
     title: page.title,
     description: page.description,
-    path: `/compare/${slug}`,
+    alternates: { canonical: `/compare/${slug}` },
   });
 }
 

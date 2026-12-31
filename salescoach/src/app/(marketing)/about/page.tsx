@@ -6,7 +6,7 @@ export const metadata = marketingMetadata({
   title: "About",
   description:
     "Erota Sales Intelligence is voice sales practice and call scoring for reps and sales teams at www.erota.io.",
-  path: "/about",
+  alternates: { canonical: "/about" },
 });
 
 export default function AboutPage() {

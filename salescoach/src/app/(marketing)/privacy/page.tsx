@@ -1,11 +1,11 @@
-import { marketingMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { BrandLockup } from "@/components/brand-logo";
+import { marketingMetadata } from "@/lib/seo";
 
 export const metadata = marketingMetadata({
   title: "Privacy Policy",
   description: "How Erota Sales Intelligence collects and uses information from our website and product.",
-  path: "/privacy",
+  alternates: { canonical: "/privacy" },
 });
 
 export default function PrivacyPage() {

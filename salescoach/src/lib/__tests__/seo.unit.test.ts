@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { COMPANY_LINKEDIN, PUBLIC_MARKETING_PATHS, SITE_NAME, SITE_URL, llmsTxt, marketingMetadata, organizationJsonLd } from "../seo";
+import {
+  COMPANY_LINKEDIN, PUBLIC_MARKETING_PATHS, SITE_NAME, SITE_URL,
+  llmsTxt, marketingMetadata, organizationJsonLd,
+} from "../seo";
 import robotsRoute from "../../app/robots";
 import sitemapRoute from "../../app/sitemap";
 
@@ -90,10 +93,10 @@ describe("public SEO", () => {
   });
 
   it("keeps social previews on the canonical page with exactly one brand name", () => {
-    for (const title of ["Pricing", `${SITE_NAME} vs Hyperbound`]) {
-      const page = marketingMetadata({ title, description: "Page summary", path: "/pricing" });
+    for (const [title, canonical] of [["Pricing", "/pricing"], [`${SITE_NAME} vs Hyperbound`, "/compare/hyperbound"]]) {
+      const page = marketingMetadata({ title, description: "Page summary", alternates: { canonical } });
       assert.equal(page.openGraph?.url, page.alternates?.canonical);
-      assert.equal(page.openGraph?.url, "/pricing");
+      assert.equal(page.openGraph?.url, canonical);
       assert.equal(page.openGraph?.title, page.twitter?.title);
       assert.equal(String(page.openGraph?.title).split(SITE_NAME).length, 2);
       assert.equal(page.twitter?.description, page.description);

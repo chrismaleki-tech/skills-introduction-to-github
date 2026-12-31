@@ -30,17 +30,17 @@ export function absoluteUrl(path: string): string {
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
-export function marketingMetadata({ title, description, path }: {
+export function marketingMetadata({ title, description, alternates }: {
   title: string;
   description: string;
-  path: string;
+  alternates: { canonical: string };
 }): Metadata {
   const fullTitle = title.startsWith(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
   return {
     title: { absolute: fullTitle },
     description,
-    alternates: { canonical: path },
-    openGraph: { title: fullTitle, description, url: path, type: "website", siteName: SITE_NAME },
+    alternates,
+    openGraph: { title: fullTitle, description, url: alternates.canonical, type: "website", siteName: SITE_NAME },
     twitter: { card: "summary_large_image", title: fullTitle, description },
   };
 }

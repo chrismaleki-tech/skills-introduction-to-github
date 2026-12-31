@@ -1,13 +1,13 @@
-import { marketingMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { MarketingDocPage } from "@/components/marketing/doc-page";
 import { PLANS, TRIAL_ALLOWANCE, type PlanKey } from "@/lib/plans";
+import { marketingMetadata } from "@/lib/seo";
 
 export const metadata = marketingMetadata({
   title: "Pricing",
   description:
     "Erota Sales Intelligence pricing: 14-day free trial, Pro at $55 per seat per month, Max at $100 per seat per month, and custom Enterprise.",
-  path: "/pricing",
+  alternates: { canonical: "/pricing" },
 });
 
 export default function PricingPage() {
