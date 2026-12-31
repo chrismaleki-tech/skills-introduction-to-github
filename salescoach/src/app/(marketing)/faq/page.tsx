@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+import { marketingMetadata } from "@/lib/seo";
 import { MarketingDocPage } from "@/components/marketing/doc-page";
 import { Faq } from "@/components/marketing/faq";
 import { MARKETING_FAQ } from "@/components/marketing/faq-items";
 
-export const metadata: Metadata = {
+export const metadata = marketingMetadata({
   title: "FAQ",
   description:
     "Answers about Erota Sales Intelligence voice role-play, scoring, trials, recordings, and team playbooks.",
-  alternates: { canonical: "/faq" },
-};
+  path: "/faq",
+});
 
 export default function FaqPage() {
   return (

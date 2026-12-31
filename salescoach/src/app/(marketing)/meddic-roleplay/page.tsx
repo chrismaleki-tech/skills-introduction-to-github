@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
+import { marketingMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { MarketingTopicPage } from "@/components/marketing/topic-page";
 
-export const metadata: Metadata = {
+export const metadata = marketingMetadata({
   title: "MEDDIC role-play",
   description:
     "Practice MEDDIC discovery questions with an AI buyer. Explore six ways to uncover business impact, decision criteria and who can approve a deal.",
-  alternates: { canonical: "/meddic-roleplay" },
-};
+  path: "/meddic-roleplay",
+});
 
 export default function MeddicRoleplayPage() {
   return (

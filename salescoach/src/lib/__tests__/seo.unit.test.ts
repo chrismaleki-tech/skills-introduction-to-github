@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { PUBLIC_MARKETING_PATHS, SITE_NAME, SITE_URL, llmsTxt, organizationJsonLd } from "../seo";
+import { COMPANY_LINKEDIN, PUBLIC_MARKETING_PATHS, SITE_NAME, SITE_URL, llmsTxt, marketingMetadata, organizationJsonLd } from "../seo";
 import robotsRoute from "../../app/robots";
 import sitemapRoute from "../../app/sitemap";
 
@@ -80,11 +80,30 @@ describe("public SEO", () => {
     const json = organizationJsonLd();
     const text = llmsTxt();
     assert.equal(json["@graph"][0].name, SITE_NAME);
+    assert.deepEqual(json["@graph"][0].sameAs, [COMPANY_LINKEDIN]);
     assert.match(text, /Erota Sales Intelligence/);
     assert.match(text, /www\.erota\.io/);
-    assert.match(text, /adult storytelling product/);
+    assert.ok(text.includes(COMPANY_LINKEDIN));
     assert.match(text, /\$55\/seat\/month/);
     assert.match(text, /\/ai-sales-roleplay/);
     assert.match(text, /\/compare\/hyperbound/);
+  });
+
+  it("keeps social previews on the canonical page with exactly one brand name", () => {
+    for (const title of ["Pricing", `${SITE_NAME} vs Hyperbound`]) {
+      const page = marketingMetadata({ title, description: "Page summary", path: "/pricing" });
+      assert.equal(page.openGraph?.url, page.alternates?.canonical);
+      assert.equal(page.openGraph?.url, "/pricing");
+      assert.equal(page.openGraph?.title, page.twitter?.title);
+      assert.equal(String(page.openGraph?.title).split(SITE_NAME).length, 2);
+      assert.equal(page.twitter?.description, page.description);
+    }
+  });
+
+  it("links every comparison from the AI sales role-play guide", () => {
+    const guide = readFileSync(new URL("../../app/(marketing)/ai-sales-roleplay/page.tsx", import.meta.url), "utf8");
+    for (const path of PUBLIC_MARKETING_PATHS.filter((path) => path.startsWith("/compare/"))) {
+      assert.ok(guide.includes(`href="${path}"`), path);
+    }
   });
 });

@@ -1,13 +1,13 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { MarketingDocPage } from "@/components/marketing/doc-page";
+import { COMPANY_LINKEDIN, marketingMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = marketingMetadata({
   title: "About",
   description:
     "Erota Sales Intelligence is voice sales practice and call scoring for reps and sales teams at www.erota.io.",
-  alternates: { canonical: "/about" },
-};
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (
@@ -29,14 +29,14 @@ export default function AboutPage() {
         </p>
       </section>
       <section>
-        <h2 className="text-lg font-semibold">What it is not</h2>
+        <h2 className="text-lg font-semibold">Company and leadership</h2>
         <p className="mt-2 text-muted">
-          Erota Sales Intelligence is not a contact database. It is also not the adult storytelling product that
-          uses the name Erota. The official site is{" "}
-          <a className="font-semibold text-brand hover:underline" href="https://www.erota.io">
-            www.erota.io
-          </a>
-          .
+          Johnny Davis is CEO of Erota Sales Intelligence. Our team builds tools for practicing and
+          reviewing sales conversations, not for finding contact data. Follow{" "}
+          <a className="font-semibold text-brand hover:underline" href={COMPANY_LINKEDIN}>
+            Erota Sales Intelligence on LinkedIn
+          </a>{" "}
+          for product updates and coaching examples.
         </p>
       </section>
       <section>

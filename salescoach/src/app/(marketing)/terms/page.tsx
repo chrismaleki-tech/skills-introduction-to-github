@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
+import { marketingMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { BrandLockup } from "@/components/brand-logo";
 
-export const metadata: Metadata = {
+export const metadata = marketingMetadata({
   title: "Terms of Service",
   description: "Terms governing use of Erota Sales Intelligence.",
-  alternates: { canonical: "/terms" },
-};
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (
