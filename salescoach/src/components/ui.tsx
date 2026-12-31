@@ -120,7 +120,7 @@ export function StatusPill({ status }: { status: string }) {
 
 export function SamplingPill({ status }: { status: string }) {
   const labels: Record<string, string> = {
-    WITHIN_THRESHOLD: "Scored · under the monthly limit",
+    WITHIN_THRESHOLD: "Scored automatically",
     SAMPLED: "Scored · selected",
     NOT_SAMPLED: "Not selected",
     BELOW_MIN_DURATION: "Too short to score",

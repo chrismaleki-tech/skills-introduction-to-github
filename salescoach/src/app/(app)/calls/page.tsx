@@ -99,7 +99,7 @@ export default async function CallsPage({
             <span className="w-16 shrink-0">Length</span>
             <span className="w-16 shrink-0">Source</span>
             <span className="w-24 shrink-0">Status</span>
-            <span className="w-40 shrink-0">Scoring</span>
+            <span className="w-44 shrink-0">Scoring</span>
             <span className="w-10 shrink-0 text-right">Score</span>
           </div>
           <div className="divide-y divide-line">
@@ -134,7 +134,7 @@ export default async function CallsPage({
                 <span className="col-start-2 row-start-2 md:w-24 md:shrink-0">
                   <StatusPill status={c.status} />
                 </span>
-                <span className="hidden w-40 shrink-0 md:block">
+                <span className="hidden w-44 shrink-0 md:block">
                   <SamplingPill status={c.samplingStatus} />
                 </span>
                 <span className="col-start-2 row-start-1 text-right md:w-10 md:shrink-0">
