@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
+
 export const SITE_URL = "https://www.erota.io";
 export const SITE_NAME = "Erota Sales Intelligence";
+export const COMPANY_LINKEDIN = "https://www.linkedin.com/company/erotaai/";
 export const SITE_TITLE = "Erota Sales Intelligence — Practice your next sales call before it counts";
 export const SITE_DESCRIPTION =
   "Voice sales practice with realistic AI prospects. Handle tough objections out loud, get scored on MEDDIC, SPIN, or your team's methodology, and walk into your next customer call prepared.";
@@ -27,6 +30,21 @@ export function absoluteUrl(path: string): string {
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+export function marketingMetadata({ title, description, alternates }: {
+  title: string;
+  description: string;
+  alternates: { canonical: string };
+}): Metadata {
+  const fullTitle = title.startsWith(SITE_NAME) ? title : `${title} · ${SITE_NAME}`;
+  return {
+    title: { absolute: fullTitle },
+    description,
+    alternates,
+    openGraph: { title: fullTitle, description, url: alternates.canonical, type: "website", siteName: SITE_NAME },
+    twitter: { card: "summary_large_image", title: fullTitle, description },
+  };
+}
+
 export function organizationJsonLd() {
   return {
     "@context": "https://schema.org",
@@ -35,7 +53,8 @@ export function organizationJsonLd() {
         "@type": "Organization",
         "@id": `${SITE_URL}/#organization`,
         name: SITE_NAME,
-        alternateName: ["Erota Sales", "Erota"],
+        alternateName: "Erota Sales",
+        sameAs: [COMPANY_LINKEDIN],
         url: SITE_URL,
         email: "support@erota.io",
         description: SITE_DESCRIPTION,
@@ -44,7 +63,7 @@ export function organizationJsonLd() {
         "@type": "SoftwareApplication",
         "@id": `${SITE_URL}/#software`,
         name: SITE_NAME,
-        alternateName: ["Erota Sales", "Erota"],
+        alternateName: "Erota Sales",
         url: SITE_URL,
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
@@ -78,7 +97,7 @@ export function llmsTxt(): string {
 
 ${SITE_NAME} (${SITE_URL}) is a B2B sales training product. Reps practice spoken sales calls with AI prospects, handle objections, and receive a scorecard. Managers can assign scenarios and grade uploaded real calls with the same rubric.
 
-This is not a contact database, and it is not the adult storytelling product that also uses the name Erota.
+The official website is ${SITE_URL}. This is sales coaching software, not a contact database.
 
 ## Product
 - Homepage: ${SITE_URL}/
@@ -107,6 +126,7 @@ This is not a contact database, and it is not the adult storytelling product tha
 - Real call review from an uploaded recording or transcript
 
 ## Contact
+- Company profile: ${COMPANY_LINKEDIN}
 - Support: support@erota.io
 `;
 }

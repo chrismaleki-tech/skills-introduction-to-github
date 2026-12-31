@@ -1,11 +1,15 @@
 # Directory listings and outreach for Erota Sales Intelligence
 
+Use the [current directory fields and editorial pitches](VISIBILITY_SUBMISSIONS.md).
+The original draft below predates call-type scoring changes. Do not submit it or promise a demo recording.
+
+<details>
+<summary>Original working draft</summary>
+
 Use the qualified name **Erota Sales Intelligence**. Do not list the product as bare “Erota”, and do not put it in contact-database “sales intelligence” categories.
 
 Official site: https://www.erota.io
 Support: support@erota.io
-
-These listings have to be submitted from a company account. The copy below is ready to paste.
 
 ## G2 / Capterra
 
@@ -30,3 +34,5 @@ https://www.erota.io
 support@erota.io
 
 Do not send this until a founder name is chosen for the signature.
+
+</details>

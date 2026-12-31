@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MarketingTopicPage } from "@/components/marketing/topic-page";
+import { marketingMetadata } from "@/lib/seo";
 
 const COMPARISONS = {
   hyperbound: {
     name: "Hyperbound",
-    title: "Erota Sales Intelligence and Hyperbound",
+    title: "Erota Sales Intelligence vs Hyperbound: Pricing and Call Scoring",
     description:
       "A fair comparison of Erota Sales Intelligence and Hyperbound for AI sales role-play, call scoring, and published pricing.",
     summary:
@@ -17,7 +18,7 @@ const COMPARISONS = {
   },
   "second-nature": {
     name: "Second Nature",
-    title: "Erota Sales Intelligence and Second Nature",
+    title: "Erota Sales Intelligence vs Second Nature: Sales Training",
     description:
       "A fair comparison of Erota Sales Intelligence and Second Nature for AI sales role-play, team coaching, and how each product is bought.",
     summary:
@@ -28,7 +29,7 @@ const COMPARISONS = {
   },
   yoodli: {
     name: "Yoodli",
-    title: "Erota Sales Intelligence and Yoodli",
+    title: "Erota Sales Intelligence vs Yoodli: AI Sales Coaching",
     description:
       "A fair comparison of Erota Sales Intelligence and Yoodli for AI sales role-play, delivery coaching, and sales call scoring.",
     summary:
@@ -41,6 +42,8 @@ const COMPARISONS = {
 
 type CompareSlug = keyof typeof COMPARISONS;
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return Object.keys(COMPARISONS).map((slug) => ({ slug }));
 }
@@ -49,11 +52,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const page = COMPARISONS[slug as CompareSlug];
   if (!page) return {};
-  return {
+  return marketingMetadata({
     title: page.title,
     description: page.description,
     alternates: { canonical: `/compare/${slug}` },
-  };
+  });
 }
 
 export default async function ComparePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -80,7 +83,7 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
         <p className="mt-2 text-muted">
           See{" "}
           <Link href="/pricing" className="font-semibold text-brand hover:underline">
-            Erota pricing
+            Erota Sales pricing
           </Link>{" "}
           and{" "}
           <Link href="/ai-sales-roleplay" className="font-semibold text-brand hover:underline">
