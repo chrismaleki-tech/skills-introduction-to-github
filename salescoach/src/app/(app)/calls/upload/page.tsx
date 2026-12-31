@@ -68,7 +68,7 @@ export default async function UploadCallPage() {
             <pre className="rounded-lg border border-line bg-surface-2 p-4 text-xs overflow-x-auto text-foreground/90">
               {WEBHOOK_EXAMPLE}
             </pre>
-            <p>The webhook secret for your organization lives in Settings.</p>
+            <p>The import secret for your organization lives in Settings.</p>
           </div>
         </details>
       </Card>

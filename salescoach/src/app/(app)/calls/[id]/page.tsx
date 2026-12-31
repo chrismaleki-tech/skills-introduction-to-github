@@ -72,7 +72,7 @@ export default async function CallReviewPage({
         }`}
         actions={
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <SamplingPill status={call.samplingStatus} />
+            <SamplingPill status={call.status === "FAILED" ? "FAILED" : call.samplingStatus} />
             <StatusPill status={call.status} />
             <DeleteCallButton callId={call.id} />
           </div>

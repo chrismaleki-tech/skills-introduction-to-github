@@ -127,6 +127,7 @@ export function SamplingPill({ status }: { status: string }) {
     MANUAL_UPLOAD: "Scored · uploaded",
     REP_FLAGGED: "Scored · requested",
     MANAGER_REQUESTED: "Scored · manager request",
+    FAILED: "Scoring failed",
   };
   return <span className="text-xs text-muted">{labels[status] ?? status}</span>;
 }

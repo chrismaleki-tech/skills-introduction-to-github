@@ -135,7 +135,7 @@ export default async function CallsPage({
                   <StatusPill status={c.status} />
                 </span>
                 <span className="hidden w-44 shrink-0 md:block">
-                  <SamplingPill status={c.samplingStatus} />
+                  <SamplingPill status={c.status === "FAILED" ? "FAILED" : c.samplingStatus} />
                 </span>
                 <span className="col-start-2 row-start-1 text-right md:w-10 md:shrink-0">
                   {c.grade ? (

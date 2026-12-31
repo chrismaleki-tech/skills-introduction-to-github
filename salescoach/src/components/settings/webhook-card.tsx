@@ -31,7 +31,7 @@ export function WebhookCard({ secret }: { secret: string }) {
   async function rotate() {
     if (
       !confirm(
-        "Rotate the webhook secret? Calls sent with the old secret will be rejected until every integration is updated.",
+        "Rotate the import secret? Calls sent with the old secret will be rejected until every integration is updated.",
       )
     )
       return;
@@ -66,13 +66,13 @@ export function WebhookCard({ secret }: { secret: string }) {
         rep by email, then scored according to the rules above.
       </p>
       <div>
-        <div className="text-xs font-medium text-muted uppercase tracking-wider mb-1.5">Webhook URL</div>
+        <div className="text-xs font-medium text-muted uppercase tracking-wider mb-1.5">Call import address</div>
         <code className="block bg-surface-2 border border-line rounded-lg px-3 py-2 text-sm font-mono break-all">
           {url}
         </code>
       </div>
       <div>
-        <div className="text-xs font-medium text-muted uppercase tracking-wider mb-1.5">Webhook secret</div>
+        <div className="text-xs font-medium text-muted uppercase tracking-wider mb-1.5">Import secret</div>
         <div className="flex flex-wrap items-center gap-2">
           <code className="w-full min-w-0 flex-1 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm font-mono break-all sm:w-auto">
             {secret}
