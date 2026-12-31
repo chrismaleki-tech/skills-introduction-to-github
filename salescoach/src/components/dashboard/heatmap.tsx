@@ -73,7 +73,7 @@ export function SkillHeatmap({ dimensions, rows }: { dimensions: { key: string; 
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-rose-400" /> below 2.5
         </span>
-        <span>Average dimension score, last 30 days</span>
+        <span>Average skill score from 1 to 5, last 30 days</span>
       </div>
     </div>
   );

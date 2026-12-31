@@ -9,7 +9,7 @@ const practiceTips = [
   "Read the buyer briefing and the goals for a winning conversation.",
   "Select Start role-play and allow microphone access. The prospect picks up — deliver your opener out loud.",
   "Talk naturally for at least two turns. You can interrupt, mute, or type a line if you need to.",
-  "Select End call & get graded, then review your score, strengths, and next steps.",
+  "Select End call and get your score, then review your score, strengths, and next steps.",
 ];
 
 export default async function GettingStartedPage({
@@ -25,7 +25,7 @@ export default async function GettingStartedPage({
     <div>
       <PageHeader
         title="Getting Started"
-        subtitle="Follow your live checklist, learn the core workflow, and get useful coaching from your first session."
+        subtitle="Follow the checklist, try a practice call, and see your first score."
       />
 
       {params.joined === "1" && (
@@ -58,16 +58,16 @@ export default async function GettingStartedPage({
           {manager ? (
             <div className="space-y-4 text-sm">
               <GuideItem
-                title="Ground the AI in your business"
-                body="Add products, buyer personas, common objections, competitors, and approved responses in Company Profile."
+                title="Describe your business"
+                body="Add products, buyers, common objections, competitors, and approved answers in Company Profile."
                 href="/company"
                 link="Open Company Profile"
               />
               <GuideItem
-                title="Define what good sounds like"
-                body="Review the rubrics. A role-play or uploaded call with a known call type uses that call's rubric. An uploaded call with no call type uses the team's active rubric."
+                title="Review how calls are scored"
+                body="A practice call or uploaded call with a known call type uses that call's scorecard. An uploaded call with no call type uses the team's scorecard."
                 href="/rubrics"
-                link="Review Rubrics"
+                link="Review scorecards"
               />
               <GuideItem
                 title="Bring in your reps"
@@ -98,7 +98,7 @@ export default async function GettingStartedPage({
               />
               <GuideItem
                 title="Review your trend"
-                body="Open Home to see the skill that moved, the skill that is still weak, and one practice to start."
+                body="Open Home to see which skill improved, which skill needs practice, and the next practice to start."
                 href="/home"
                 link="Open Home"
               />
@@ -106,7 +106,7 @@ export default async function GettingStartedPage({
           )}
         </Card>
 
-        <Card title="Grade a real call">
+        <Card title="Score a real call">
           <div className="space-y-3 text-sm text-muted">
             <p>
               Go to <strong className="text-foreground">Calls → Upload call</strong>. Add the call type,
@@ -129,7 +129,7 @@ export default async function GettingStartedPage({
           <ul className="space-y-3 text-sm">
             <li>
               <strong>Home:</strong>{" "}
-              <span className="text-muted">the skill that moved, the skill that is still weak, and one practice to start.</span>
+              <span className="text-muted">which skill improved, which skill needs practice, and the next practice to start.</span>
             </li>
             <li>
               <strong>My Performance:</strong>{" "}

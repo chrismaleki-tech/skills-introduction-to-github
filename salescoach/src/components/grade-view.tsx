@@ -63,7 +63,7 @@ export function GradeView({
               <BandPill score={effective} />
               {grade.managerOverrideScore != null && (
                 <span className="text-xs text-amber-700">
-                  Manager override (AI scored {grade.overallScore})
+                  Manager changed this score (original score {grade.overallScore})
                 </span>
               )}
             </div>

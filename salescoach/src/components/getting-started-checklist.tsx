@@ -21,7 +21,7 @@ export function GettingStartedChecklist({
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-brand">Getting started</p>
             <h2 className="mt-1 text-lg font-semibold">
-              {completed === steps.length ? "You’re ready to coach" : "Set up your workspace"}
+              {completed === steps.length ? "You’re ready to practice" : "Set up your workspace"}
             </h2>
             <p className="mt-1 text-sm text-muted">
               {completed} of {steps.length} steps complete

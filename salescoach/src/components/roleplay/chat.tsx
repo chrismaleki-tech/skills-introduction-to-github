@@ -229,7 +229,7 @@ export function RoleplayChat({
                 : "End whenever the conversation reaches a natural close."}
           </p>
           <Button className="w-full sm:w-auto" variant="secondary" onClick={() => void endSession()} disabled={sending || ending || repTurns < 2}>
-            {ending ? "Grading..." : "End session & get graded"}
+            {ending ? "Scoring..." : "End session and get your score"}
           </Button>
         </div>
       </div>

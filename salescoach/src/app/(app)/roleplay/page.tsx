@@ -48,7 +48,7 @@ export default async function RoleplayPage() {
     <div>
       <PageHeader
         title="Role-Play"
-        subtitle="Practice live conversations against AI prospects built from your company's real personas and objections. Each role-play is scored on the rubric for that call type."
+        subtitle="Practice a sales conversation with an AI prospect. Each practice call is scored on the skills for that kind of call."
       />
 
       <section className="mb-10">

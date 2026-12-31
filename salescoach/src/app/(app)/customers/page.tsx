@@ -8,7 +8,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     <div>
       <PageHeader
         title="Customers"
-        subtitle="Review the account, stakeholders and source evidence before you practice your next conversation."
+        subtitle="Review the account and the people involved before you practice the next conversation."
       />
       <CustomerWorkspace key={withScope("/customers", scope)} initialScope={scope} />
     </div>

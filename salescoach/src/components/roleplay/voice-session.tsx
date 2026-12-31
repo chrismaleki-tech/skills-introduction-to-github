@@ -816,7 +816,7 @@ export function VoiceRoleplay({
               </Button>
               <Button variant="danger" onClick={() => void endCall()} disabled={ending !== null} className="sm:min-w-44">
                 <PhoneOffIcon />
-                {repTurns >= 2 ? "End call & get graded" : "End call"}
+                {repTurns >= 2 ? "End call and get your score" : "End call"}
               </Button>
             </>
           )}

@@ -171,7 +171,7 @@ export default async function DashboardPage() {
     <div>
       <PageHeader
         title="Team Dashboard"
-        subtitle={`Grading activity and skill coverage for ${user.org.name}. Scores reflect manager overrides where present.`}
+        subtitle={`See how ${user.org.name} is scoring, which skills need work, and which calls were scored this month. If a manager changed a score, that score is the one shown.`}
       />
 
       <GettingStartedChecklist steps={gettingStartedSteps} compact />
@@ -188,8 +188,8 @@ export default async function DashboardPage() {
           value={teamAvg != null ? <ScoreBadge score={teamAvg} size="lg" /> : "–"}
           sub={teamAvg != null ? avgDelta : "no grades yet this month"}
         />
-        <Stat label="Graded calls" value={monthCallGrades} sub={`this month · ${prevCallGrades} last month`} />
-        <Stat label="Graded role-plays" value={monthRoleplayGrades} sub={`this month · ${prevRoleplayGrades} last month`} />
+        <Stat label="Scored calls" value={monthCallGrades} sub={`this month · ${prevCallGrades} last month`} />
+        <Stat label="Scored role-plays" value={monthRoleplayGrades} sub={`this month · ${prevRoleplayGrades} last month`} />
         <Stat
           label="Active assignments"
           value={activeAssignments.length}
@@ -201,18 +201,18 @@ export default async function DashboardPage() {
         {trendHasData ? (
           <WeeklyTrendChart weeks={weeks} />
         ) : (
-          <EmptyState title="No graded activity in the last 8 weeks" hint="Grades appear here as calls and role-plays are scored." />
+          <EmptyState title="No scores in the last 8 weeks" hint="Scores appear here after a call or practice call is scored." />
         )}
       </Card>
 
-      <Card title="Skill heatmap · last 30 days" className="mb-6">
+      <Card title="Skill scores · last 30 days" className="mb-6">
         <p className="text-sm text-muted mb-4">
-          Practice and calls are averaged separately, on the rubric that scored them.
+          Each number is the average skill score from 1 to 5. Practice calls and real calls are averaged separately, using the scorecard that scored them.
         </p>
         {heatmaps.length === 0 ? (
           <EmptyState
             title="No skill scores in the last 30 days"
-            hint="Averages appear after a call or role-play is graded."
+            hint="Averages appear after a call or practice call is scored."
           />
         ) : (
           <div className="space-y-6">
@@ -230,11 +230,11 @@ export default async function DashboardPage() {
         <Card title="Leaderboard · this month">
           {leaderboard.every((r) => r.score == null) ? (
             <EmptyState
-              title="No graded activity this month yet"
+              title="No scores this month yet"
               hint={
                 reps.length === 0
-                  ? "The leaderboard lists designated reps, plus anyone else after they have a graded call or role-play. This workspace has no reps yet."
-                  : "Scores appear here after a rep's call or role-play is graded."
+                  ? "The leaderboard lists reps, plus anyone else after they have a scored call or practice call. This workspace has no reps yet."
+                  : "Scores appear here after a rep's call or practice call is scored."
               }
             />
           ) : (
@@ -247,7 +247,7 @@ export default async function DashboardPage() {
                       {entry.rep.name}
                     </Link>
                     <div className="text-xs text-muted">
-                      {entry.count} graded {entry.count === 1 ? "activity" : "activities"}
+                      {entry.count} scored {entry.count === 1 ? "call or practice" : "calls and practice"}
                     </div>
                   </div>
                   <TrendArrow delta={entry.delta} />
@@ -264,7 +264,7 @@ export default async function DashboardPage() {
               title={reps.length === 0 ? "No reps on the team yet" : "No calls this month"}
               hint={
                 reps.length === 0
-                  ? "Call coverage lists designated reps. Practice scores still appear in the graded role-play count and on My Performance."
+                  ? "Call coverage lists reps. Practice scores still appear in the scored practice count and on My Performance."
                   : "Coverage shows which of each rep's calls were scored this month, and why the rest were not."
               }
             />
@@ -309,7 +309,7 @@ export default async function DashboardPage() {
                 <th className="pb-2 font-medium">Date</th>
                 <th className="pb-2 font-medium">Type</th>
                 <th className="pb-2 font-medium">Score</th>
-                <th className="pb-2 font-medium">Weakest dimension</th>
+                <th className="pb-2 font-medium">Lowest skill</th>
                 <th className="pb-2" />
               </tr>
             </thead>

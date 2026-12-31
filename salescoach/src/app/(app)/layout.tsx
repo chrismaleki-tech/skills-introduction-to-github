@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(manager
       ? [
           { href: "/team", label: "Team" },
-          { href: "/rubrics", label: "Rubrics" },
+          { href: "/rubrics", label: "Scorecards" },
           { href: "/company", label: "Company Profile" },
           { href: "/billing", label: "Billing" },
           { href: "/settings", label: "Settings" },
@@ -118,7 +118,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             if (access.status === "suspended") {
               return (
                 <div className="mb-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-                  Erota has paused AI Role Play and call review for this workspace.
+                  Erota Sales Intelligence has paused AI Role Play and call review for this workspace.
                   {access.suspendedReason ? ` ${access.suspendedReason}` : ""} This is not a subscription cancellation.
                   Saved results stay viewable.
                 </div>

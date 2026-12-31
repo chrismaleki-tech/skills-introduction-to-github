@@ -46,7 +46,7 @@ export function CreateRubricButton() {
     if (!res.ok) {
       setBusy(false);
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
-      setError(data?.error ?? "Could not create a rubric.");
+      setError(data?.error ?? "Could not create a scorecard.");
       return;
     }
     const data = (await res.json()) as { id: string };
@@ -57,7 +57,7 @@ export function CreateRubricButton() {
   return (
     <div>
       <Button onClick={create} disabled={busy}>
-        {busy ? "Creating…" : "Create rubric"}
+        {busy ? "Creating…" : "Create scorecard"}
       </Button>
       {error && <p className="text-xs text-rose-700 mt-1.5">{error}</p>}
     </div>

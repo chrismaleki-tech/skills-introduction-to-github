@@ -128,7 +128,7 @@ export default async function CallReviewPage({
                 rubricName={rubricFromStoredScores(call.grade.dimensionScoresJson, gradeMethodology).name}
               />
               {manager && (
-                <Card title="Manager override">
+                <Card title="Change this score">
                   <OverrideForm
                     callId={call.id}
                     initialScore={call.grade.managerOverrideScore}
@@ -141,7 +141,7 @@ export default async function CallReviewPage({
             <Card title="Grade">
               <div className="text-center py-10 space-y-4">
                 <div>
-                  <p className="font-medium text-foreground/70">This call has not been graded</p>
+                  <p className="font-medium text-foreground/70">This call has not been scored</p>
                   <p className="text-sm text-muted mt-1">
                     {call.status === "SKIPPED"
                       ? "This call was too short to score."
@@ -154,7 +154,7 @@ export default async function CallReviewPage({
                 </div>
                 {canGradeNow && (
                   <div className="flex flex-col items-center gap-1">
-                    <GradeNowButton callId={call.id} label="Grade this call now" />
+                    <GradeNowButton callId={call.id} label="Score this call now" />
                     <p className="text-xs text-muted">
                       {manager
                         ? "This scores the call now."

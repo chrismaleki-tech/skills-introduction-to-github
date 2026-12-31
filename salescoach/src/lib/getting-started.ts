@@ -48,17 +48,17 @@ export async function getGettingStartedSteps(user: {
 
     return [
       {
-        title: "Add your company context",
-        description: "Tell the coach about your products, buyers, objections, and value proposition.",
+        title: "Describe your company",
+        description: "Add your products, buyers, objections, and what makes the offer useful.",
         href: "/company",
         action: "Complete profile",
         complete: hasCompanyProfile(company?.profileJson),
       },
       {
-        title: "Confirm your scoring rubric",
-        description: "Call-type rubrics score practice and typed calls. The active rubric scores an uploaded call with no call type.",
+        title: "Confirm how calls are scored",
+        description: "Each kind of call has its own scorecard. An uploaded call with no call type uses the team's scorecard.",
         href: "/rubrics",
-        action: "Review rubrics",
+        action: "Review scorecards",
         complete: Boolean(user.org.activeMethodologyId),
       },
       {
@@ -103,7 +103,7 @@ export async function getGettingStartedSteps(user: {
     },
     {
       title: "Complete a role-play call",
-      description: "Talk to the AI prospect out loud (or by text), end the call when finished, and get your grade.",
+      description: "Talk to the AI prospect out loud (or by text), end the call when finished, and get your score.",
       href: "/roleplay",
       action: "Start role-play",
       complete: roleplayCount > 0,
@@ -117,7 +117,7 @@ export async function getGettingStartedSteps(user: {
     },
     {
       title: "Review your performance",
-      description: "See the skill that moved, the skill that is still weak, and one practice to start.",
+      description: "See which skill improved, which skill needs practice, and the next practice to start.",
       href: "/home",
       action: "Open Home",
       complete: roleplayCount > 0 || callCount > 0,

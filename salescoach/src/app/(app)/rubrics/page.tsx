@@ -27,14 +27,14 @@ export default async function RubricsPage() {
   return (
     <div>
       <PageHeader
-        title="Rubrics"
-        subtitle="A role-play or uploaded call with a known call type uses that call's rubric. Your active rubric scores an uploaded call that has no call type."
+        title="Scorecards"
+        subtitle="These scorecards decide how practice calls and real calls are scored. A known call type uses that call's scorecard. An uploaded call with no call type uses your team's scorecard."
         actions={<CreateRubricButton />}
       />
 
-      <h2 className="text-sm font-medium text-muted uppercase tracking-wider mb-3">Call type rubrics</h2>
+      <h2 className="text-sm font-medium text-muted uppercase tracking-wider mb-3">Scorecards by call type</h2>
       <p className="text-sm text-muted mb-4">
-        A role-play or uploaded call is scored on the rubric for that call. These are built in.
+        A practice call or uploaded call is scored on the scorecard for that kind of call. These are built in.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         {CALL_TYPE_RUBRICS.map((rubric) => (
@@ -56,16 +56,16 @@ export default async function RubricsPage() {
         ))}
       </div>
 
-      <h2 className="text-sm font-medium text-muted uppercase tracking-wider mb-3 mt-10">Your rubrics</h2>
+      <h2 className="text-sm font-medium text-muted uppercase tracking-wider mb-3 mt-10">Your team scorecards</h2>
       <p className="text-sm text-muted mb-4">
-        Create one from scratch, or clone a preset and edit the copy. The active rubric scores an uploaded call
+        Create one from scratch, or copy a preset and edit it. The active scorecard scores an uploaded call
         that has no call type.
       </p>
       {orgRubrics.length === 0 ? (
         <Card>
           <EmptyState
-            title="No rubrics yet"
-            hint="Create a rubric from scratch, or clone a preset from the library below."
+            title="No team scorecards yet"
+            hint="Create a scorecard from scratch, or copy a preset from the library below."
           />
         </Card>
       ) : (
@@ -91,7 +91,7 @@ export default async function RubricsPage() {
                 </div>
                 {rubric.description && <p className="text-sm text-muted mt-1.5">{rubric.description}</p>}
                 <p className="text-xs text-muted mt-3 tabular-nums">
-                  {dims.length} dimensions · total weight {fmtWeight(totalWeight)}
+                  {dims.length} skills · total weight {fmtWeight(totalWeight)}
                 </p>
                 <div className="flex items-center gap-2 mt-4">
                   <Link
@@ -110,7 +110,7 @@ export default async function RubricsPage() {
 
       <h2 className="text-sm font-medium text-muted uppercase tracking-wider mb-3 mt-10">Preset library</h2>
       <p className="text-sm text-muted mb-4">
-        Presets are read-only starting points. Cloning creates an editable copy owned by your team.
+        Presets are read-only starting points. Copying one creates an editable scorecard for your team.
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         {presets.map((preset) => {
@@ -124,7 +124,7 @@ export default async function RubricsPage() {
                 {preset.name}
               </Link>
               {preset.description && <p className="text-sm text-muted mt-1.5">{preset.description}</p>}
-              <p className="text-xs text-muted mt-3 tabular-nums">{dims.length} dimensions</p>
+              <p className="text-xs text-muted mt-3 tabular-nums">{dims.length} skills</p>
               <div className="mt-4">
                 <CloneRubricButton id={preset.id} variant="secondary" />
               </div>

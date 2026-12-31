@@ -88,12 +88,12 @@ export default async function MePage() {
 
         {gradedCallsThisMonth === 0 && (
           <div className="rounded-xl border border-brand/30 bg-brand/5 px-4 py-3 text-sm text-brand">
-            None of your calls have been graded this month. Flag an important call for feedback or{" "}
+            None of your calls have been scored this month. Open an important call and ask for scoring, or{" "}
             <Link href="/calls/upload" className="font-medium underline underline-offset-2 hover:text-sky-200">
               upload one directly
-            </Link>. Requested calls are always graded.{" "}
+            </Link>. Requested calls are always scored.{" "}
             {policy.gradeManualUploads
-              ? "Uploaded calls are graded when they are long enough."
+              ? "Uploaded calls are scored when they are long enough."
               : "Uploaded calls are saved without a score. Open the call to ask for scoring."}
           </div>
         )}
