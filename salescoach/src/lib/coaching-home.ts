@@ -1,3 +1,4 @@
+import { callTypeLabel } from "./scenario-options";
 import { rubricFromStoredScores } from "./scoring-rubric";
 import { parseDimensionScores } from "./types";
 
@@ -235,4 +236,26 @@ export function coachingPlan(grades: CoachingGrade[], now = new Date()): Coachin
 
 export function formatSkillScore(score: number): string {
   return score.toFixed(1);
+}
+
+export interface PracticeScenario {
+  id: string;
+  title: string;
+  callType: string;
+}
+
+// Prefer a scenario whose title names the call type. Seed and imported
+// libraries can tag an objection exercise as discovery, and the newest row
+// is not always the practice that matches the weak skill.
+export function pickPracticeScenario(scenarios: PracticeScenario[], callType: string): PracticeScenario | null {
+  const matches = scenarios.filter((scenario) => scenario.callType === callType);
+  if (matches.length === 0) return null;
+  const label = callTypeLabel(callType).toLowerCase();
+  const shortLabel = label.replace(/\s*call$/, "");
+  return (
+    matches.find((scenario) => {
+      const title = scenario.title.toLowerCase();
+      return title.includes(label) || (shortLabel.length > 2 && title.includes(shortLabel));
+    }) ?? matches[0]
+  );
 }

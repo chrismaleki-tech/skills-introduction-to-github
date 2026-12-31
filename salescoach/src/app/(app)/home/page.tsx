@@ -2,7 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
 import { activityDate } from "@/components/dashboard/insights";
-import { coachingPlan, formatSkillScore } from "@/lib/coaching-home";
+import { coachingPlan, formatSkillScore, pickPracticeScenario } from "@/lib/coaching-home";
 import { Card, LinkButton, PageHeader } from "@/components/ui";
 import { fmtCallType } from "@/components/roleplay/difficulty-pill";
 
@@ -40,8 +40,8 @@ export default async function HomePage() {
   );
 
   const matchingScenario =
-    plan.practice.kind === "roleplay"
-      ? scenarios.find((scenario) => scenario.callType === plan.practice.callType) ?? null
+    plan.practice.kind === "roleplay" && plan.practice.callType
+      ? pickPracticeScenario(scenarios, plan.practice.callType)
       : null;
   const practiceHref = matchingScenario ? `/scenarios/${matchingScenario.id}` : plan.practice.href;
   const practiceLabel = matchingScenario ? `Open ${matchingScenario.title}` : plan.practice.title;

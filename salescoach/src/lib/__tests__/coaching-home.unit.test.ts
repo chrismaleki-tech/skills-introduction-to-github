@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { coachingPlan, type CoachingGrade } from "../coaching-home";
+import { coachingPlan, pickPracticeScenario, type CoachingGrade } from "../coaching-home";
 
 const now = new Date("2026-12-31T12:00:00Z");
 
@@ -104,5 +104,17 @@ describe("coaching home", () => {
     assert.equal(plan.moved, null);
     assert.equal(plan.weak?.name, "Book the meeting");
     assert.equal(plan.practice.callType, "cold_call");
+  });
+
+  it("recommends the scenario whose title names the call type", () => {
+    const picked = pickPracticeScenario(
+      [
+        { id: "obj", title: "Objection gauntlet: incumbent-happy ops manager", callType: "discovery" },
+        { id: "disc", title: "Discovery: ROI-focused CFO", callType: "discovery" },
+        { id: "cold", title: "Cold call: skeptical VP of Operations", callType: "cold_call" },
+      ],
+      "discovery",
+    );
+    assert.equal(picked?.id, "disc");
   });
 });
