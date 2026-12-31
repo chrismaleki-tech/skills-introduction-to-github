@@ -107,7 +107,7 @@ function groupPoints(points: SkillPoint[]): Map<string, SkillPoint[]> {
 function windowMove(groups: Map<string, SkillPoint[]>, now: number): SkillMove | null {
   const recentStart = now - RECENT_DAYS * DAY_MS;
   const priorStart = now - COMPARE_DAYS * DAY_MS;
-  let best: SkillMove | null = null;
+  let best: { move: SkillMove; delta: number } | null = null;
   for (const list of groups.values()) {
     const recent = list.filter((point) => point.at >= recentStart).map((point) => point.score);
     const prior = list.filter((point) => point.at >= priorStart && point.at < recentStart).map((point) => point.score);
@@ -119,21 +119,24 @@ function windowMove(groups: Map<string, SkillPoint[]>, now: number): SkillMove |
     const sample = list[0];
     if (!best || delta > best.delta) {
       best = {
-        key: sample.key,
-        name: sample.name,
-        rubricId: sample.rubricId,
-        rubricName: sample.rubricName,
-        from: round1(from),
-        to: round1(to),
-        delta: round1(delta),
+        delta,
+        move: {
+          key: sample.key,
+          name: sample.name,
+          rubricId: sample.rubricId,
+          rubricName: sample.rubricName,
+          from: round1(from),
+          to: round1(to),
+          delta: round1(delta),
+        },
       };
     }
   }
-  return best;
+  return best?.move ?? null;
 }
 
 function latestMove(groups: Map<string, SkillPoint[]>): SkillMove | null {
-  let best: SkillMove | null = null;
+  let best: { move: SkillMove; delta: number } | null = null;
   for (const list of groups.values()) {
     if (list.length < 2) continue;
     const latest = list[list.length - 1];
@@ -143,17 +146,20 @@ function latestMove(groups: Map<string, SkillPoint[]>): SkillMove | null {
     if (delta < MOVE_THRESHOLD) continue;
     if (!best || delta > best.delta) {
       best = {
-        key: latest.key,
-        name: latest.name,
-        rubricId: latest.rubricId,
-        rubricName: latest.rubricName,
-        from: round1(from),
-        to: round1(latest.score),
-        delta: round1(delta),
+        delta,
+        move: {
+          key: latest.key,
+          name: latest.name,
+          rubricId: latest.rubricId,
+          rubricName: latest.rubricName,
+          from: round1(from),
+          to: round1(latest.score),
+          delta: round1(delta),
+        },
       };
     }
   }
-  return best;
+  return best?.move ?? null;
 }
 
 function weakest(groups: Map<string, SkillPoint[]>, now: number): WeakSkill | null {
@@ -161,9 +167,9 @@ function weakest(groups: Map<string, SkillPoint[]>, now: number): WeakSkill | nu
   let pool = [...groups.values()].map((list) => list.filter((point) => point.at >= since)).filter((list) => list.length > 0);
   if (pool.length === 0) pool = [...groups.values()];
 
-  let best: { skill: WeakSkill; at: number } | null = null;
+  let best: { skill: WeakSkill; rawScore: number; at: number } | null = null;
   for (const list of pool) {
-    const score = avg(list.map((point) => point.score));
+    const rawScore = avg(list.map((point) => point.score));
     const sample = list[list.length - 1];
     const candidate = {
       skill: {
@@ -171,16 +177,17 @@ function weakest(groups: Map<string, SkillPoint[]>, now: number): WeakSkill | nu
         name: sample.name,
         rubricId: sample.rubricId,
         rubricName: sample.rubricName,
-        score: round1(score),
+        score: round1(rawScore),
         samples: list.length,
       },
+      rawScore,
       at: sample.at,
     };
     if (
       !best ||
-      candidate.skill.score < best.skill.score ||
-      (candidate.skill.score === best.skill.score && candidate.at > best.at) ||
-      (candidate.skill.score === best.skill.score && candidate.at === best.at && candidate.skill.name < best.skill.name)
+      candidate.rawScore < best.rawScore ||
+      (candidate.rawScore === best.rawScore && candidate.at > best.at) ||
+      (candidate.rawScore === best.rawScore && candidate.at === best.at && candidate.skill.name < best.skill.name)
     ) {
       best = candidate;
     }
@@ -244,18 +251,29 @@ export interface PracticeScenario {
   callType: string;
 }
 
-// Prefer a scenario whose title names the call type. Seed and imported
-// libraries can tag an objection exercise as discovery, and the newest row
-// is not always the practice that matches the weak skill.
+// Generated scenario titles use the builder's short names: Demo, Objection
+// handling, Negotiation, Closing, Renewal. Display labels such as Product demo
+// are matched too. Seed libraries can tag an objection exercise as discovery,
+// so the newest row of that call type is only the fallback.
+const TITLE_HINTS: Record<string, string[]> = {
+  cold_call: ["cold call"],
+  discovery: ["discovery"],
+  demo: ["demo", "product demo"],
+  follow_up: ["follow-up", "follow up"],
+  objection_handling: ["objection handling", "handling objections"],
+  negotiation: ["negotiation"],
+  closing: ["closing"],
+  renewal: ["renewal"],
+};
+
 export function pickPracticeScenario(scenarios: PracticeScenario[], callType: string): PracticeScenario | null {
   const matches = scenarios.filter((scenario) => scenario.callType === callType);
   if (matches.length === 0) return null;
-  const label = callTypeLabel(callType).toLowerCase();
-  const shortLabel = label.replace(/\s*call$/, "");
+  const hints = TITLE_HINTS[callType] ?? [callTypeLabel(callType).toLowerCase()];
   return (
     matches.find((scenario) => {
       const title = scenario.title.toLowerCase();
-      return title.includes(label) || (shortLabel.length > 2 && title.includes(shortLabel));
+      return hints.some((hint) => title.includes(hint));
     }) ?? matches[0]
   );
 }

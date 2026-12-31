@@ -117,4 +117,75 @@ describe("coaching home", () => {
     );
     assert.equal(picked?.id, "disc");
   });
+
+  it("picks the larger unrounded skill movement even when both deltas round to the same tenth", () => {
+    const prior = daysAgo(20);
+    const recent = daysAgo(2);
+    const grades: CoachingGrade[] = [
+      grade({
+        activityAt: prior,
+        dimensionScoresJson: scores([
+          { key: "discovery_listen", name: "Listening", score: 2 },
+          { key: "discovery_next", name: "Dated next step", score: 2 },
+        ]),
+      }),
+    ];
+    // 13 recent listening scores average 2.4615 (delta 0.4615, rounds to 0.5).
+    // 50 recent next-step scores average 2.48 (delta 0.48, also rounds to 0.5).
+    for (let i = 0; i < 13; i++) {
+      grades.push(
+        grade({
+          activityAt: new Date(recent.getTime() + i * 1000),
+          dimensionScoresJson: scores([{ key: "discovery_listen", name: "Listening", score: i < 6 ? 3 : 2 }]),
+        }),
+      );
+    }
+    for (let i = 0; i < 50; i++) {
+      grades.push(
+        grade({
+          activityAt: new Date(recent.getTime() + 20_000 + i * 1000),
+          dimensionScoresJson: scores([{ key: "discovery_next", name: "Dated next step", score: i < 24 ? 3 : 2 }]),
+        }),
+      );
+    }
+
+    const plan = coachingPlan(grades, now);
+    assert.equal(plan.moved?.key, "discovery_next");
+    assert.equal(plan.moved?.delta, 0.5);
+  });
+
+  it("picks the truly lower weak skill when two averages round to the same displayed score", () => {
+    const grades: CoachingGrade[] = [];
+    // Next step averages 2.36 and listening averages 2.44. Both display as 2.4.
+    // Listening is more recent, so a rounded tie-break would pick the wrong skill.
+    for (let i = 0; i < 25; i++) {
+      grades.push(
+        grade({
+          activityAt: new Date(daysAgo(3).getTime() + i * 1000),
+          dimensionScoresJson: scores([{ key: "discovery_next", name: "Dated next step", score: i < 9 ? 3 : 2 }]),
+        }),
+      );
+      grades.push(
+        grade({
+          activityAt: new Date(daysAgo(1).getTime() + i * 1000),
+          dimensionScoresJson: scores([{ key: "discovery_listen", name: "Listening", score: i < 11 ? 3 : 2 }]),
+        }),
+      );
+    }
+
+    const plan = coachingPlan(grades, now);
+    assert.equal(plan.weak?.key, "discovery_next");
+    assert.equal(plan.weak?.score, 2.4);
+  });
+
+  it("matches generated scenario titles that use the builder's short call-type names", () => {
+    const picked = pickPracticeScenario(
+      [
+        { id: "tour", title: "Feature tour for procurement", callType: "demo" },
+        { id: "demo", title: "Demo: CFO in logistics", callType: "demo" },
+      ],
+      "demo",
+    );
+    assert.equal(picked?.id, "demo");
+  });
 });
