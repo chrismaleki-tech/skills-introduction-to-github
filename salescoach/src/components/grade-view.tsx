@@ -179,6 +179,12 @@ export function GradeView({
                     {said.speaker === "prospect" ? "Buyer said" : "You said"}: “{said.text.trim()}”
                   </p>
                 )}
+                {d.betterLine?.trim() && (
+                  <div className="mt-3 rounded-lg border border-line bg-surface-2/60 p-3">
+                    <div className="font-medium">What you can say next time</div>
+                    <p className="mt-1 whitespace-pre-line">{d.betterLine.trim()}</p>
+                  </div>
+                )}
               </li>
             );
           })}
