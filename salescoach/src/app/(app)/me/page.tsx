@@ -7,11 +7,13 @@ import { monthStart } from "@/components/dashboard/insights";
 import { GettingStartedChecklist } from "@/components/getting-started-checklist";
 import { getGettingStartedSteps } from "@/lib/getting-started";
 import { trialStatus } from "@/lib/usage";
+import { parseIngestionPolicy } from "@/lib/types";
 import { TrialStatusCard } from "@/components/billing/trial-status";
 
 export default async function MePage() {
   const user = await currentUser();
   const now = new Date();
+  const policy = parseIngestionPolicy(user.org.ingestionPolicyJson);
 
   const [openAssignments, gradedCallsThisMonth, gettingStartedSteps, trial] = await Promise.all([
     db.assignment.findMany({
@@ -89,8 +91,10 @@ export default async function MePage() {
             None of your calls have been graded this month. Flag an important call for feedback or{" "}
             <Link href="/calls/upload" className="font-medium underline underline-offset-2 hover:text-sky-200">
               upload one directly
-            </Link>{" "}
-            — flagged and uploaded calls are always graded, regardless of sampling.
+            </Link>. Requested calls are always graded.{" "}
+            {policy.gradeManualUploads
+              ? "Uploaded calls are graded when they are long enough."
+              : "Uploaded calls are saved without a score. Open the call to ask for scoring."}
           </div>
         )}
       </div>

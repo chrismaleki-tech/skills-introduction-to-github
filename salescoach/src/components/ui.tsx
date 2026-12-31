@@ -76,6 +76,16 @@ export function BandPill({ score }: { score: number }) {
   );
 }
 
+export function callSourceLabel(source: string) {
+  const labels: Record<string, string> = {
+    UPLOAD: "Upload",
+    WEBHOOK: "Connected",
+    API: "Connected",
+    DIALER: "Phone",
+  };
+  return labels[source] ?? source;
+}
+
 export function StatusPill({ status }: { status: string }) {
   const styles: Record<string, string> = {
     GRADED: "text-emerald-700 bg-emerald-50 border-emerald-200",
@@ -90,24 +100,34 @@ export function StatusPill({ status }: { status: string }) {
     PENDING: "text-amber-700 bg-amber-50 border-amber-200",
     IN_PROGRESS: "text-brand bg-brand/10 border-brand/30",
   };
+  const labels: Record<string, string> = {
+    GRADED: "Scored",
+    GRADING: "Scoring",
+    TRANSCRIBING: "Transcribing",
+    QUEUED: "Waiting",
+    INGESTED: "Received",
+    SKIPPED: "Skipped",
+    FAILED: "Failed",
+  };
   return (
     <span
       className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-medium tracking-wide ${styles[status] ?? "text-slate-600 bg-slate-100 border-slate-200"}`}
     >
-      {status.replaceAll("_", " ")}
+      {labels[status] ?? status.replaceAll("_", " ")}
     </span>
   );
 }
 
 export function SamplingPill({ status }: { status: string }) {
   const labels: Record<string, string> = {
-    WITHIN_THRESHOLD: "Graded · within threshold",
-    SAMPLED: "Graded · random sample",
-    NOT_SAMPLED: "Not sampled",
-    BELOW_MIN_DURATION: "Skipped · too short",
-    MANUAL_UPLOAD: "Graded · manual upload",
-    REP_FLAGGED: "Graded · rep flagged",
-    MANAGER_REQUESTED: "Graded · manager request",
+    WITHIN_THRESHOLD: "Scored automatically",
+    SAMPLED: "Scored · selected",
+    NOT_SAMPLED: "Not selected",
+    BELOW_MIN_DURATION: "Too short to score",
+    MANUAL_UPLOAD: "Scored · uploaded",
+    REP_FLAGGED: "Scored · requested",
+    MANAGER_REQUESTED: "Scored · manager request",
+    FAILED: "Scoring failed",
   };
   return <span className="text-xs text-muted">{labels[status] ?? status}</span>;
 }

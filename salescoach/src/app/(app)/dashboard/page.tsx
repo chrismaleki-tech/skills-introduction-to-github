@@ -261,11 +261,11 @@ export default async function DashboardPage() {
         <Card title="Call coverage · this month">
           {coverage.every((c) => c.ingested === 0) ? (
             <EmptyState
-              title={reps.length === 0 ? "No reps on the team yet" : "No calls ingested this month"}
+              title={reps.length === 0 ? "No reps on the team yet" : "No calls this month"}
               hint={
                 reps.length === 0
                   ? "Call coverage lists designated reps. Practice scores still appear in the graded role-play count and on My Performance."
-                  : "Coverage shows how the sampling policy treated each rep's calls."
+                  : "Coverage shows which of each rep's calls were scored this month, and why the rest were not."
               }
             />
           ) : (
@@ -288,7 +288,7 @@ export default async function DashboardPage() {
                     )}
                   </div>
                   <span className="text-xs text-muted tabular-nums sm:whitespace-nowrap">
-                    {c.ingested} ingested · {c.graded} graded · {c.flagged} flagged · {c.skipped} skipped
+                    {c.ingested} {c.ingested === 1 ? "call" : "calls"} · {c.graded} scored · {c.flagged} requested · {c.skipped} too short
                   </span>
                 </li>
               ))}

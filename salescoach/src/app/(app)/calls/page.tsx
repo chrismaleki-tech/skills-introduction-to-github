@@ -8,6 +8,7 @@ import {
   SamplingPill,
   ScoreBadge,
   StatusPill,
+  callSourceLabel,
   fmtDateTime,
   fmtDuration,
 } from "@/components/ui";
@@ -59,8 +60,8 @@ export default async function CallsPage({
         title="Calls"
         subtitle={
           manager
-            ? `Every call ingested across ${user.org.name}, with sampling decisions and grades.`
-            : "Your recorded calls, with sampling decisions and grades."
+            ? "Review your team's sales calls, see which ones were scored, and open a scorecard."
+            : "Review your sales calls, see which ones were scored, and open a scorecard."
         }
         actions={<LinkButton href="/calls/upload">Upload call</LinkButton>}
       />
@@ -85,7 +86,7 @@ export default async function CallsPage({
         <div className="bg-surface border border-line rounded-xl">
           <EmptyState
             title="No calls yet"
-            hint="Upload a recording or transcript, or point your dialer at the ingestion webhook."
+            hint="Upload a recording or paste a transcript. If a phone system is connected, finished calls appear here automatically."
             action={<LinkButton href="/calls/upload">Upload your first call</LinkButton>}
           />
         </div>
@@ -98,7 +99,7 @@ export default async function CallsPage({
             <span className="w-16 shrink-0">Length</span>
             <span className="w-16 shrink-0">Source</span>
             <span className="w-24 shrink-0">Status</span>
-            <span className="w-40 shrink-0">Sampling</span>
+            <span className="w-44 shrink-0">Scoring</span>
             <span className="w-10 shrink-0 text-right">Score</span>
           </div>
           <div className="divide-y divide-line">
@@ -121,7 +122,7 @@ export default async function CallsPage({
                   <span className="block text-xs text-muted">
                     {c.callType.replaceAll("_", " ")} · {c.direction}
                     <span className="md:hidden">
-                      {" "}· {fmtDuration(c.durationSec)} · {c.source.toLowerCase()}
+                      {" "}· {fmtDuration(c.durationSec)} · {callSourceLabel(c.source)}
                       {manager ? ` · ${c.rep.name}` : ""}
                     </span>
                   </span>
@@ -129,12 +130,12 @@ export default async function CallsPage({
                 <span className="hidden w-16 shrink-0 text-sm text-muted tabular-nums md:block">
                   {fmtDuration(c.durationSec)}
                 </span>
-                <span className="hidden w-16 shrink-0 text-xs text-muted md:block">{c.source.toLowerCase()}</span>
+                <span className="hidden w-16 shrink-0 text-xs text-muted md:block">{callSourceLabel(c.source)}</span>
                 <span className="col-start-2 row-start-2 md:w-24 md:shrink-0">
                   <StatusPill status={c.status} />
                 </span>
-                <span className="hidden w-40 shrink-0 md:block">
-                  <SamplingPill status={c.samplingStatus} />
+                <span className="hidden w-44 shrink-0 md:block">
+                  <SamplingPill status={c.status === "FAILED" ? "FAILED" : c.samplingStatus} />
                 </span>
                 <span className="col-start-2 row-start-1 text-right md:w-10 md:shrink-0">
                   {c.grade ? (
@@ -176,17 +177,17 @@ function CoverageStrip({
   const failed = monthCalls.filter((c) => c.status === "FAILED").length;
 
   const gradedDetail = [
-    sampled > 0 ? `${sampled} sampled` : null,
-    flagged > 0 ? `${flagged} flagged` : null,
-    manual > 0 ? `${manual} manual` : null,
+    sampled > 0 ? `${sampled} selected` : null,
+    flagged > 0 ? `${flagged} requested` : null,
+    manual > 0 ? `${manual} uploaded` : null,
   ]
     .filter(Boolean)
     .join(" + ");
 
   const parts = [
-    `${monthCalls.length} ingested`,
-    `${graded.length} graded${gradedDetail ? ` (${gradedDetail})` : ""}`,
-    `${skipped} skipped (too short)`,
+    `${monthCalls.length} ${monthCalls.length === 1 ? "call" : "calls"}`,
+    `${graded.length} scored${gradedDetail ? ` (${gradedDetail})` : ""}`,
+    `${skipped} too short to score`,
     ...(failed > 0 ? [`${failed} failed`] : []),
   ];
 
