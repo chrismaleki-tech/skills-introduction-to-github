@@ -13,7 +13,7 @@ const COMPARISONS = {
     summary:
       "Hyperbound is an AI sales role-play and coaching product. Its public pricing page lists a free plan and paid Practice and Perform plans sold through a demo, without published dollar prices.",
     erota:
-      "Erota Sales Intelligence publishes self-serve pricing: a 14-day free trial, Pro at $55 per seat per month, and Max at $100 per seat per month. Reps practice spoken calls and managers can grade uploaded real calls with the same rubric.",
+      "Erota Sales Intelligence publishes self-serve pricing: a 14-day free trial, Pro at $55 per seat per month, and Max at $100 per seat per month. Reps practice spoken calls and managers can grade uploaded real calls on the rubric for that call type.",
     check: "https://www.hyperbound.ai/pricing",
   },
   "second-nature": {
@@ -35,7 +35,7 @@ const COMPARISONS = {
     summary:
       "Yoodli offers AI role-plays for sales and broader communication practice, including feedback on delivery such as pacing and filler words, plus team analytics.",
     erota:
-      "Erota Sales Intelligence scores the sales conversation against MEDDIC, SPIN, Challenger, or a custom playbook, and uses that same rubric on uploaded real calls.",
+      "Erota Sales Intelligence scores practice on the rubric for that call type. An uploaded call with no call type uses the team's active rubric, which can be MEDDIC, SPIN, Challenger, or a custom playbook.",
     check: "https://yoodli.ai/solutions/sales-roleplay",
   },
 } as const;
@@ -96,7 +96,7 @@ export default async function ComparePage({ params }: { params: Promise<{ slug: 
         <h2 className="text-lg font-semibold">How to choose</h2>
         <p className="mt-2 text-muted">
           Compare the live products on the calls your team actually runs, whether pricing is public, and whether
-          practice and real-call review use the same scorecard. This page does not rank either product as best.
+          practice and a real call of the same type use the same scorecard. This page does not rank either product as best.
         </p>
       </section>
     </MarketingTopicPage>

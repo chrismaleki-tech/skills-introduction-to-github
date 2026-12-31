@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { prospectReply } from "@/lib/roleplay";
 import { currentUser } from "@/lib/session";
 import { parseCompanyProfile, parseMessages, parsePersona, type RoleplayMessage } from "@/lib/types";
+import { nextTurnId, normalizeMessages } from "@/lib/conversation-time";
 import { billingError } from "@/lib/billing";
 import { meterRoleplaySession, roleplayCutoffMessage } from "@/lib/usage";
 import { parseBuyerBrief } from "@/lib/grounded-roleplay";
@@ -43,8 +44,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const atMs = Date.now() - session.startedAt.getTime();
-  const repMessage: RoleplayMessage = { role: "rep", text, atMs };
-  const history = [...parseMessages(session.messagesJson), repMessage];
+  const prior = normalizeMessages(parseMessages(session.messagesJson));
+  const repMessage: RoleplayMessage = { id: nextTurnId(prior), role: "rep", text, atMs };
+  const history = [...prior, repMessage];
 
   const grounded = access.kind === "grounded";
   const historyJson = JSON.stringify(history);
@@ -102,7 +104,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   const replyAtMs = Date.now() - session.startedAt.getTime();
-  const prospectMessage: RoleplayMessage = { role: "prospect", text: reply, atMs: replyAtMs };
+  const prospectMessage: RoleplayMessage = {
+    id: nextTurnId(history),
+    role: "prospect",
+    text: reply,
+    atMs: replyAtMs,
+  };
   const data = { messagesJson: JSON.stringify([...history, prospectMessage]) };
   if (guardedSession) {
     const saved = await db.roleplaySession.updateMany({ where: { ...guardedSession, messagesJson: historyJson }, data });

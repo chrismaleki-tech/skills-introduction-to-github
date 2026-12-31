@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default function SignInPage() {
-  if (!isClerkEnabled()) redirect("/dashboard");
+  if (!isClerkEnabled()) redirect("/home");
   return (
     <ClerkRoot>
       <div className="flex min-h-[100dvh] w-full flex-col items-center justify-start gap-6 overflow-x-hidden bg-[linear-gradient(180deg,#f0f9fb_0%,#ffffff_45%)] px-3 py-4 sm:justify-center sm:px-4 sm:py-8">
@@ -23,7 +23,7 @@ export default function SignInPage() {
           routing="path"
           path="/sign-in"
           signUpUrl="/sign-up"
-          fallbackRedirectUrl="/dashboard"
+          fallbackRedirectUrl="/home"
           appearance={{
             layout: { logoPlacement: "none" },
             elements: {

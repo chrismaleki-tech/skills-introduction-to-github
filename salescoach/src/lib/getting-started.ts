@@ -56,7 +56,7 @@ export async function getGettingStartedSteps(user: {
       },
       {
         title: "Confirm your scoring rubric",
-        description: "Use the active rubric or customize a preset to match your sales process.",
+        description: "Call-type rubrics score practice and typed calls. The active rubric scores an uploaded call with no call type.",
         href: "/rubrics",
         action: "Review rubrics",
         complete: Boolean(user.org.activeMethodologyId),
@@ -117,9 +117,9 @@ export async function getGettingStartedSteps(user: {
     },
     {
       title: "Review your performance",
-      description: "See scores, skill trends, feedback, and open assignments in one place.",
-      href: "/me",
-      action: "View performance",
+      description: "See the skill that moved, the skill that is still weak, and one practice to start.",
+      href: "/home",
+      action: "Open Home",
       complete: roleplayCount > 0 || callCount > 0,
     },
   ];

@@ -2,8 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
-import { parseDimensions } from "@/lib/types";
-import { Card, EmptyState, LinkButton, PageHeader, ScoreBadge, Stat, fmtDate } from "@/components/ui";
+import { Card, EmptyState, PageHeader, ScoreBadge, Stat, fmtDate } from "@/components/ui";
 import { ChartLegend, TrendArrow, WeeklyTrendChart, type WeekPoint } from "@/components/dashboard/charts";
 import { SkillHeatmap, type HeatmapRow } from "@/components/dashboard/heatmap";
 import { GettingStartedChecklist } from "@/components/getting-started-checklist";
@@ -16,6 +15,7 @@ import {
   daysAgo,
   dimensionAverages,
   effectiveScore,
+  skillGroups,
   monthStart,
   prevMonthStart,
   roundOrNull,
@@ -25,7 +25,7 @@ import {
 
 export default async function DashboardPage() {
   const user = await currentUser();
-  if (!isManagerRole(user.role)) redirect("/me");
+  if (!isManagerRole(user.role)) redirect("/home");
 
   const now = new Date();
   const mStart = monthStart(now);
@@ -35,11 +35,8 @@ export default async function DashboardPage() {
   const last14 = daysAgo(now, 14);
   const earliest = new Date(Math.min(pStart.getTime(), trendStart.getTime(), last30.getTime()));
 
-  const [reps, methodology, grades, monthCalls, activeAssignments, gettingStartedSteps, trial] = await Promise.all([
-    db.user.findMany({ where: { orgId: user.orgId, role: "REP", removedAt: null }, orderBy: { name: "asc" } }),
-    user.org.activeMethodologyId
-      ? db.methodology.findUnique({ where: { id: user.org.activeMethodologyId } })
-      : Promise.resolve(null),
+  const [members, grades, monthCalls, activeAssignments, gettingStartedSteps, trial] = await Promise.all([
+    db.user.findMany({ where: { orgId: user.orgId, removedAt: null }, orderBy: { name: "asc" } }),
     // Time windows use the activity date (call date / role-play start), since
     // grade rows can be created later than the activity they score.
     db.grade.findMany({
@@ -51,6 +48,7 @@ export default async function DashboardPage() {
       include: {
         call: { select: { repId: true, prospectName: true, callDate: true } },
         roleplay: { select: { repId: true, startedAt: true, scenario: { select: { title: true } } } },
+        methodology: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: "asc" },
     }),
@@ -66,8 +64,13 @@ export default async function DashboardPage() {
     trialStatus(user.org),
   ]);
 
+  const reps = members.filter((member) => member.role === "REP");
   const repOf = (g: (typeof grades)[number]) => g.call?.repId ?? g.roleplay?.repId ?? null;
-  const repById = new Map(reps.map((r) => [r.id, r]));
+  const repById = new Map(members.map((member) => [member.id, member]));
+  const gradedPersonIds = new Set(grades.map((grade) => repOf(grade)).filter((id): id is string => Boolean(id)));
+  // Reps stay on the board. Anyone else appears once they have a graded call or role-play,
+  // so an admin practicing alone is not told the workspace has no graded activity.
+  const boardPeople = members.filter((member) => member.role === "REP" || gradedPersonIds.has(member.id));
 
   // ----- Stat row -----
   const monthGrades = grades.filter((g) => activityDate(g) >= mStart);
@@ -96,27 +99,40 @@ export default async function DashboardPage() {
   }
   const trendHasData = weeks.some((w) => w.call != null || w.roleplay != null);
 
-  // ----- Skill heatmap (last 30 days, active methodology dimensions) -----
-  const dims = methodology ? parseDimensions(methodology.dimensionsJson) : [];
+  // ----- Skill heatmaps (last 30 days), grouped by the rubric that scored the work -----
   const grades30 = grades.filter((g) => activityDate(g) >= last30);
-  const heatmapRows: HeatmapRow[] = reps.map((rep) => {
-    const repDims = dimensionAverages(grades30.filter((g) => repOf(g) === rep.id).map((g) => g.dimensionScoresJson));
-    return {
-      name: rep.name,
-      sub: rep.title,
-      href: `/team/${rep.id}`,
-      cells: dims.map((d) => repDims.get(d.key) ?? null),
-    };
-  });
-  const teamDims = dimensionAverages(grades30.filter((g) => repOf(g) != null).map((g) => g.dimensionScoresJson));
-  heatmapRows.push({
-    name: "Team average",
-    isAverage: true,
-    cells: dims.map((d) => teamDims.get(d.key) ?? null),
+  const heatmaps = skillGroups(
+    grades30.map((grade) => ({
+      subjectType: grade.subjectType,
+      dimensionScoresJson: grade.dimensionScoresJson,
+      personId: repOf(grade),
+      methodologyId: grade.methodology.id,
+      methodologyName: grade.methodology.name,
+    })),
+  ).map((group) => {
+    const people = boardPeople.filter((person) => group.grades.some((grade) => grade.personId === person.id));
+    const rows: HeatmapRow[] = people.map((person) => {
+      const personDims = dimensionAverages(
+        group.grades.filter((grade) => grade.personId === person.id).map((grade) => grade.dimensionScoresJson),
+      );
+      return {
+        name: person.name,
+        sub: person.role === "REP" ? person.title : person.role.toLowerCase(),
+        href: `/team/${person.id}`,
+        cells: group.dimensions.map((dimension) => personDims.get(dimension.key) ?? null),
+      };
+    });
+    const teamDims = dimensionAverages(group.grades.map((grade) => grade.dimensionScoresJson));
+    rows.push({
+      name: "Team average",
+      isAverage: true,
+      cells: group.dimensions.map((dimension) => teamDims.get(dimension.key) ?? null),
+    });
+    return { ...group, rows };
   });
 
   // ----- Leaderboard (this month, trend vs prior month) -----
-  const leaderboard = reps
+  const leaderboard = boardPeople
     .map((rep) => {
       const mine = monthGrades.filter((g) => repOf(g) === rep.id);
       const prior = prevGrades.filter((g) => repOf(g) === rep.id);
@@ -190,23 +206,37 @@ export default async function DashboardPage() {
       </Card>
 
       <Card title="Skill heatmap · last 30 days" className="mb-6">
-        {dims.length === 0 ? (
+        <p className="text-sm text-muted mb-4">
+          Practice and calls are averaged separately, on the rubric that scored them.
+        </p>
+        {heatmaps.length === 0 ? (
           <EmptyState
-            title="No active methodology"
-            hint="Pick an active rubric in Rubrics to unlock the per-dimension heatmap."
-            action={<LinkButton href="/rubrics">Choose a rubric</LinkButton>}
+            title="No skill scores in the last 30 days"
+            hint="Averages appear after a call or role-play is graded."
           />
-        ) : reps.length === 0 ? (
-          <EmptyState title="No reps on the team yet" />
         ) : (
-          <SkillHeatmap dimensions={dims.map((d) => ({ key: d.key, name: d.name }))} rows={heatmapRows} />
+          <div className="space-y-6">
+            {heatmaps.map((heatmap) => (
+              <div key={heatmap.id}>
+                <h3 className="text-sm font-medium mb-2">{heatmap.title}</h3>
+                <SkillHeatmap dimensions={heatmap.dimensions} rows={heatmap.rows} />
+              </div>
+            ))}
+          </div>
         )}
       </Card>
 
       <div className="grid lg:grid-cols-2 gap-6 mb-6">
         <Card title="Leaderboard · this month">
           {leaderboard.every((r) => r.score == null) ? (
-            <EmptyState title="No graded activity this month yet" />
+            <EmptyState
+              title="No graded activity this month yet"
+              hint={
+                reps.length === 0
+                  ? "The leaderboard lists designated reps, plus anyone else after they have a graded call or role-play. This workspace has no reps yet."
+                  : "Scores appear here after a rep's call or role-play is graded."
+              }
+            />
           ) : (
             <ul className="divide-y divide-line">
               {leaderboard.map((entry, i) => (
@@ -230,7 +260,14 @@ export default async function DashboardPage() {
 
         <Card title="Call coverage · this month">
           {coverage.every((c) => c.ingested === 0) ? (
-            <EmptyState title="No calls ingested this month" hint="Coverage shows how the sampling policy treated each rep's calls." />
+            <EmptyState
+              title={reps.length === 0 ? "No reps on the team yet" : "No calls ingested this month"}
+              hint={
+                reps.length === 0
+                  ? "Call coverage lists designated reps. Practice scores still appear in the graded role-play count and on My Performance."
+                  : "Coverage shows how the sampling policy treated each rep's calls."
+              }
+            />
           ) : (
             <ul className="divide-y divide-line">
               {coverage.map((c) => (

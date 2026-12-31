@@ -35,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       ? null
       : await trialStatus(user.org);
   const items: NavItem[] = [
+    { href: "/home", label: "Home" },
     { href: "/getting-started", label: "Getting Started" },
     ...(manager ? [{ href: "/dashboard", label: "Team Dashboard" }] : []),
     { href: "/me", label: "My Performance" },

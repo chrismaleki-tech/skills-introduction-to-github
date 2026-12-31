@@ -1,6 +1,7 @@
 import { db } from "./db";
 import { advanceAssignments } from "./assignments";
 import { rubricForCallType } from "./call-type-rubrics";
+import { resolveScoringRubric } from "./scoring-rubric";
 import { callTypeLabel, difficultyLabel } from "./scenario-options";
 import { gradeTranscript } from "./grading";
 import { decideSampling, durationBand, type RepMonthStats } from "./sampling";
@@ -14,11 +15,11 @@ import {
 } from "./usage";
 import { captureError } from "./monitoring";
 import { resolveRoleplayAccess, visibleGroundedRoleplay } from "./roleplay-access";
+import { normalizeMessages, segmentsFromTurns, turnsFromMessages, turnsFromSegments } from "./conversation-time";
 import type { AppUser } from "./session";
 import {
   EMPTY_COMPANY_PROFILE,
   parseCompanyProfile,
-  parseDimensions,
   parseIngestionPolicy,
   parseMessages,
   parsePersona,
@@ -116,9 +117,15 @@ export async function processCall(callId: string, input?: Partial<IngestCallInpu
     // Work out the transcript source first; none of this is paid work.
     let known: { segments: TranscriptSegment[]; engine: string } | null = null;
     if (call.transcript) {
-      known = { segments: parseSegments(call.transcript.segmentsJson), engine: call.transcript.engine };
+      known = {
+        segments: segmentsFromTurns(turnsFromSegments(parseSegments(call.transcript.segmentsJson))),
+        engine: call.transcript.engine,
+      };
     } else if (input?.providedTranscript) {
-      known = { segments: parseProvidedTranscript(input.providedTranscript), engine: "provided" };
+      known = {
+        segments: segmentsFromTurns(turnsFromSegments(parseProvidedTranscript(input.providedTranscript))),
+        engine: "provided",
+      };
     }
 
     const meter = meterSecondsForCall({
@@ -193,12 +200,16 @@ export async function gradeRoleplay(sessionId: string, user?: NonNullable<AppUse
       (session.customerBriefId !== null && access?.kind !== "grounded")) {
     throw new RoleplayAccessError();
   }
-  const messages = parseMessages(session.messagesJson);
-  const segments: TranscriptSegment[] = messages.map((m) => ({
-    speaker: m.role,
-    startSec: m.atMs / 1000,
-    endSec: m.atMs / 1000 + Math.max(2, m.text.split(/\s+/).length * 0.45),
-    text: m.text,
+  const messages = normalizeMessages(parseMessages(session.messagesJson));
+  const segments: TranscriptSegment[] = turnsFromMessages(messages).map((turn) => ({
+    turnId: turn.turnId,
+    speaker: turn.speaker,
+    startSec: turn.startMs == null ? Number.NaN : turn.startMs / 1000,
+    endSec:
+      turn.startMs == null
+        ? Number.NaN
+        : turn.startMs / 1000 + Math.max(2, turn.text.split(/\s+/).length * 0.45),
+    text: turn.text,
   }));
   if (!segments.length) throw new Error("Role-play has no transcript to grade.");
 
@@ -284,15 +295,16 @@ async function gradeSubject(args: {
   const methodologyId = args.methodologyId ?? org.activeMethodologyId;
   if (!methodologyId) throw new Error("No active methodology configured for this team.");
   const methodology = await db.methodology.findUniqueOrThrow({ where: { id: methodologyId } });
-  const callRubric = args.callType ? rubricForCallType(args.callType) : null;
+  const scoringRubric = resolveScoringRubric(args.callType, methodology);
+  if (!scoringRubric) throw new Error("No scoring rubric configured for this conversation.");
 
   const grounded = args.grounded;
   if (grounded && (await resolveRoleplayAccess(grounded.session, grounded.user)).kind !== "grounded") {
     throw new RoleplayAccessError();
   }
   const result = await gradeTranscript({
-    segments: args.segments,
-    dimensions: callRubric?.dimensions ?? parseDimensions(methodology.dimensionsJson),
+    segments: segmentsFromTurns(turnsFromSegments(args.segments)),
+    dimensions: scoringRubric.dimensions,
     company: grounded ? EMPTY_COMPANY_PROFILE : parseCompanyProfile(org.companyContext?.profileJson ?? "{}"),
     subjectType: args.subjectType,
     callType: args.callType,
@@ -353,10 +365,11 @@ async function gradeSubject(args: {
 }
 
 async function storeTranscript(callId: string, segments: TranscriptSegment[], engine: string) {
+  const stored = segmentsFromTurns(turnsFromSegments(segments));
   await db.transcript.create({
     data: {
       callId,
-      segmentsJson: JSON.stringify(segments),
+      segmentsJson: JSON.stringify(stored),
       fullText: segments.map((s) => `${s.speaker.toUpperCase()}: ${s.text}`).join("\n"),
       engine,
     },

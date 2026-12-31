@@ -14,13 +14,13 @@ export const dynamic = "force-dynamic";
 // invite (signing in again picks it up) or start a solo workspace of their own.
 
 export default async function RemovedPage() {
-  if (!isClerkEnabled()) redirect("/dashboard");
+  if (!isClerkEnabled()) redirect("/home");
   const { auth } = await import("@clerk/nextjs/server");
   const { userId } = await auth();
   if (!userId) redirect("/sign-in");
 
   const user = await db.user.findUnique({ where: { clerkId: userId }, include: { org: true } });
-  if (!user || !user.removedAt) redirect("/dashboard");
+  if (!user || !user.removedAt) redirect("/home");
 
   return (
     <ClerkRoot>

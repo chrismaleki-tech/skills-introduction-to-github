@@ -46,10 +46,11 @@ export const MARKETING_FAQ: FaqItem[] = [
     q: "What feedback will I receive?",
     a: (
       <>
-        A score for each skill in your team&apos;s methodology (MEDDIC, SPIN Selling, Challenger, Discovery
-        Call Fundamentals, or a custom rubric), an overall score, quote-backed strengths and improvements, and a
-        summary that takes the scenario&apos;s objective and difficulty into account. Feedback arrives after
-        you end the call; the prospect stays in character during it.
+        A score for each skill on the rubric for that call type, an overall score, quote-backed strengths and
+        improvements, and a summary that takes the scenario&apos;s objective and difficulty into account. An
+        uploaded call with no call type uses the team&apos;s active rubric, which can be MEDDIC, SPIN Selling,
+        Challenger, Discovery Call Fundamentals, or a custom rubric. Feedback arrives after you end the call;
+        the prospect stays in character during it.
       </>
     ),
   },

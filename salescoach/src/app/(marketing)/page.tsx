@@ -90,7 +90,7 @@ export default function MarketingHomePage() {
               </h2>
               <p className="mt-3 text-muted">
                 You talk; the prospect listens, answers what you actually said, and raises objections when they fit.
-                When you hang up, the call is scored against your team&apos;s methodology.
+                When you hang up, the call is scored on the rubric for that call type.
               </p>
             </div>
             <span className="inline-flex w-fit shrink-0 rounded-full border border-line bg-surface-2 px-3 py-1 text-xs font-semibold text-muted">
@@ -248,14 +248,15 @@ export default function MarketingHomePage() {
               Specific enough to change your next call
             </h2>
             <p className="mt-4 leading-relaxed text-muted">
-              After each session Erota scores the conversation against your team&apos;s methodology — MEDDIC, SPIN,
-              Challenger, discovery fundamentals, or your own rubric — and shows the moments behind each score, the
-              scenario&apos;s objective, and the difficulty you chose.
+              After each session Erota scores the conversation on the rubric for that call type and shows the moments
+              behind each score, the scenario&apos;s objective, and the difficulty you chose. An uploaded call with no
+              call type uses the team&apos;s active rubric, which can be MEDDIC, SPIN, Challenger, discovery
+              fundamentals, or your own rubric.
             </p>
             <p className="mt-4 leading-relaxed text-muted">
-              The same engine grades your real calls when you upload a recording or transcript, so practice and live
-              performance are measured the same way. Managers can assign the scenario that targets a gap and see
-              whether the skill improves.
+              The same engine grades your real calls when you upload a recording or transcript. A call with a known
+              type uses the same rubric as practice of that type. Managers can assign the scenario that targets a gap
+              and see whether the skill improves.
             </p>
           </div>
 
@@ -346,7 +347,7 @@ export default function MarketingHomePage() {
               <h3 className="mt-3 text-2xl font-semibold text-marketing-ink">Coach consistently, without sitting in on every call.</h3>
               <ul className="mt-5 space-y-3 text-sm text-muted">
                 <li className="flex gap-2"><Check /> Assign the scenario that targets each rep&apos;s gap</li>
-                <li className="flex gap-2"><Check /> One methodology for role-plays and real calls</li>
+                <li className="flex gap-2"><Check /> The same call-type rubric for practice and real calls</li>
                 <li className="flex gap-2"><Check /> Team dashboard with score trends and a skill heatmap</li>
                 <li className="flex gap-2"><Check /> Invite your team and manage seats from one place</li>
               </ul>

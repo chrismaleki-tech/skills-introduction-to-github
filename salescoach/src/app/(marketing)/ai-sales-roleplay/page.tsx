@@ -14,7 +14,7 @@ export default function AiSalesRoleplayPage() {
     <MarketingTopicPage
       eyebrow="Erota Sales Intelligence"
       title="AI sales role-play for the call you have next"
-      lede="Erota Sales Intelligence lets reps practice spoken sales conversations with AI prospects who push back, then scores the call against the team's methodology."
+      lede="Erota Sales Intelligence lets reps practice spoken sales conversations with AI prospects who push back, then scores the call on the rubric for that call type."
     >
       <section>
         <h2 className="text-lg font-semibold">What you can practice</h2>

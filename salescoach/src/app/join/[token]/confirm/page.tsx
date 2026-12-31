@@ -38,7 +38,7 @@ export default async function JoinConfirmPage({ params }: { params: Promise<{ to
               one.
             </p>
             <Link
-              href="/dashboard"
+              href="/home"
               className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold hover:bg-surface-2"
             >
               Go to my workspace
@@ -61,7 +61,7 @@ export default async function JoinConfirmPage({ params }: { params: Promise<{ to
             <div className="mt-6 flex flex-col gap-2">
               <JoinTeamButton token={token} orgName={target.orgName} />
               <Link
-                href="/dashboard"
+                href="/home"
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line px-4 text-sm font-semibold hover:bg-surface-2"
               >
                 Not now

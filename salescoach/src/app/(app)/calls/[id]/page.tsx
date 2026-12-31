@@ -2,8 +2,17 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
 import { parseSegments } from "@/lib/types";
+import {
+  conversationEndMs,
+  durationLabels,
+  segmentsFromTurns,
+  timelineWarnings,
+  turnsFromSegments,
+} from "@/lib/conversation-time";
 import { GradeView } from "@/components/grade-view";
+import { rubricFromStoredScores } from "@/lib/scoring-rubric";
 import { TranscriptView } from "@/components/transcript-view";
+import { ConversationFocus } from "@/components/conversation-focus";
 import { GradeNowButton } from "@/components/calls/grade-now-button";
 import { OverrideForm } from "@/components/calls/override-form";
 import { DeleteCallButton } from "@/components/calls/delete-call-button";
@@ -32,14 +41,30 @@ export default async function CallReviewPage({
   });
   if (!call || (!manager && call.repId !== user.id)) notFound();
 
-  const segments = call.transcript ? parseSegments(call.transcript.segmentsJson) : [];
+  const segments = call.transcript ? segmentsFromTurns(turnsFromSegments(parseSegments(call.transcript.segmentsJson))) : [];
+  const turns = turnsFromSegments(segments);
+  const transcriptMs = conversationEndMs(turns);
+  const recordedMs = Math.max(0, Math.round(call.durationSec)) * 1000;
+  const callLabels = durationLabels({
+    conversationMs: transcriptMs,
+    billedSec: call.meteredSec || call.durationSec,
+    recordedSec: call.durationSec,
+  });
+  const callWarnings = timelineWarnings(turns, recordedMs);
   const canGradeNow = !call.grade && (call.status === "INGESTED" || call.status === "SKIPPED");
+  const gradeMethodology = call.grade
+    ? await db.methodology.findUnique({ where: { id: call.grade.methodologyId }, select: { id: true, name: true } })
+    : null;
 
   return (
     <div>
       <PageHeader
         title={call.prospectName || "Unknown prospect"}
-        subtitle={`${call.rep.name} · ${fmtDateTime(call.callDate)} · ${call.callType.replaceAll("_", " ")} · ${call.direction} · ${fmtDuration(call.durationSec)} · via ${call.source.toLowerCase()}${
+        subtitle={`${call.rep.name} · ${fmtDateTime(call.callDate)} · ${call.callType.replaceAll("_", " ")} · ${call.direction} · Recording ${callLabels.recorded ?? "unavailable"}${
+          callLabels.conversation && callLabels.conversation !== callLabels.recorded
+            ? ` · Transcript ${callLabels.conversation}`
+            : ""
+        } · via ${call.source.toLowerCase()}${
           call.meterStatus === "SETTLED" || call.meterStatus === "RESERVED"
             ? ` · ${fmtDuration(call.meteredSec)} of call review${call.meterEstimated ? " (estimated from the transcript)" : ""}`
             : ""
@@ -67,10 +92,11 @@ export default async function CallReviewPage({
 
       {call.audioPath && (
         <Card title="Recording" className="mb-6">
-          <audio controls preload="none" src={`/api/calls/${call.id}/audio`} className="w-full" />
+          <audio id="conversation-audio" controls preload="none" src={`/api/calls/${call.id}/audio`} className="w-full" />
         </Card>
       )}
 
+      <ConversationFocus audioId={call.audioPath ? "conversation-audio" : undefined}>
       <div className="grid gap-6 xl:grid-cols-2 items-start">
         <div className="xl:sticky xl:top-8">
           {segments.length > 0 ? (
@@ -78,6 +104,7 @@ export default async function CallReviewPage({
               segments={segments}
               repName={call.rep.name}
               prospectName={call.prospectName || undefined}
+              warnings={callWarnings}
             />
           ) : (
             <Card title="Transcript">
@@ -92,7 +119,13 @@ export default async function CallReviewPage({
         <div className="space-y-6">
           {call.grade ? (
             <>
-              <GradeView grade={call.grade} />
+              <GradeView
+                grade={call.grade}
+                segments={segments}
+                repName={call.rep.name}
+                prospectName={call.prospectName || "Prospect"}
+                rubricName={rubricFromStoredScores(call.grade.dimensionScoresJson, gradeMethodology).name}
+              />
               {manager && (
                 <Card title="Manager override">
                   <OverrideForm
@@ -133,6 +166,7 @@ export default async function CallReviewPage({
           )}
         </div>
       </div>
+      </ConversationFocus>
     </div>
   );
 }

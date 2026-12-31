@@ -88,13 +88,20 @@ export interface TranscriptSegment {
   startSec: number;
   endSec: number;
   text: string;
+  /** Stable id within this conversation. Assigned on read when an older record has none. */
+  turnId?: string;
 }
 
 // ---------- Grades ----------
 
 export interface QuoteRef {
-  atSec: number;
+  /** Seconds on the conversation timeline. Null when the original turn could not be located. */
+  atSec: number | null;
   text: string;
+  /** Milliseconds on the same timeline. Preferred over atSec when present. */
+  atMs?: number | null;
+  turnId?: string;
+  speaker?: "rep" | "prospect";
 }
 
 export interface DimensionScore {
@@ -166,6 +173,8 @@ export interface RoleplayMessage {
   role: "rep" | "prospect";
   text: string;
   atMs: number; // ms since session start
+  /** Stable id within this session. Older records receive one when read. */
+  id?: string;
 }
 
 // ---------- Parse helpers ----------

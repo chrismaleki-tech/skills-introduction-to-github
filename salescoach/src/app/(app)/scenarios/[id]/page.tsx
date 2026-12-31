@@ -8,7 +8,8 @@ import { DeleteScenarioButton } from "@/components/roleplay/delete-scenario-butt
 import { DuplicateScenarioButton } from "@/components/roleplay/duplicate-scenario-button";
 import { DifficultyPill, fmtCallType } from "@/components/roleplay/difficulty-pill";
 import { StartSessionButton } from "@/components/roleplay/start-session-button";
-import { rubricForCallType } from "@/lib/call-type-rubrics";
+import { resolveScoringRubric } from "@/lib/scoring-rubric";
+import { RubricBrief } from "@/components/rubric-brief";
 import { voiceAvailable } from "@/lib/roleplay";
 import { startBlockReason } from "@/lib/usage";
 
@@ -20,7 +21,7 @@ export default async function ScenarioDetailPage({ params }: { params: Promise<{
   const scenario = await db.scenario.findUnique({
     where: { id },
     include: {
-      methodology: { select: { name: true } },
+      methodology: { select: { name: true, dimensionsJson: true } },
       roleplays: {
         where: manager ? {} : { repId: user.id },
         include: {
@@ -38,12 +39,13 @@ export default async function ScenarioDetailPage({ params }: { params: Promise<{
 
   const persona = parsePersona(scenario.personaJson);
   const winConditions = parseStringArray(scenario.winConditionsJson);
+  const scoringRubric = resolveScoringRubric(scenario.callType, scenario.methodology);
 
   return (
     <div>
       <PageHeader
         title={scenario.title}
-        subtitle={`${fmtCallType(scenario.callType)} · scored on the ${rubricForCallType(scenario.callType)?.name ?? scenario.methodology?.name ?? "team"} rubric`}
+        subtitle={`${fmtCallType(scenario.callType)} · scored on the ${scoringRubric?.name ?? "team"} rubric`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <DifficultyPill difficulty={scenario.difficulty} />
@@ -56,6 +58,10 @@ export default async function ScenarioDetailPage({ params }: { params: Promise<{
 
       <div className="grid lg:grid-cols-3 gap-6 items-start">
         <div className="lg:col-span-2 space-y-6">
+          {scoringRubric && (
+            <RubricBrief name={scoringRubric.name} dimensions={scoringRubric.dimensions} />
+          )}
+
           {(persona.situation || persona.objective || persona.offering) && (
             <Card title="The call">
               {persona.situation && <p className="text-sm">{persona.situation}</p>}

@@ -1,21 +1,57 @@
+"use client";
+
 import type { Grade } from "@prisma/client";
 import {
   parseDimensionScores,
   parseMechanics,
   parseStringArray,
   WORK_ON_NEXT_COUNT,
+  type QuoteRef,
+  type TranscriptSegment,
 } from "@/lib/types";
+import { reconcileStoredQuote, turnsFromSegments } from "@/lib/conversation-time";
+import { scoreBreakdown } from "@/lib/scoring-rubric";
 import { BandPill, Card, ScoreBadge } from "./ui";
+import { TimestampButton } from "./conversation-focus";
 
 // Shared grade scorecard, rendered identically for uploaded calls and
 // role-plays so both activity types read on the same 0-100 scale.
 
-export function GradeView({ grade }: { grade: Grade }) {
-  const dims = parseDimensionScores(grade.dimensionScoresJson);
+export function GradeView({
+  grade,
+  segments = [],
+  repName = "Rep",
+  prospectName = "Prospect",
+  rubricName,
+}: {
+  grade: Grade;
+  segments?: TranscriptSegment[];
+  repName?: string;
+  prospectName?: string;
+  rubricName?: string;
+}) {
+  const turns = turnsFromSegments(segments);
+  const dims = parseDimensionScores(grade.dimensionScoresJson).map((dimension) => ({
+    ...dimension,
+    quotes: dimension.quotes.map((quote) => reconcileStoredQuote(turns, quote)),
+  }));
   const mech = parseMechanics(grade.mechanicsJson);
   const strengths = parseStringArray(grade.strengthsJson);
   const nextUp = [...dims].filter((d) => d.score <= 3).sort((a, b) => a.score - b.score).slice(0, WORK_ON_NEXT_COUNT);
   const effective = grade.managerOverrideScore ?? grade.overallScore;
+  const breakdown = scoreBreakdown(dims);
+
+  const evidenceFor = (line: string): QuoteRef | undefined => {
+    const dimension = dims.find((item) => line.startsWith(`${item.name}:`));
+    if (!dimension) return undefined;
+    const repQuotes = dimension.quotes.filter(
+      (quote) => quote.speaker === "rep" && quote.turnId && quote.atMs != null,
+    );
+    const mentioned = repQuotes.filter((quote) => quote.text && line.includes(quote.text));
+    if (mentioned.length === 1) return mentioned[0];
+    if (mentioned.length === 0 && repQuotes.length === 1) return repQuotes[0];
+    return undefined;
+  };
 
   return (
     <div className="space-y-6">
@@ -45,6 +81,27 @@ export function GradeView({ grade }: { grade: Grade }) {
         )}
       </Card>
 
+      <Card title="How this score was calculated">
+        <p className="text-sm text-muted">
+          {rubricName ? `Scored on the ${rubricName} rubric. ` : ""}
+          {breakdown.explanation}
+        </p>
+        <ul className="mt-3 space-y-1.5 text-sm">
+          {breakdown.lines.map((line) => (
+            <li key={line.key} className="flex items-baseline justify-between gap-3">
+              <span>{line.name}</span>
+              <span className="tabular-nums text-muted">
+                {line.score}/5 · weight {line.weight} · {line.points} points
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm">
+          Overall score {breakdown.overall}
+          {grade.managerOverrideScore != null ? ` · manager override ${grade.managerOverrideScore}` : ""}
+        </p>
+      </Card>
+
       <Card title="Rubric dimensions">
         <div className="space-y-4">
           {dims.map((d) => (
@@ -60,10 +117,12 @@ export function GradeView({ grade }: { grade: Grade }) {
               {d.quotes.length > 0 && (
                 <div className="mt-2 space-y-1">
                   {d.quotes.map((q, i) => (
-                    <blockquote key={i} className="text-xs text-foreground/70 border-l-2 border-brand/50 pl-2 italic">
-                      <span className="text-muted not-italic mr-1.5 tabular-nums">{fmtTs(q.atSec)}</span>
-                      &ldquo;{q.text}&rdquo;
-                    </blockquote>
+                    <EvidenceQuote
+                      key={`${d.key}-${i}`}
+                      quote={q}
+                      repName={repName}
+                      prospectName={prospectName}
+                    />
                   ))}
                 </div>
               )}
@@ -75,12 +134,26 @@ export function GradeView({ grade }: { grade: Grade }) {
       <Card title="Strengths">
         <ul className="space-y-2 text-sm">
           {strengths.length === 0 && <li className="text-muted">None identified at 4+ this time.</li>}
-          {strengths.map((s, i) => (
-            <li key={i} className="flex gap-2">
-              <span className="text-emerald-700 shrink-0">+</span>
-              {s}
-            </li>
-          ))}
+          {strengths.map((s, i) => {
+            const evidence = evidenceFor(s);
+            return (
+              <li key={i} className="flex gap-2">
+                <span className="text-emerald-700 shrink-0">+</span>
+                <span>
+                  {evidence?.turnId && (
+                    <span className="mr-1.5">
+                      <TimestampButton
+                        turnId={evidence.turnId}
+                        startMs={evidence.atMs ?? null}
+                        speakerLabel={evidence.speaker === "prospect" ? prospectName : repName}
+                      />
+                    </span>
+                  )}
+                  {s}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </Card>
       <Card title="Work on next">
@@ -92,12 +165,19 @@ export function GradeView({ grade }: { grade: Grade }) {
               <li key={d.key}>
                 <div className="font-medium">{d.name}</div>
                 <p className="mt-1 text-muted">{d.rationale}</p>
-                {said && <p className="mt-2">You said: “{said.text.trim()}”</p>}
-                {d.betterLine?.trim() && (
-                  <div className="mt-2">
-                    <div className="font-medium">Practice this next time</div>
-                    <p className="mt-1 whitespace-pre-line">{d.betterLine.trim()}</p>
-                  </div>
+                {said && (
+                  <p className="mt-2">
+                    {said.turnId && said.atMs != null && (
+                      <span className="mr-1.5">
+                        <TimestampButton
+                          turnId={said.turnId}
+                          startMs={said.atMs}
+                          speakerLabel={said.speaker === "prospect" ? prospectName : repName}
+                        />
+                      </span>
+                    )}
+                    {said.speaker === "prospect" ? "Buyer said" : "You said"}: “{said.text.trim()}”
+                  </p>
                 )}
               </li>
             );
@@ -115,6 +195,29 @@ export function GradeView({ grade }: { grade: Grade }) {
         </div>
       </Card>
     </div>
+  );
+}
+
+function EvidenceQuote({
+  quote,
+  repName,
+  prospectName,
+}: {
+  quote: QuoteRef;
+  repName: string;
+  prospectName: string;
+}) {
+  const speakerLabel = quote.speaker === "prospect" ? prospectName : quote.speaker === "rep" ? repName : undefined;
+  return (
+    <blockquote className="text-xs text-foreground/70 border-l-2 border-brand/50 pl-2 italic">
+      {quote.turnId && quote.atMs != null && (
+        <span className="text-muted not-italic mr-1.5">
+          <TimestampButton turnId={quote.turnId} startMs={quote.atMs} speakerLabel={speakerLabel} />
+        </span>
+      )}
+      {speakerLabel && <span className="not-italic text-muted mr-1.5">{speakerLabel}:</span>}
+      &ldquo;{quote.text}&rdquo;
+    </blockquote>
   );
 }
 
@@ -138,10 +241,4 @@ function Mech({ label, value, warn }: { label: string; value: string; warn?: boo
       <div className="text-xs text-muted mt-0.5">{label}</div>
     </div>
   );
-}
-
-function fmtTs(sec: number): string {
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${String(s).padStart(2, "0")}`;
 }

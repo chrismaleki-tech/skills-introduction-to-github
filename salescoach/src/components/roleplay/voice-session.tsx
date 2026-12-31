@@ -133,7 +133,7 @@ export function VoiceRoleplay({
       [...turnsRef.current]
         .sort((a, b) => a.order - b.order)
         .filter((t) => t.text.trim())
-        .map(({ role, text, atMs }) => ({ role, text: text.trim(), atMs })),
+        .map(({ id, role, text, atMs }) => ({ id, role, text: text.trim(), atMs })),
     [],
   );
 
@@ -713,7 +713,7 @@ export function VoiceRoleplay({
     return (
       <RoleplayChat
         sessionId={sessionId}
-        initialMessages={orderedTurns.filter((t) => t.text.trim()).map(({ role, text, atMs }) => ({ role, text: text.trim(), atMs }))}
+        initialMessages={orderedTurns.filter((t) => t.text.trim()).map(({ id, role, text, atMs }) => ({ id, role, text: text.trim(), atMs }))}
         personaName={personaName}
         repName={repName}
         startedAtIso={startedAtIso}
