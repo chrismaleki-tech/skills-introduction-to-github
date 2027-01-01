@@ -14,6 +14,7 @@ import { scoreBreakdown } from "@/lib/scoring-rubric";
 import { BandPill, Card, ScoreBadge } from "./ui";
 import { formatPacificDateTime } from "@/lib/pacific-time";
 import { TimestampButton } from "./conversation-focus";
+import { RetryMomentButton } from "./roleplay/retry-moment-button";
 
 // Shared grade scorecard, rendered identically for uploaded calls and
 // role-plays so both activity types read on the same 0-100 scale.
@@ -24,12 +25,16 @@ export function GradeView({
   repName = "Rep",
   prospectName = "Prospect",
   rubricName,
+  retrySessionId,
+  retryableSkillKeys = [],
 }: {
   grade: Grade;
   segments?: TranscriptSegment[];
   repName?: string;
   prospectName?: string;
   rubricName?: string;
+  retrySessionId?: string;
+  retryableSkillKeys?: string[];
 }) {
   const turns = turnsFromSegments(segments);
   const dims = parseDimensionScores(grade.dimensionScoresJson).map((dimension) => ({
@@ -185,6 +190,9 @@ export function GradeView({
                     <div className="font-medium">What you can say next time</div>
                     <p className="mt-1 whitespace-pre-line">{d.betterLine.trim()}</p>
                   </div>
+                )}
+                {retrySessionId && retryableSkillKeys.includes(d.key) && (
+                  <RetryMomentButton sessionId={retrySessionId} skillKey={d.key} />
                 )}
               </li>
             );

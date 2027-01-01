@@ -14,12 +14,16 @@ export function RoleplayChat({
   personaName,
   repName,
   startedAtIso,
+  minRepTurns = 2,
+  retry = false,
 }: {
   sessionId: string;
   initialMessages: RoleplayMessage[];
   personaName: string;
   repName: string;
   startedAtIso: string;
+  minRepTurns?: number;
+  retry?: boolean;
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState<RoleplayMessage[]>(initialMessages);
@@ -221,14 +225,18 @@ export function RoleplayChat({
         <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
           <p className="text-xs text-muted">
             {cutoff
-              ? repTurns < 2
-                ? "The session ended before it could be scored. Two of your turns are needed."
+              ? repTurns < minRepTurns
+                ? retry
+                  ? "The session ended before you said the moment again."
+                  : "The session ended before it could be scored. Two of your turns are needed."
                 : "The session has ended. Get your feedback below."
-              : repTurns < 2
-                ? "Scoring unlocks after two of your turns."
+              : repTurns < minRepTurns
+                ? retry
+                  ? "Scoring unlocks after you say this moment again."
+                  : "Scoring unlocks after two of your turns."
                 : "End whenever the conversation reaches a natural close."}
           </p>
-          <Button className="w-full sm:w-auto" variant="secondary" onClick={() => void endSession()} disabled={sending || ending || repTurns < 2}>
+          <Button className="w-full sm:w-auto" variant="secondary" onClick={() => void endSession()} disabled={sending || ending || repTurns < minRepTurns}>
             {ending ? "Scoring..." : "End session and get your score"}
           </Button>
         </div>

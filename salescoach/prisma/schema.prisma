@@ -245,6 +245,12 @@ model RoleplaySession {
   customerBriefId String?
   customerBrief   CustomerBrief? @relation(fields: [orgId, customerBriefId], references: [orgId, id])
 
+  // A retry keeps the conversation before one weak moment and scores only that skill.
+  retryOfId         String?
+  retrySkillKey     String?
+  retrySkillName    String?
+  retryContextCount Int     @default(0)
+
   mode         String    @default("TEXT") // TEXT | VOICE
   status       String    @default("ACTIVE") // ACTIVE | COMPLETED | GRADED | FAILED
   // JSON: RoleplayMessage[] ({ role: "rep"|"prospect", text, atMs })

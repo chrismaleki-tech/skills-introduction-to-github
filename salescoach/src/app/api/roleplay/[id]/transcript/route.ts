@@ -5,6 +5,7 @@ import { parseMessages, type RoleplayMessage } from "@/lib/types";
 import { cleanTurnId, normalizeMessages, positionalTurnId } from "@/lib/conversation-time";
 import { meterRoleplaySession, roleplayCutoffMessage } from "@/lib/usage";
 import { resolveRoleplayAccess, visibleGroundedRoleplay } from "@/lib/roleplay-access";
+import { mergeRetryTranscript } from "@/lib/retry-moment";
 
 // Voice sessions run peer-to-peer between the browser and OpenAI, so the
 // browser is the only party holding the transcript. It posts snapshots here
@@ -81,7 +82,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } else {
     const incoming = body.messages === undefined ? [] : normalize(body.messages);
     if (!incoming) return NextResponse.json({ error: "messages must be an array of transcript turns" }, { status: 400 });
-    merged = incoming.length >= existing.length ? incoming : existing;
+    merged = session.retryOfId
+      ? mergeRetryTranscript(existing, incoming, session.retryContextCount)
+      : incoming.length >= existing.length
+        ? incoming
+        : existing;
     await db.roleplaySession.update({
       where: { id },
       data: {

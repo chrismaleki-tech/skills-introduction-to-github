@@ -223,6 +223,8 @@ export async function gradeRoleplay(sessionId: string, user?: NonNullable<AppUse
       callType: session.scenario.callType,
       methodologyId: session.scenario.methodologyId ?? undefined,
       grounded: { user, session, briefId: access.brief.id, objective: access.brief.objective },
+      retrySkillKey: session.retrySkillKey ?? undefined,
+      retrySkillName: session.retrySkillName ?? undefined,
     });
     // Private practice must not change a team assignment's observable progress.
     return;
@@ -252,9 +254,14 @@ export async function gradeRoleplay(sessionId: string, user?: NonNullable<AppUse
     callType: session.scenario.callType,
     scenarioContext,
     methodologyId: session.scenario.methodologyId ?? undefined,
+    retrySkillKey: session.retrySkillKey ?? undefined,
+    retrySkillName: session.retrySkillName ?? undefined,
   });
   await db.roleplaySession.update({ where: { id: sessionId }, data: { status: "GRADED" } });
-  await advanceAssignments({ repId: session.repId, type: "ROLEPLAY", scenarioId: session.scenarioId });
+  // A retry is practice on one skill. It does not count as finishing an assignment.
+  if (!session.retryOfId) {
+    await advanceAssignments({ repId: session.repId, type: "ROLEPLAY", scenarioId: session.scenarioId });
+  }
 }
 
 function difficultyGradingNote(d: string, callType: string): string {
@@ -282,6 +289,8 @@ async function gradeSubject(args: {
   callType?: string;
   scenarioContext?: string;
   methodologyId?: string;
+  retrySkillKey?: string;
+  retrySkillName?: string;
   grounded?: {
     user: NonNullable<AppUser>;
     session: Parameters<typeof resolveRoleplayAccess>[0] & { messagesJson: string };
@@ -298,6 +307,12 @@ async function gradeSubject(args: {
   const methodology = await db.methodology.findUniqueOrThrow({ where: { id: methodologyId } });
   const scoringRubric = resolveScoringRubric(args.callType, methodology);
   if (!scoringRubric) throw new Error("No scoring rubric configured for this conversation.");
+  const dimensions = args.retrySkillKey
+    ? scoringRubric.dimensions.filter((dimension) => dimension.key === args.retrySkillKey)
+    : scoringRubric.dimensions;
+  if (args.retrySkillKey && dimensions.length !== 1) {
+    throw new Error("This retry skill is not on the scorecard for this conversation.");
+  }
 
   const grounded = args.grounded;
   if (grounded && (await resolveRoleplayAccess(grounded.session, grounded.user)).kind !== "grounded") {
@@ -305,13 +320,17 @@ async function gradeSubject(args: {
   }
   const result = await gradeTranscript({
     segments: segmentsFromTurns(turnsFromSegments(args.segments)),
-    dimensions: scoringRubric.dimensions,
+    dimensions,
     company: grounded ? EMPTY_COMPANY_PROFILE : parseCompanyProfile(org.companyContext?.profileJson ?? "{}"),
     subjectType: args.subjectType,
     callType: args.callType,
     scenarioContext: args.scenarioContext,
     practiceObjective: grounded?.objective,
   });
+
+  const summary = args.retrySkillName
+    ? `This retry was scored on ${args.retrySkillName}.`
+    : result.summary;
 
   const data = {
     orgId: args.orgId,
@@ -322,7 +341,7 @@ async function gradeSubject(args: {
     band: result.band,
     strengthsJson: JSON.stringify(result.strengths),
     improvementsJson: JSON.stringify(result.improvements),
-    summary: result.summary,
+    summary,
     mechanicsJson: JSON.stringify(result.mechanics),
     gradedBy: result.gradedBy,
   };

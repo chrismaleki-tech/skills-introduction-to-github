@@ -45,7 +45,11 @@ export default async function MePage() {
         subtitle="Your scores, skill breakdown, and open practice assignments."
       />
 
-      <GettingStartedChecklist steps={gettingStartedSteps} compact manager={isManagerRole(user.role)} />
+      <RepDetail repId={user.id} orgId={user.orgId} selfView={true} showAssignments={false} />
+
+      <div className="mt-6">
+        <GettingStartedChecklist steps={gettingStartedSteps} compact manager={isManagerRole(user.role)} />
+      </div>
 
       <div className="space-y-6 mb-6">
         {trial && <TrialStatusCard status={trial} manager={isManagerRole(user.role)} />}
@@ -104,8 +108,6 @@ export default async function MePage() {
           </div>
         )}
       </div>
-
-      <RepDetail repId={user.id} orgId={user.orgId} selfView={true} showAssignments={false} />
     </div>
   );
 }
