@@ -4,6 +4,7 @@ import { gradeRoleplay, RoleplayAccessError } from "@/lib/pipeline";
 import { currentUser } from "@/lib/session";
 import { resolveRoleplayAccess, visibleGroundedRoleplay } from "@/lib/roleplay-access";
 import { parseMessages } from "@/lib/types";
+import { newRepTurnCount } from "@/lib/retry-moment";
 import { meterRoleplaySession } from "@/lib/usage";
 
 // End a session and grade it. Idempotent: an already-COMPLETED session is
@@ -33,12 +34,22 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   }
   if (access.kind === "grounded" && session.status === "GRADED") return groundedScore(id, user);
 
-  const repTurns = parseMessages(session.messagesJson).filter((m) => m.role === "rep").length;
-  if (repTurns < 2) {
-    return NextResponse.json(
-      { error: "Have the conversation before scoring. Send at least two messages." },
-      { status: 422 },
-    );
+  const messages = parseMessages(session.messagesJson);
+  if (session.retryOfId) {
+    if (newRepTurnCount(messages, session.retryContextCount) < 1) {
+      return NextResponse.json(
+        { error: "Say the moment again before scoring this retry." },
+        { status: 422 },
+      );
+    }
+  } else {
+    const repTurns = messages.filter((m) => m.role === "rep").length;
+    if (repTurns < 2) {
+      return NextResponse.json(
+        { error: "Have the conversation before scoring. Send at least two messages." },
+        { status: 422 },
+      );
+    }
   }
 
   if (session.status === "ACTIVE") {

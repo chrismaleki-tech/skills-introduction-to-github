@@ -22,6 +22,8 @@ import {
   weakestDimension,
   weekMonday,
 } from "@/components/dashboard/insights";
+import { pickPracticeScenario } from "@/lib/coaching-home";
+import { AssignPracticeButton } from "@/components/dashboard/assign-practice-button";
 
 export default async function DashboardPage() {
   const user = await currentUser();
@@ -35,7 +37,7 @@ export default async function DashboardPage() {
   const last14 = daysAgo(now, 14);
   const earliest = new Date(Math.min(pStart.getTime(), trendStart.getTime(), last30.getTime()));
 
-  const [members, grades, monthCalls, activeAssignments, gettingStartedSteps, trial] = await Promise.all([
+  const [members, grades, monthCalls, activeAssignments, gettingStartedSteps, trial, scenarios] = await Promise.all([
     db.user.findMany({ where: { orgId: user.orgId, removedAt: null }, orderBy: { name: "asc" } }),
     // Time windows use the activity date (call date / role-play start), since
     // grade rows can be created later than the activity they score.
@@ -46,8 +48,8 @@ export default async function DashboardPage() {
         OR: [{ call: { callDate: { gte: earliest } } }, { roleplay: { startedAt: { gte: earliest }, customerBriefId: null } }],
       },
       include: {
-        call: { select: { repId: true, prospectName: true, callDate: true } },
-        roleplay: { select: { repId: true, startedAt: true, scenario: { select: { title: true } } } },
+        call: { select: { repId: true, prospectName: true, callDate: true, callType: true } },
+        roleplay: { select: { repId: true, startedAt: true, retryOfId: true, scenarioId: true, scenario: { select: { title: true, callType: true } } } },
         methodology: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: "asc" },
@@ -62,7 +64,13 @@ export default async function DashboardPage() {
     }),
     getGettingStartedSteps(user),
     trialStatus(user.org),
+    db.scenario.findMany({
+      where: { orgId: user.orgId },
+      select: { id: true, title: true, callType: true },
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
+  const fullScore = (g: (typeof grades)[number]) => !g.roleplay?.retryOfId;
 
   const reps = members.filter((member) => member.role === "REP");
   const repOf = (g: (typeof grades)[number]) => g.call?.repId ?? g.roleplay?.repId ?? null;
@@ -73,8 +81,8 @@ export default async function DashboardPage() {
   const boardPeople = members.filter((member) => member.role === "REP" || gradedPersonIds.has(member.id));
 
   // ----- Stat row -----
-  const monthGrades = grades.filter((g) => activityDate(g) >= mStart);
-  const prevGrades = grades.filter((g) => activityDate(g) >= pStart && activityDate(g) < mStart);
+  const monthGrades = grades.filter((g) => activityDate(g) >= mStart && fullScore(g));
+  const prevGrades = grades.filter((g) => activityDate(g) >= pStart && activityDate(g) < mStart && fullScore(g));
   const teamAvg = roundOrNull(avg(monthGrades.map(effectiveScore)));
   const prevAvg = roundOrNull(avg(prevGrades.map(effectiveScore)));
   const avgDelta =
@@ -90,7 +98,7 @@ export default async function DashboardPage() {
   for (let i = 7; i >= 0; i--) {
     const ws = daysAgo(weekMonday(now), i * 7);
     const we = new Date(ws.getTime() + 7 * 86400000);
-    const inWeek = grades.filter((g) => activityDate(g) >= ws && activityDate(g) < we);
+    const inWeek = grades.filter((g) => activityDate(g) >= ws && activityDate(g) < we && fullScore(g));
     weeks.push({
       label: fmtDate(ws),
       call: avg(inWeek.filter((g) => g.subjectType === "CALL").map(effectiveScore)),
@@ -162,7 +170,7 @@ export default async function DashboardPage() {
 
   // ----- Needs coaching (last 14 days, effective score < 60) -----
   const needsCoachingAll = grades
-    .filter((g) => activityDate(g) >= last14 && effectiveScore(g) < 60 && repOf(g) != null)
+    .filter((g) => activityDate(g) >= last14 && effectiveScore(g) < 60 && repOf(g) != null && fullScore(g))
     .sort((a, b) => activityDate(b).getTime() - activityDate(a).getTime());
   const NEEDS_COACHING_LIMIT = 15;
   const needsCoaching = needsCoachingAll.slice(0, NEEDS_COACHING_LIMIT);
@@ -310,6 +318,7 @@ export default async function DashboardPage() {
                 <th className="pb-2 font-medium">Type</th>
                 <th className="pb-2 font-medium">Score</th>
                 <th className="pb-2 font-medium">Lowest skill</th>
+                <th className="pb-2 font-medium">Practice</th>
                 <th className="pb-2" />
               </tr>
             </thead>
@@ -318,6 +327,12 @@ export default async function DashboardPage() {
                 const rep = repById.get(repOf(g) ?? "");
                 const weakest = weakestDimension(g.dimensionScoresJson);
                 const href = g.callId ? `/calls/${g.callId}` : `/roleplay/${g.roleplayId}`;
+                const repId = repOf(g);
+                const scenario = g.roleplay
+                  ? scenarios.find((item) => item.id === g.roleplay?.scenarioId) ?? null
+                  : g.call?.callType
+                    ? pickPracticeScenario(scenarios, g.call.callType)
+                    : null;
                 return (
                   <tr key={g.id}>
                     <td className="py-2.5 font-medium">{rep?.name ?? "Unknown rep"}</td>
@@ -328,6 +343,17 @@ export default async function DashboardPage() {
                     </td>
                     <td className="py-2.5 text-muted">
                       {weakest ? `${weakest.name} (${weakest.score}/5)` : "–"}
+                    </td>
+                    <td className="py-2.5 text-right">
+                      {repId && scenario ? (
+                        <AssignPracticeButton
+                          assignedToId={repId}
+                          scenarioId={scenario.id}
+                          note={weakest ? `Practice ${weakest.name} after a score below 60.` : "Practice after a score below 60."}
+                        />
+                      ) : (
+                        <span className="text-xs text-muted">No matching scenario</span>
+                      )}
                     </td>
                     <td className="py-2.5 text-right">
                       <Link href={href} className="text-brand hover:underline text-xs font-medium">

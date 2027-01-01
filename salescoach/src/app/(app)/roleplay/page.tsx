@@ -32,6 +32,8 @@ export default async function RoleplayPage() {
         startedAt: true,
         status: true,
         scenario: { select: { title: true } },
+        retryOfId: true,
+        retrySkillName: true,
         customerBrief: { select: { title: true } },
         rep: { select: { name: true } },
         grade: { select: { overallScore: true, managerOverrideScore: true, gradedBy: true } },
@@ -163,6 +165,7 @@ export default async function RoleplayPage() {
                       <td className="px-5 py-3">
                         <Link href={`/roleplay/${s.id}`} prefetch={s.customerBrief ? false : undefined} className="hover:text-brand transition-colors">
                           {s.customerBrief?.title ?? s.scenario.title}
+                          {s.retryOfId ? ` · Retry${s.retrySkillName ? ` of ${s.retrySkillName}` : ""}` : ""}
                         </Link>
                       </td>
                       <td className="px-5 py-3 text-muted">{s.mode === "VOICE" ? "Voice" : "Text"}</td>

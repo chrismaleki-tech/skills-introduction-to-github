@@ -4,6 +4,7 @@ import { prospectReply } from "@/lib/roleplay";
 import { currentUser } from "@/lib/session";
 import { parseCompanyProfile, parseMessages, parsePersona, type RoleplayMessage } from "@/lib/types";
 import { nextTurnId, normalizeMessages } from "@/lib/conversation-time";
+import { nextMessageAtMs } from "@/lib/retry-moment";
 import { billingError } from "@/lib/billing";
 import { meterRoleplaySession, roleplayCutoffMessage } from "@/lib/usage";
 import { parseBuyerBrief } from "@/lib/grounded-roleplay";
@@ -43,8 +44,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     );
   }
 
-  const atMs = Date.now() - session.startedAt.getTime();
   const prior = normalizeMessages(parseMessages(session.messagesJson));
+  const atMs = nextMessageAtMs(prior, session.startedAt);
   const repMessage: RoleplayMessage = { id: nextTurnId(prior), role: "rep", text, atMs };
   const history = [...prior, repMessage];
 
@@ -103,7 +104,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     );
   }
 
-  const replyAtMs = Date.now() - session.startedAt.getTime();
+  const replyAtMs = nextMessageAtMs(history, session.startedAt);
   const prospectMessage: RoleplayMessage = {
     id: nextTurnId(history),
     role: "prospect",

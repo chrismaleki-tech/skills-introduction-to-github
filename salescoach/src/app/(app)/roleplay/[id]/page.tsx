@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { currentUser } from "@/lib/session";
-import { parseMessages, parsePersona, parseStringArray } from "@/lib/types";
+import { parseDimensionScores, parseMessages, parsePersona, parseStringArray } from "@/lib/types";
 import {
   conversationEndMs,
   durationLabels,
@@ -24,6 +24,7 @@ import { buyerIdentity, parseBuyerBrief, practiceObjective } from "@/lib/grounde
 import { resolveRoleplayAccess } from "@/lib/roleplay-access";
 import { resolveScoringRubric, rubricFromStoredScores } from "@/lib/scoring-rubric";
 import { RubricBrief } from "@/components/rubric-brief";
+import { retryContext } from "@/lib/retry-moment";
 
 export default async function RoleplaySessionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -99,17 +100,32 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
   // --- ACTIVE, owned by the current user: live call (voice) or chat (text) ---
   if (session.status === "ACTIVE" && isOwner) {
     const voice = session.mode === "VOICE" && voiceAvailable();
+    const retry = Boolean(session.retryOfId);
+    const contextTurns = retry ? messages.slice(0, session.retryContextCount) : [];
+    const minRepTurns = retry
+      ? contextTurns.filter((message) => message.role === "rep").length + 1
+      : 2;
+    const timelineOffsetMs = retry
+      ? contextTurns.reduce((max, message) => Math.max(max, message.atMs || 0), 0)
+      : 0;
     return (
       <div>
         <PageHeader
           title={title}
           subtitle={
-            voice
-              ? "You are the rep, the AI is the prospect — it's a live call, so just talk."
-              : "You are the rep, the AI is the prospect — start with your opener."
+            retry
+              ? `Retry of ${session.retrySkillName ?? "one skill"}. The earlier conversation is kept. Say that moment again.`
+              : voice
+                ? "You are the rep, the AI is the prospect — it's a live call, so just talk."
+                : "You are the rep, the AI is the prospect — start with your opener."
           }
           actions={<StatusPill status={session.status} />}
         />
+        {retry && (
+          <p className="mb-6 rounded-xl border border-brand/30 bg-brand/5 px-4 py-3 text-sm">
+            This is a retry. The conversation before the weak moment stays as it was. Only {session.retrySkillName ?? "that skill"} is scored, and this retry does not count as a full practice call.
+          </p>
+        )}
         {briefing}
         {voice ? (
           <VoiceRoleplay
@@ -121,6 +137,9 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
             personaCompany={persona.company}
             repName={user.name}
             startedAtIso={session.startedAt.toISOString()}
+            minRepTurns={minRepTurns}
+            timelineOffsetMs={timelineOffsetMs}
+            retry={retry}
           />
         ) : (
           <RoleplayChat
@@ -129,6 +148,8 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
             personaName={persona.name}
             repName={user.name}
             startedAtIso={session.startedAt.toISOString()}
+            minRepTurns={minRepTurns}
+            retry={retry}
           />
         )}
       </div>
@@ -228,6 +249,14 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
               repName={session.rep.name}
               prospectName={persona.name}
               rubricName={rubricFromStoredScores(session.grade.dimensionScoresJson, session.grade.methodology).name}
+              retrySessionId={isOwner && !session.retryOfId ? session.id : undefined}
+              retryableSkillKeys={
+                isOwner && !session.retryOfId
+                  ? parseDimensionScores(session.grade.dimensionScoresJson)
+                      .filter((dimension) => dimension.score <= 3 && retryContext(messages, dimension))
+                      .map((dimension) => dimension.key)
+                  : []
+              }
             />
           </>
         )}

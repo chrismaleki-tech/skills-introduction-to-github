@@ -53,6 +53,9 @@ export function VoiceRoleplay({
   personaCompany,
   repName,
   startedAtIso,
+  minRepTurns = 2,
+  timelineOffsetMs = 0,
+  retry = false,
 }: {
   sessionId: string;
   grounded?: boolean;
@@ -62,6 +65,9 @@ export function VoiceRoleplay({
   personaCompany?: string;
   repName: string;
   startedAtIso: string;
+  minRepTurns?: number;
+  timelineOffsetMs?: number;
+  retry?: boolean;
 }) {
   const router = useRouter();
   const startedAtMs = useMemo(() => new Date(startedAtIso).getTime(), [startedAtIso]);
@@ -150,7 +156,7 @@ export function VoiceRoleplay({
             id,
             role,
             order: orderRef.current++,
-            atMs: Math.max(0, Date.now() - startedAtMs),
+            atMs: timelineOffsetMs + Math.max(0, Date.now() - startedAtMs),
             text: patch.text ?? patch.append ?? "",
             final: patch.final ?? false,
           };
@@ -166,7 +172,7 @@ export function VoiceRoleplay({
         return next;
       });
     },
-    [startedAtMs],
+    [startedAtMs, timelineOffsetMs],
   );
 
   // --- Teardown -----------------------------------------------------------------
@@ -209,7 +215,7 @@ export function VoiceRoleplay({
   // Grade what was captured after the server ended the call for us. The
   // transcript is already saved; /end grades a COMPLETED session as-is.
   const finishAfterCutoff = useCallback(async () => {
-    const enough = messagesForServer().filter((m) => m.role === "rep").length >= 2;
+    const enough = messagesForServer().filter((m) => m.role === "rep").length >= minRepTurns;
     if (!enough) {
       setEnding("notEnough");
       return;
@@ -228,7 +234,7 @@ export function VoiceRoleplay({
       }
     } catch {}
     setEnding(null);
-  }, [closePrivateAccess, grounded, messagesForServer, router, sessionId]);
+  }, [closePrivateAccess, grounded, messagesForServer, minRepTurns, router, sessionId]);
 
   const syncNow = useCallback(
     async (opts: { keepalive?: boolean; heartbeat?: boolean } = {}): Promise<boolean> => {
@@ -433,7 +439,10 @@ export function VoiceRoleplay({
     }
     // No per-response instructions here. Those replace the session prompt,
     // which is where the scenario and the live-call behavior live.
-    sendEvent({ type: "response.create" });
+    const last = history[history.length - 1];
+    // A retry ends on the buyer's line. Asking the prospect to speak again
+    // would skip the moment the rep is here to say.
+    if (!last || last.role === "rep") sendEvent({ type: "response.create" });
   }, [messagesForServer, sendEvent]);
 
   // --- Connect ----------------------------------------------------------------------
@@ -615,7 +624,7 @@ export function VoiceRoleplay({
     setState("ended");
     if (grounded) await privateTurns.current;
     if (privateAccessLost.current) return;
-    const enough = messagesForServer().filter((m) => m.role === "rep").length >= 2;
+    const enough = messagesForServer().filter((m) => m.role === "rep").length >= minRepTurns;
     if (!enough) {
       await syncNow({ keepalive: true, heartbeat: true });
       setEnding("notEnough");
@@ -654,7 +663,7 @@ export function VoiceRoleplay({
       setEnding(null);
       setState("idle");
     }
-  }, [closePrivateAccess, cutoff, ending, grounded, hangUp, messagesForServer, router, sessionId, syncNow]);
+  }, [closePrivateAccess, cutoff, ending, grounded, hangUp, messagesForServer, minRepTurns, router, sessionId, syncNow]);
 
   const sendTyped = useCallback(() => {
     const text = typed.trim();
@@ -717,6 +726,8 @@ export function VoiceRoleplay({
         personaName={personaName}
         repName={repName}
         startedAtIso={startedAtIso}
+        minRepTurns={minRepTurns}
+        retry={retry}
       />
     );
   }
@@ -759,7 +770,7 @@ export function VoiceRoleplay({
         <StateOrb state={state} muted={muted} userSpeaking={userSpeaking} personaName={personaName} />
         <div className="text-center">
           <div className="text-base font-medium">{stateTitle(state, muted, userSpeaking, personaName, ending)}</div>
-          <p className="mt-1 max-w-md text-sm text-muted">{stateHint(state, muted, ending, cutoff !== null)}</p>
+          <p className="mt-1 max-w-md text-sm text-muted">{stateHint(state, muted, ending, cutoff !== null, minRepTurns)}</p>
         </div>
 
         {needsTap && inCall && (
@@ -816,7 +827,7 @@ export function VoiceRoleplay({
               </Button>
               <Button variant="danger" onClick={() => void endCall()} disabled={ending !== null} className="sm:min-w-44">
                 <PhoneOffIcon />
-                {repTurns >= 2 ? "End call and get your score" : "End call"}
+                {repTurns >= minRepTurns ? "End call and get your score" : "End call"}
               </Button>
             </>
           )}
@@ -936,10 +947,18 @@ function stateTitle(
   }
 }
 
-function stateHint(state: CallState, muted: boolean, ending: "grading" | "notEnough" | null, cutoff = false): string {
+function stateHint(state: CallState, muted: boolean, ending: "grading" | "notEnough" | null, cutoff = false, minRepTurns = 2): string {
   if (ending === "grading") return "Saving the transcript and scoring the call.";
-  if (ending === "notEnough" && cutoff) return "Scoring needs at least two of your turns, so this short call was saved without a score.";
-  if (ending === "notEnough") return "Scoring needs at least two of your turns. Resume the call to keep going, or come back later. The session stays open.";
+  if (ending === "notEnough" && cutoff) {
+    return minRepTurns <= 1
+      ? "Scoring needs you to say the moment again, so this short retry was saved without a score."
+      : "Scoring needs at least two of your turns, so this short call was saved without a score.";
+  }
+  if (ending === "notEnough") {
+    return minRepTurns <= 1
+      ? "Scoring needs you to say the moment again. Resume the call to keep going, or come back later. The session stays open."
+      : "Scoring needs at least two of your turns. Resume the call to keep going, or come back later. The session stays open.";
+  }
   switch (state) {
     case "idle":
       return "You'll be asked for microphone access. Headphones give the cleanest audio; speak naturally and feel free to interrupt.";

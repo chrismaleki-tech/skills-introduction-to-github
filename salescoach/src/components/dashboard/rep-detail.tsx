@@ -43,7 +43,7 @@ export async function RepDetail({
       },
       include: {
         call: { select: { repId: true, prospectName: true, callType: true, callDate: true } },
-        roleplay: { select: { repId: true, startedAt: true, scenario: { select: { title: true } } } },
+        roleplay: { select: { repId: true, startedAt: true, retryOfId: true, retrySkillName: true, scenario: { select: { title: true } } } },
         methodology: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: "desc" },
@@ -62,13 +62,14 @@ export async function RepDetail({
   const whose = selfView ? "your" : "this rep's";
 
   // Month summary vs team
-  const repMonth = repGrades.filter((g) => activityDate(g) >= mStart);
-  const teamMonth = orgGrades.filter((g) => activityDate(g) >= mStart);
+  const fullScore = (g: (typeof orgGrades)[number]) => !g.roleplay?.retryOfId;
+  const repMonth = repGrades.filter((g) => activityDate(g) >= mStart && fullScore(g));
+  const teamMonth = orgGrades.filter((g) => activityDate(g) >= mStart && fullScore(g));
   const repAvg = roundOrNull(avg(repMonth.map(effectiveScore)));
   const teamAvg = roundOrNull(avg(teamMonth.map(effectiveScore)));
 
   // 60-day score history
-  const repGrades60 = repGrades.filter((g) => activityDate(g) >= since60);
+  const repGrades60 = repGrades.filter((g) => activityDate(g) >= since60 && fullScore(g));
   const points: TimelinePoint[] = repGrades60.map((g) => ({
     t: activityDate(g).getTime(),
     score: effectiveScore(g),
@@ -182,9 +183,11 @@ export async function RepDetail({
                 return (
                   <tr key={g.id}>
                     <td className="py-2.5 text-muted whitespace-nowrap">{fmtDate(activityDate(g))}</td>
-                    <td className="py-2.5 text-muted">{g.subjectType === "CALL" ? "Call" : "Role-play"}</td>
+                    <td className="py-2.5 text-muted">{g.subjectType === "CALL" ? "Call" : g.roleplay?.retryOfId ? "Retry" : "Role-play"}</td>
                     <td className="py-2.5">
-                      {g.subjectType === "CALL" ? g.call?.prospectName || "Unknown prospect" : g.roleplay?.scenario.title ?? "–"}
+                      {g.subjectType === "CALL"
+                        ? g.call?.prospectName || "Unknown prospect"
+                        : `${g.roleplay?.scenario.title ?? "–"}${g.roleplay?.retrySkillName ? ` · ${g.roleplay.retrySkillName}` : ""}`}
                     </td>
                     <td className="py-2.5">
                       <ScoreBadge score={effectiveScore(g)} size="sm" />
