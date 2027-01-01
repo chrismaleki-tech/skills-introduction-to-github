@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { mergeRetryTranscript, newRepTurnCount, nextMessageAtMs, retryContext } from "../retry-moment";
+import { mergeRetryTranscript, newRepTurnCount, nextMessageAtMs, retryContext, retryContextForGrade } from "../retry-moment";
 
 const messages = [
   { id: "turn_000", role: "prospect" as const, text: "We already have a provider.", atMs: 1000 },
@@ -17,6 +17,33 @@ describe("retry this moment", () => {
     assert.deepEqual(
       kept?.map((message) => message.id),
       ["turn_000", "turn_001", "turn_002"],
+    );
+  });
+
+  it("uses the skill, not the shared offline quote, to place a mock retry", () => {
+    const longer = [
+      ...messages,
+      { id: "turn_004", role: "prospect" as const, text: "Send it to the CFO.", atMs: 16000 },
+      { id: "turn_005", role: "rep" as const, text: "I will follow up next week.", atMs: 20000 },
+    ];
+    const shared = { quotes: [{ atSec: 4, turnId: "turn_001", text: "Our platform is different." }] };
+    const discovery = ["discovery_open", "discovery_questions", "discovery_depth", "discovery_listen", "discovery_next"];
+    const closing = ["close_past", "close_stall", "close_risk", "close_ask", "close_date"];
+    assert.deepEqual(
+      retryContextForGrade(longer, { key: "discovery_open", ...shared }, "mock", discovery)?.map((message) => message.id),
+      ["turn_000"],
+    );
+    assert.deepEqual(
+      retryContextForGrade(longer, { key: "discovery_questions", ...shared }, "mock", discovery)?.map((message) => message.id),
+      ["turn_000", "turn_001", "turn_002"],
+    );
+    assert.deepEqual(
+      retryContextForGrade(longer, { key: "close_ask", ...shared }, "mock", closing)?.map((message) => message.id),
+      ["turn_000", "turn_001", "turn_002"],
+    );
+    assert.deepEqual(
+      retryContextForGrade(longer, { key: "discovery_next", ...shared }, "mock", discovery)?.map((message) => message.id),
+      ["turn_000", "turn_001", "turn_002", "turn_003", "turn_004"],
     );
   });
 

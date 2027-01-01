@@ -5,7 +5,7 @@ import { billingError } from "@/lib/billing";
 import { voiceAvailable } from "@/lib/roleplay";
 import { parseDimensionScores, parseMessages } from "@/lib/types";
 import { normalizeMessages } from "@/lib/conversation-time";
-import { retryContext } from "@/lib/retry-moment";
+import { retryContextForGrade } from "@/lib/retry-moment";
 import { resolveRoleplayAccess } from "@/lib/roleplay-access";
 import { assertUsageAvailable, UsageLimitError, usageLimitPayload } from "@/lib/usage";
 
@@ -48,12 +48,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "Score this role-play before retrying a moment." }, { status: 409 });
   }
 
-  const skill = parseDimensionScores(session.grade.dimensionScoresJson).find((dimension) => dimension.key === body.skillKey);
+  const scores = parseDimensionScores(session.grade.dimensionScoresJson);
+  const skill = scores.find((dimension) => dimension.key === body.skillKey);
   if (!skill || skill.score > 3) {
     return NextResponse.json({ error: "That skill is not one to retry from this scorecard." }, { status: 400 });
   }
 
-  const context = retryContext(normalizeMessages(parseMessages(session.messagesJson)), skill);
+  const context = retryContextForGrade(
+    normalizeMessages(parseMessages(session.messagesJson)),
+    skill,
+    session.grade.gradedBy,
+    scores.map((dimension) => dimension.key),
+  );
   if (!context) {
     return NextResponse.json({ error: "This moment could not be found in the transcript." }, { status: 422 });
   }

@@ -20,7 +20,33 @@ export function retryContext(
   }
   if (index < 0) return null;
 
-  let end = turns[index].role === "rep" ? index : index + 1;
+  return contextBefore(turns, index);
+}
+
+// Offline scores cite the same opening line for every skill, so a mock retry
+// picks the moment from the skill instead of that shared quote.
+export function retryContextForGrade(
+  messages: RoleplayMessage[],
+  dimension: Pick<DimensionScore, "key" | "quotes">,
+  gradedBy: string,
+  skillKeys: string[] = [],
+): RoleplayMessage[] | null {
+  if (gradedBy !== "mock") return retryContext(messages, dimension);
+  const turns = normalizeMessages(messages);
+  const repIndexes = turns.flatMap((turn, index) => (turn.role === "rep" ? [index] : []));
+  if (repIndexes.length === 0) return null;
+  const keys = skillKeys.length > 0 ? skillKeys : [dimension.key];
+  const skillIndex = Math.max(0, keys.indexOf(dimension.key));
+  let slot = 0;
+  if (keys.length > 1 && skillIndex === keys.length - 1) slot = repIndexes.length - 1;
+  else if (skillIndex > 0) slot = repIndexes.length === 1 ? 0 : Math.max(1, Math.floor((repIndexes.length - 1) / 2));
+  const index = repIndexes[slot];
+  if (index == null) return null;
+  return contextBefore(turns, index);
+}
+
+function contextBefore(turns: RoleplayMessage[], index: number): RoleplayMessage[] {
+  let end = turns[index]?.role === "rep" ? index : index + 1;
   while (end > 0 && turns[end - 1]?.role !== "prospect") end -= 1;
   return turns.slice(0, end);
 }

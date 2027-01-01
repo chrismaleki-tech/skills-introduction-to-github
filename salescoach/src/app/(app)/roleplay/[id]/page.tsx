@@ -24,7 +24,7 @@ import { buyerIdentity, parseBuyerBrief, practiceObjective } from "@/lib/grounde
 import { resolveRoleplayAccess } from "@/lib/roleplay-access";
 import { resolveScoringRubric, rubricFromStoredScores } from "@/lib/scoring-rubric";
 import { RubricBrief } from "@/components/rubric-brief";
-import { retryContext } from "@/lib/retry-moment";
+import { retryContextForGrade } from "@/lib/retry-moment";
 
 export default async function RoleplaySessionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -47,6 +47,14 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
   const winConditions = grounded ? (objective ? [objective] : []) : parseStringArray(session.scenario.winConditionsJson);
   const messages = normalizeMessages(parseMessages(session.messagesJson));
   const offlineGrade = Boolean(session.grade && session.grade.gradedBy === "mock");
+  const gradeScores = session.grade ? parseDimensionScores(session.grade.dimensionScoresJson) : [];
+  const gradedBy = session.grade?.gradedBy ?? "";
+  const retryableSkillKeys =
+    isOwner && session.grade && !session.retryOfId
+      ? gradeScores
+          .filter((dimension) => dimension.score <= 3 && retryContextForGrade(messages, dimension, gradedBy, gradeScores.map((score) => score.key)))
+          .map((dimension) => dimension.key)
+      : [];
   const methodology = session.scenario.methodology
     ?? (user.org.activeMethodologyId
       ? await db.methodology.findUnique({ where: { id: user.org.activeMethodologyId } })
@@ -254,13 +262,7 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
               prospectName={persona.name}
               rubricName={rubricFromStoredScores(session.grade.dimensionScoresJson, session.grade.methodology).name}
               retrySessionId={isOwner && !session.retryOfId ? session.id : undefined}
-              retryableSkillKeys={
-                isOwner && !session.retryOfId
-                  ? parseDimensionScores(session.grade.dimensionScoresJson)
-                      .filter((dimension) => dimension.score <= 3 && retryContext(messages, dimension))
-                      .map((dimension) => dimension.key)
-                  : []
-              }
+              retryableSkillKeys={retryableSkillKeys}
             />
           </>
         )}
