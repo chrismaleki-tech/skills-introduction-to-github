@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BAND_COLORS, BAND_LABELS, bandFor } from "@/lib/scoring";
+import { formatPacificDate, formatPacificDateTime } from "@/lib/pacific-time";
 
 // Shared design-system primitives. All feature pages compose these so the app
 // stays visually consistent across the parallel-built sections.
@@ -216,14 +217,15 @@ export function fmtDuration(sec: number): string {
 }
 
 export function fmtDate(d: Date | string): string {
-  return new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return formatPacificDate(d, { month: "short", day: "numeric" });
 }
 
 export function fmtDateTime(d: Date | string): string {
-  return new Date(d).toLocaleString("en-US", {
+  return formatPacificDateTime(d, {
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZoneName: "short",
   });
 }

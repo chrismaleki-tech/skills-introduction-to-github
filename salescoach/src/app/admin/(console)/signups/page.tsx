@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listSignups } from "@/lib/signups";
+import { formatPacificDateTime } from "@/lib/pacific-time";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export default async function AdminSignupsPage() {
             ) : (
               signups.map((signup) => (
                 <tr key={signup.id} className="border-t border-line">
-                  <td className="whitespace-nowrap px-3 py-2 text-muted">{new Date(signup.signedUpAt).toLocaleString()}</td>
+                  <td className="whitespace-nowrap px-3 py-2 text-muted">{formatPacificDateTime(signup.signedUpAt)}</td>
                   <td className="px-3 py-2">
                     <div className="font-medium">{signup.email}</div>
                     {signup.name ? <div className="text-xs text-muted">{signup.name}</div> : null}

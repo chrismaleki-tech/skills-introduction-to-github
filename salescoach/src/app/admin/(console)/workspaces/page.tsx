@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FILTERS, listWorkspaces, PAGE_SIZE, type WorkspaceFilter } from "@/lib/platform-admin";
+import { formatPacificDate } from "@/lib/pacific-time";
 
 export const dynamic = "force-dynamic";
 
@@ -9,12 +10,11 @@ function parseFilter(value: string | undefined): WorkspaceFilter {
 
 function when(value: Date | null) {
   if (!value) return "Not recorded";
-  return new Intl.DateTimeFormat("en-US", {
+  return formatPacificDate(value, {
     month: "short",
     day: "numeric",
     year: "numeric",
-    timeZone: "UTC",
-  }).format(value);
+  });
 }
 
 function minutes(seconds: number | null) {

@@ -14,6 +14,7 @@ import { MobileNav } from "@/components/mobile-nav";
 import { BrandMark } from "@/components/brand-logo";
 import { ClerkRoot } from "@/components/clerk-root";
 import { customerContextEnabled } from "@/lib/customer-context/config";
+import { formatPacificDate } from "@/lib/pacific-time";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -125,16 +126,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               );
             }
             if (access.status === "comped" && access.compExpiresAt) {
-              const until = new Intl.DateTimeFormat("en-US", {
+              const until = formatPacificDate(access.compExpiresAt, {
                 month: "long",
                 day: "numeric",
                 year: "numeric",
-                timeZone: "UTC",
-              }).format(access.compExpiresAt);
+              });
               const planName = access.compPlanKey === "max" ? "Max" : "Pro";
               return (
                 <div className="mb-6 rounded-lg border border-brand/30 bg-brand/5 px-4 py-3 text-sm text-marketing-ink">
-                  Complimentary {planName} access until {until} UTC. Your paid subscription is unchanged.
+                  Complimentary {planName} access until {until} Pacific. Your paid subscription is unchanged.
                 </div>
               );
             }

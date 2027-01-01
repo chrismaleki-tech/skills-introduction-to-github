@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button, Card } from "@/components/ui";
 import { Field, InlineError, InlineSuccess, TextArea, inputCls } from "@/components/settings/fields";
 import type { SeatSummary } from "@/lib/seats";
+import { formatPacificDate } from "@/lib/pacific-time";
 
 type Member = { id: string; name: string; email: string; role: string; title: string; createdAt: string };
 type PendingInvite = { id: string; email: string; role: string; link: string; expiresAt: string; emailed: boolean };
@@ -331,7 +332,7 @@ function PendingList({ invites }: { invites: PendingInvite[] }) {
               <div className="truncate text-sm font-medium">{invite.email}</div>
               <div className="text-xs text-muted">
                 {roleLabel(invite.role)} · {invite.emailed ? "emailed" : "link only"} · expires{" "}
-                {new Date(invite.expiresAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                {formatPacificDate(invite.expiresAt, { month: "short", day: "numeric" })}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -445,7 +446,7 @@ function MembersTable({ members, me }: { members: Member[]; me: { id: string; ro
                   )}
                 </td>
                 <td className="px-2 py-3 text-muted">
-                  {new Date(member.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                  {formatPacificDate(member.createdAt, { month: "short", day: "numeric", year: "numeric" })}
                 </td>
                 <td className="px-4 py-3 text-right sm:px-2">
                   {canEdit(member) && (

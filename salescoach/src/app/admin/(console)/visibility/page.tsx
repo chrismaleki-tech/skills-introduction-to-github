@@ -3,6 +3,7 @@ import { VisibilitySummary } from "@/components/admin/visibility-summary";
 import { requirePlatformOwnerPage } from "@/lib/platform-admin";
 import { validMonth, visibilityArchive } from "@/lib/visibility/archive";
 import { previousMonth } from "@/lib/visibility/report";
+import { formatPacificDateTime } from "@/lib/pacific-time";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ async function readReports(month: string) {
     const current = await archive.read(month);
     if (!current) return <p>No report saved for {month}. Check the production cron logs if the run is overdue.</p>;
     if (current.snapshot.state === "running") {
-      return <p>Run started at {current.snapshot.startedAt}. If it has been over ten minutes, check the cron logs.</p>;
+      return <p>Run started at {formatPacificDateTime(current.snapshot.startedAt)}. If it has been over ten minutes, check the cron logs.</p>;
     }
     const prior = await archive.read(previousMonth(month));
     return <VisibilitySummary report={current.snapshot.report}
@@ -36,7 +37,7 @@ export default async function VisibilityPage({ searchParams }: {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Search and AI visibility</h1>
-          <p className="mt-1 text-sm text-muted">Monthly check of www.erota.io · 28th at 15:00 UTC</p>
+          <p className="mt-1 text-sm text-muted">Monthly check of www.erota.io · 28th at 7:00 AM PST (8:00 AM PDT)</p>
         </div>
         <form className="flex items-center gap-2 text-sm">
           <label htmlFor="month">Report</label>
