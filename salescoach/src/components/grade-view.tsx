@@ -12,6 +12,7 @@ import {
 import { reconcileStoredQuote, turnsFromSegments } from "@/lib/conversation-time";
 import { scoreBreakdown } from "@/lib/scoring-rubric";
 import { BandPill, Card, ScoreBadge } from "./ui";
+import { formatPacificDateTime } from "@/lib/pacific-time";
 import { TimestampButton } from "./conversation-focus";
 import { RetryMomentButton } from "./roleplay/retry-moment-button";
 
@@ -75,7 +76,7 @@ export function GradeView({
             <p className="text-sm text-muted mt-2">{plainSummary(grade.summary)}</p>
           </div>
           <div className="w-full text-left text-xs text-muted sm:w-auto sm:text-right">
-            <div>{new Date(grade.createdAt).toLocaleString()}</div>
+            <div>{formatPacificDateTime(grade.createdAt)}</div>
           </div>
         </div>
         {grade.managerComment && (

@@ -9,6 +9,7 @@ import { getGettingStartedSteps } from "@/lib/getting-started";
 import { trialStatus } from "@/lib/usage";
 import { parseIngestionPolicy } from "@/lib/types";
 import { TrialStatusCard } from "@/components/billing/trial-status";
+import { assignmentDueAt } from "@/lib/pacific-time";
 
 export default async function MePage() {
   const user = await currentUser();
@@ -31,6 +32,11 @@ export default async function MePage() {
     getGettingStartedSteps(user),
     trialStatus(user.org),
   ]);
+
+  openAssignments.sort((a, b) => {
+    const due = (value: Date | null) => (value ? assignmentDueAt(value).getTime() : Infinity);
+    return due(a.dueDate) - due(b.dueDate) || b.createdAt.getTime() - a.createdAt.getTime();
+  });
 
   return (
     <div>
@@ -60,7 +66,7 @@ export default async function MePage() {
           ) : (
             <ul className="divide-y divide-line">
               {openAssignments.map((a) => {
-                const overdue = a.dueDate != null && a.dueDate < now;
+                const overdue = a.dueDate != null && assignmentDueAt(a.dueDate) < now;
                 return (
                   <li key={a.id} className="flex flex-wrap items-center gap-3 py-3">
                     <StatusPill status={a.status} />
@@ -74,7 +80,7 @@ export default async function MePage() {
                         {a.doneCount} of {a.targetCount} done · assigned by {a.assignedBy.name}
                         {a.dueDate && (
                           <span className={overdue ? "text-rose-700" : ""}>
-                            {" "}· due {fmtDate(a.dueDate)}{overdue ? " (overdue)" : ""}
+                            {" "}· due {fmtDate(assignmentDueAt(a.dueDate))}{overdue ? " (overdue)" : ""}
                           </span>
                         )}
                       </div>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
+import { pacificMonthStart } from "@/lib/pacific-time";
 import {
   EmptyState,
   LinkButton,
@@ -27,9 +28,7 @@ export default async function CallsPage({
   const repFilter = manager ? repParam || undefined : user.id;
   const scope = { orgId: user.orgId, ...(repFilter ? { repId: repFilter } : {}) };
 
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
+  const monthStart = pacificMonthStart(new Date());
 
   const [reps, calls, monthCalls] = await Promise.all([
     manager

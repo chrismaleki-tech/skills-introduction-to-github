@@ -113,7 +113,7 @@ describe("trial email sequence", () => {
       trialEndsAt: new Date("2026-12-15T00:00:00Z"),
     });
     assert.match(message.subject, /ends soon/);
-    assert.match(message.text, /wraps up soon \(on December 15\)/);
+    assert.match(message.text, /wraps up soon \(on December 14\)/);
     assert.match(message.text, /https:\/\/www\.erota\.io\/billing/);
   });
 });

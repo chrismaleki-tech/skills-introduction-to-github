@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { pacificDayOfMonth, pacificDaysInMonth, pacificMonthStart } from "./pacific-time";
 import { advanceAssignments } from "./assignments";
 import { rubricForCallType } from "./call-type-rubrics";
 import { resolveScoringRubric } from "./scoring-rubric";
@@ -401,8 +402,8 @@ async function repMonthStats(
   now: Date,
   currentDurationSec: number,
 ): Promise<RepMonthStats> {
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const monthStart = pacificMonthStart(now);
+  const daysInMonth = pacificDaysInMonth(now);
 
   const monthCalls = await db.call.findMany({
     where: {
@@ -423,7 +424,7 @@ async function repMonthStats(
     eligibleCallsThisMonth: monthCalls.length + 1,
     autoGradedThisMonth: auto.length,
     sampledInSameDurationBand: auto.filter((c) => durationBand(c.durationSec) === band).length,
-    dayOfMonth: now.getDate(),
+    dayOfMonth: pacificDayOfMonth(now),
     daysInMonth,
   };
 }

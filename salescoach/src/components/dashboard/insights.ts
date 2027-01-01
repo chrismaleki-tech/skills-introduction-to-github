@@ -1,3 +1,4 @@
+import { pacificMonthStart, pacificPrevMonthStart, pacificWeekMonday } from "@/lib/pacific-time";
 import { rubricFromStoredScores } from "@/lib/scoring-rubric";
 import { parseDimensionScores } from "@/lib/types";
 
@@ -34,22 +35,18 @@ export function roundOrNull(n: number | null): number | null {
   return n == null ? null : Math.round(n);
 }
 
-// Month boundaries. `prevMonthStart` relies on Date normalizing month -1 at
-// the January/December boundary.
+// Month and week boundaries follow the Pacific calendar.
 export function monthStart(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), 1);
+  return pacificMonthStart(d);
 }
 
 export function prevMonthStart(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  return pacificPrevMonthStart(d);
 }
 
-// Monday 00:00 local time of the week containing `d` (ISO-ish weeks).
+// Monday 00:00 Pacific of the week containing `d`.
 export function weekMonday(d: Date): Date {
-  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const dow = (x.getDay() + 6) % 7; // Monday = 0
-  x.setDate(x.getDate() - dow);
-  return x;
+  return pacificWeekMonday(d);
 }
 
 export function daysAgo(from: Date, n: number): Date {

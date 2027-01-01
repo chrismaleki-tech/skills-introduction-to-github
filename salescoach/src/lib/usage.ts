@@ -2,6 +2,7 @@ import type { Org, Prisma } from "@prisma/client";
 import { db } from "./db";
 import { billingAccess, billingError, complimentaryAccess } from "./billing";
 import { PLANS, planForPriceId, TRIAL_ALLOWANCE, type PlanKey } from "./plans";
+import { pacificMonthWindow } from "./pacific-time";
 import type { TranscriptSegment } from "./types";
 
 // Usage metering.
@@ -191,9 +192,7 @@ export function billingPeriod(org: UsageOrg, now = new Date()) {
     return { start, end: org.subscriptionEndsAt };
   }
 
-  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
-  return { start, end };
+  return pacificMonthWindow(now);
 }
 
 /** The window usage is counted over, and whether it is per workspace or per seat. */

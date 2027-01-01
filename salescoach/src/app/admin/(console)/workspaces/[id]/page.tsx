@@ -4,25 +4,18 @@ import { ROLES } from "@/lib/invites";
 import { workspaceDetail } from "@/lib/platform-admin";
 import { TRIAL_SEAT_LIMIT } from "@/lib/seats";
 import { describeAllowanceWindow, limitSecondsForOrg } from "@/lib/usage";
+import { formatPacificDateTime, pacificCalendarDate } from "@/lib/pacific-time";
 
 export const dynamic = "force-dynamic";
 
 function when(value: Date | null | undefined) {
   if (!value) return "Not recorded";
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-    timeZoneName: "short",
-  }).format(value);
+  return formatPacificDateTime(value);
 }
 
 function dateInput(value: Date | null | undefined) {
   if (!value) return "";
-  return value.toISOString().slice(0, 10);
+  return pacificCalendarDate(value);
 }
 
 function minutes(seconds: number) {
@@ -121,7 +114,7 @@ export default async function WorkspaceAdminPage({
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <Action title="Extend the trial" note={trialEditable ? "Sets the trial end to the end of the selected UTC date. Stripe columns are not changed." : "This workspace is not on a trial, or a paid Stripe period is still entitled. Use complimentary access instead of changing the subscription."}>
+        <Action title="Extend the trial" note={trialEditable ? "Sets the trial end to the end of the selected Pacific date. Stripe columns are not changed." : "This workspace is not on a trial, or a paid Stripe period is still entitled. Use complimentary access instead of changing the subscription."}>
           {trialEditable && (
             <form action={`/api/admin/workspaces/${org.id}/trial`} method="post" className="space-y-2">
               <input type="date" name="date" required defaultValue={dateInput(org.trialEndsAt)} className={field} />
@@ -158,7 +151,7 @@ export default async function WorkspaceAdminPage({
 
         <Action
           title="Complimentary access"
-          note={`This grants Pro or Max minutes until the end of the selected UTC date. It does not change the stored plan, the Stripe subscription, or the Stripe seat quantity. While the complimentary plan is the access actually in effect, the workspace is limited to ${TRIAL_SEAT_LIMIT} seats, including members and pending invitations. That is the trial seat cap.${detail.paidEntitled ? " A paid Stripe period is still entitled, so this is saved but does not apply until that period ends. Until then, the Stripe seat count stays in effect." : ""}`}
+          note={`This grants Pro or Max minutes until the end of the selected Pacific date. It does not change the stored plan, the Stripe subscription, or the Stripe seat quantity. While the complimentary plan is the access actually in effect, the workspace is limited to ${TRIAL_SEAT_LIMIT} seats, including members and pending invitations. That is the trial seat cap.${detail.paidEntitled ? " A paid Stripe period is still entitled, so this is saved but does not apply until that period ends. Until then, the Stripe seat count stays in effect." : ""}`}
         >
           <form action={`/api/admin/workspaces/${org.id}/comp`} method="post" className="space-y-2">
             <input type="hidden" name="intent" value="set" />
