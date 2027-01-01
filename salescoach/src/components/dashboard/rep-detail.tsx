@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { Card, EmptyState, ScoreBadge, StatusPill, fmtDate } from "@/components/ui";
+import { assignmentDueAt } from "@/lib/pacific-time";
 import { ChartLegend, PairedBars, ScoreTimeline, type TimelinePoint } from "@/components/dashboard/charts";
 import {
   activityDate,
@@ -225,7 +226,7 @@ export async function RepDetail({
                     {a.status === "COMPLETED" && a.completedAt
                       ? `completed ${fmtDate(a.completedAt)}`
                       : a.dueDate
-                        ? `due ${fmtDate(a.dueDate)}`
+                        ? `due ${fmtDate(assignmentDueAt(a.dueDate))}`
                         : "no due date"}
                   </span>
                 </li>

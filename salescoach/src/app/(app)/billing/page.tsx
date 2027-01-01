@@ -6,11 +6,12 @@ import { PLANS, planForPriceId, priceIdForPlan, type CheckoutPlanKey, type PlanK
 import { currentUser, isManagerRole } from "@/lib/session";
 import { Card, PageHeader } from "@/components/ui";
 import { trialStatus, usageSummary } from "@/lib/usage";
+import { formatPacificDate } from "@/lib/pacific-time";
 import { TrialStatusCard } from "@/components/billing/trial-status";
 
 function date(value: Date | null) {
   return value
-    ? new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" }).format(value)
+    ? formatPacificDate(value, { month: "long", day: "numeric", year: "numeric" })
     : "—";
 }
 
@@ -92,7 +93,7 @@ export default async function BillingPage({
           {access.status === "comped" && (
             <p className="mt-4 text-sm">
               Complimentary {access.compPlanKey === "max" ? "Max" : "Pro"} access is in effect until{" "}
-              {date(access.compExpiresAt ?? null)} UTC. Any paid subscription stays on its own record, and the
+              {date(access.compExpiresAt ?? null)} Pacific. Any paid subscription stays on its own record, and the
               plan name above was not changed to match it.
             </p>
           )}

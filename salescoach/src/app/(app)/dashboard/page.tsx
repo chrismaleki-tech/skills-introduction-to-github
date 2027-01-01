@@ -9,6 +9,7 @@ import { GettingStartedChecklist } from "@/components/getting-started-checklist"
 import { getGettingStartedSteps } from "@/lib/getting-started";
 import { trialStatus } from "@/lib/usage";
 import { TrialStatusCard } from "@/components/billing/trial-status";
+import { assignmentDueAt } from "@/lib/pacific-time";
 import {
   activityDate,
   avg,
@@ -83,7 +84,7 @@ export default async function DashboardPage() {
   const prevCallGrades = prevGrades.filter((g) => g.subjectType === "CALL").length;
   const monthRoleplayGrades = monthGrades.filter((g) => g.subjectType === "ROLEPLAY").length;
   const prevRoleplayGrades = prevGrades.filter((g) => g.subjectType === "ROLEPLAY").length;
-  const overdue = activeAssignments.filter((a) => a.dueDate != null && a.dueDate < now).length;
+  const overdue = activeAssignments.filter((a) => a.dueDate != null && assignmentDueAt(a.dueDate) < now).length;
 
   // ----- Weekly trend (last 8 ISO-ish weeks) -----
   const weeks: WeekPoint[] = [];

@@ -8,6 +8,7 @@ import { isRole, type Role } from "./invites";
 import { billingAccess, paidSubscriptionEntitled } from "./billing";
 import { allowance, allowanceWindow } from "./usage";
 import { TRIAL_ALLOWANCE } from "./plans";
+import { endOfPacificDay } from "./pacific-time";
 
 export const PAGE_SIZE = 25;
 export const FILTERS = ["all", "trialing", "trial_expired", "paying", "suspended", "comped"] as const;
@@ -148,11 +149,11 @@ export function assertConfirmToken(value: string, expected: string) {
   if (value.trim() !== expected) throw new PlatformAdminError(`Type ${expected} to confirm this change.`);
 }
 
-/** End of the given UTC calendar day. The trial or override remains valid through that date. */
+/** End of the given Pacific calendar day. The trial or override remains valid through that date. */
 export function parseAdminDate(value: string, now = new Date()) {
   const raw = value.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new PlatformAdminError("Use a date in YYYY-MM-DD form.");
-  const date = new Date(`${raw}T23:59:59.000Z`);
+  const date = endOfPacificDay(raw);
   if (Number.isNaN(date.getTime())) throw new PlatformAdminError("That date is not valid.");
   if (date.getTime() <= now.getTime()) throw new PlatformAdminError("Choose a date in the future.");
   if (date.getTime() - now.getTime() > 366 * 2 * 86_400_000) {

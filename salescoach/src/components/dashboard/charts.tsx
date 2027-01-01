@@ -1,6 +1,8 @@
 // Chart primitives for the dashboard slice. Inline SVG / styled divs only —
 // no chart library. All are server-renderable (no client hooks).
 
+import { formatPacificDate } from "@/lib/pacific-time";
+
 const CALL_COLOR = "#0091ae"; // HubSpot Calypso
 const ROLEPLAY_COLOR = "#2d3e50"; // HubSpot navy
 const GRID_COLOR = "#cbd6e2";
@@ -136,7 +138,7 @@ export function ScoreTimeline({ points, start, end }: { points: TimelinePoint[];
           fontSize={10}
           fill={LABEL_COLOR}
         >
-          {new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+          {formatPacificDate(t, { month: "short", day: "numeric" })}
         </text>
       ))}
     </svg>

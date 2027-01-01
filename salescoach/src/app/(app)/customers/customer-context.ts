@@ -1,3 +1,5 @@
+import { formatPacificDateTime } from "@/lib/pacific-time";
+
 export type CustomerScope = { accountId?: string; dealId?: string; contactId?: string };
 
 export type CustomerConnection = {
@@ -105,7 +107,7 @@ export function label(value: string) {
 export function dateLabel(value?: string | null) {
   if (!value) return undefined;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+  return Number.isNaN(date.getTime()) ? undefined : formatPacificDateTime(date);
 }
 
 export function isBuyerVisible(value?: string | null) {

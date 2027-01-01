@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
 import { Card, EmptyState, PageHeader, StatusPill, fmtDate } from "@/components/ui";
+import { assignmentDueAt } from "@/lib/pacific-time";
 import { NewAssignmentForm } from "@/components/dashboard/assignment-form";
 import { CompleteButton } from "@/components/dashboard/complete-button";
 
@@ -49,7 +50,7 @@ function AssignmentRow({
   canComplete: boolean;
   now: Date;
 }) {
-  const overdue = a.status !== "COMPLETED" && a.dueDate != null && a.dueDate < now;
+  const overdue = a.status !== "COMPLETED" && a.dueDate != null && assignmentDueAt(a.dueDate) < now;
   const pct = Math.min(100, Math.round((a.done / Math.max(a.targetCount, 1)) * 100));
   return (
     <li className="py-4 flex flex-wrap items-start gap-4">
@@ -84,7 +85,7 @@ function AssignmentRow({
             <> · completed {fmtDate(a.completedAt)}</>
           ) : a.dueDate ? (
             <>
-              {" "}· <span className={overdue ? "text-rose-700 font-medium" : ""}>due {fmtDate(a.dueDate)}{overdue ? " (overdue)" : ""}</span>
+              {" "}· <span className={overdue ? "text-rose-700 font-medium" : ""}>due {fmtDate(assignmentDueAt(a.dueDate))}{overdue ? " (overdue)" : ""}</span>
             </>
           ) : (
             <> · no due date</>

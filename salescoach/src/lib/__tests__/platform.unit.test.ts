@@ -153,7 +153,7 @@ describe("suspension and complimentary access", () => {
       planStatus: "canceled",
       subscriptionEndsAt: new Date("2026-01-01T00:00:00Z"),
       compPlanKey: "pro",
-      compExpiresAt: new Date("2027-01-01T00:00:00Z"),
+      compExpiresAt: new Date("2028-01-01T00:00:00Z"),
     });
     const access = billingAccess(row, new Date("2026-11-12T00:00:00Z"));
     assert.equal(access.entitled, true);
@@ -197,7 +197,7 @@ describe("allowance grants and admin validation", () => {
   it("rejects a past trial date, a missing confirmation, and removing the last admin", () => {
     assert.throws(() => parseAdminDate("2020-01-01", new Date("2026-11-12T00:00:00Z")), PlatformAdminError);
     const future = parseAdminDate("2026-12-01", new Date("2026-11-12T00:00:00Z"));
-    assert.equal(future.toISOString(), "2026-12-01T23:59:59.000Z");
+    assert.equal(future.toISOString(), "2026-12-02T07:59:59.000Z");
     assert.throws(() => assertConfirmToken("extend", "EXTEND"), PlatformAdminError);
     assert.equal(assertAdminReason("  customer asked  "), "customer asked");
     assert.equal(parseGrantMinutes("15"), 15);

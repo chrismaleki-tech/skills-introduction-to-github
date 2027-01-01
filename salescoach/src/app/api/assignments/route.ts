@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
+import { endOfPacificDay } from "@/lib/pacific-time";
 
 interface CreateAssignmentBody {
   assignedToId?: string;
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
   const targetCount = Math.max(1, Math.min(50, Math.round(Number(body.targetCount) || 1)));
   let dueDate: Date | null = null;
   if (body.dueDate) {
-    const parsed = new Date(body.dueDate);
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(body.dueDate) ? endOfPacificDay(body.dueDate) : new Date(body.dueDate);
     if (Number.isNaN(parsed.getTime())) {
       return NextResponse.json({ error: "Invalid due date." }, { status: 400 });
     }

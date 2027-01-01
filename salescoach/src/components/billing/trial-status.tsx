@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { fmtMinutes, LOW_ALLOWANCE_WARNING_SECONDS, type Allowance, type TrialStatus } from "@/lib/usage";
+import { formatPacificDate } from "@/lib/pacific-time";
 
 // Workspace-wide trial position: days left, the two shared minute pools, and
 // seats. Rendered for managers (with upgrade actions) and reps (who are told
@@ -8,7 +9,7 @@ import { fmtMinutes, LOW_ALLOWANCE_WARNING_SECONDS, type Allowance, type TrialSt
 
 function fmtDate(value: Date | null) {
   return value
-    ? new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" }).format(value)
+    ? formatPacificDate(value, { month: "long", day: "numeric", year: "numeric" })
     : "—";
 }
 

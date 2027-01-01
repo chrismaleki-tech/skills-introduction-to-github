@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { captureError } from "./monitoring";
 import { TRIAL_ALLOWANCE } from "./plans";
+import { formatPacificDate } from "./pacific-time";
 import { appUrl } from "./stripe";
 
 // A new trial workspace gets three notes: a welcome at signup, a nudge on day
@@ -94,7 +95,7 @@ function firstName(name: string, email: string) {
 
 function endLabel(createdAt: Date, trialEndsAt: Date | null) {
   const end = trialEndsAt ?? new Date(createdAt.getTime() + TRIAL_ALLOWANCE.days * DAY_MS);
-  return end.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+  return formatPacificDate(end, { month: "long", day: "numeric" });
 }
 
 export function trialEmailMessage(input: {
