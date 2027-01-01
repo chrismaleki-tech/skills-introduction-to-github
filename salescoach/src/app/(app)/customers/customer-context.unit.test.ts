@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { csvMapping, editDraft, gongMediaKinds, isBuyerVisible, readCsvHeaders, safeSourceUrl, scopeFromParams, withScope, type CustomerDraft } from "./customer-context";
+import { parseMappedCsv } from "@/lib/customer-context/imports/csv";
+import { csvMapping, editDraft, gongMediaKinds, guessCsvRecordType, isBuyerVisible, readCsvHeaders, safeSourceUrl, scopeFromParams, suggestCsvColumns, withScope, type CustomerDraft } from "./customer-context";
 
 test("customer scope URL keeps IDs distinct and cannot persist an orphaned opportunity", () => {
   const scope = { accountId: "a&b", dealId: "deal/42", contactId: "buyer#3" };
@@ -56,6 +57,50 @@ test("CSV import sends identity references and fields in the API mapping shape",
     refs: [{ system: "SALESFORCE", kind: "ACCOUNT", column: "Account ID" }, { system: "SALESFORCE", kind: "DEAL", column: "Opportunity Key" }],
     fields: { stage: "Stage Name", forecast: "Forecast" },
   });
+});
+
+test("pilot CSV suggestions pass server validation and link both opportunities to the imported account", () => {
+  const accountsCsv = "ID,Name\npilot-acme,Pilot Acme";
+  const opportunitiesCsv = "ID,Name,Account ID,Stage\npilot-renewal,Pilot renewal,pilot-acme,Negotiation\npilot-expansion,Pilot expansion,pilot-acme,Discovery";
+  const parseWithSuggestions = (csv: string) => {
+    const headers = readCsvHeaders(csv);
+    const kind = guessCsvRecordType(headers) ?? "ACCOUNT";
+    return parseMappedCsv(csv, csvMapping(kind, "CSV", suggestCsvColumns(headers, kind)));
+  };
+  const [account] = parseWithSuggestions(accountsCsv);
+  const deals = parseWithSuggestions(opportunitiesCsv);
+
+  assert.equal(account.title, "Pilot Acme");
+  assert.deepEqual(deals.map(({ kind, title, refs, fields }) => ({ kind, title, account: refs?.find((ref) => ref.kind === "ACCOUNT"), stage: fields?.stage })), [
+    { kind: "DEAL", title: "Pilot renewal", account: account.refs?.[0], stage: "Negotiation" },
+    { kind: "DEAL", title: "Pilot expansion", account: account.refs?.[0], stage: "Discovery" },
+  ]);
+  assert.deepEqual(account.refs, [{ system: "CSV", kind: "ACCOUNT", id: "pilot-acme" }]);
+  assert.equal(guessCsvRecordType(readCsvHeaders("Stage,Account ID,Name,ID")), "DEAL");
+});
+
+test("typed CRM headers preserve source spelling without confusing primary and related IDs", () => {
+  const headers = ["Opportunity_ID", "Opportunity Name", "AccountId", "Contact ID", "StageName"];
+  assert.equal(guessCsvRecordType(headers), "DEAL");
+  assert.deepEqual(suggestCsvColumns(headers, "DEAL"), {
+    id: "Opportunity_ID", title: "Opportunity Name", accountId: "AccountId", stage: "StageName",
+  });
+  assert.deepEqual(suggestCsvColumns(headers, "ACCOUNT"), { id: "AccountId", stage: "StageName" });
+  assert.deepEqual(suggestCsvColumns(["Contact ID", "Title", "Account ID", "Full Name"], "CONTACT"), {
+    id: "Contact ID", title: "Full Name", accountId: "Account ID", contactTitle: "Title",
+  });
+});
+
+test("ambiguous headers and unknown aliases stay unmapped", () => {
+  assert.equal(guessCsvRecordType(["ID", "Name"]), undefined);
+  assert.equal(guessCsvRecordType(["Account ID", "Account Name", "Deal ID", "Deal Name"]), undefined);
+  assert.equal(guessCsvRecordType(["ID", "Name", "Account ID", "Stage", "Activity date"]), undefined);
+  assert.deepEqual(suggestCsvColumns(["ID", "Deal ID", "Account ID", "account_id", "Name", "StageName", "custom"], "DEAL"), {
+    title: "Name", stage: "StageName",
+  });
+  const manual = { ...suggestCsvColumns(["My key", "My headline"], "EVIDENCE"), id: "My key", title: "My headline" };
+  const [record] = parseMappedCsv("My key,My headline\nabc,An approved note", csvMapping("EVIDENCE", "CSV", manual));
+  assert.equal(record.title, "An approved note");
 });
 
 test("Gong media actions are offered only for calls with explicit media availability", () => {

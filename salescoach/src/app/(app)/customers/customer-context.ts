@@ -157,6 +157,70 @@ export function readCsvHeaders(csv: string): string[] {
   return headers;
 }
 
+const csvIdentityHeaders = {
+  ACCOUNT: { id: ["accountid", "companyid"], title: ["accountname", "companyname"] },
+  CONTACT: { id: ["contactid", "buyercontactid"], title: ["contactname", "buyername", "fullname"] },
+  DEAL: { id: ["opportunityid", "dealid"], title: ["opportunityname", "dealname"] },
+} as const;
+type CsvIdentityKind = keyof typeof csvIdentityHeaders;
+const csvIdentityKinds = Object.keys(csvIdentityHeaders) as CsvIdentityKind[];
+const genericIds = ["id", "recordid", "externalid"];
+const genericTitles = ["name", "recordname", "recordtitle"];
+
+function indexCsvHeaders(headers: string[]) {
+  const index = new Map<string, string[]>();
+  for (const header of headers) {
+    const key = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+    index.set(key, [...(index.get(key) ?? []), header]);
+  }
+  return index;
+}
+
+function uniqueCsvHeader(index: Map<string, string[]>, aliases: readonly string[]) {
+  const matches = aliases.flatMap((alias) => index.get(alias) ?? []);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+export function guessCsvRecordType(headers: string[]): CsvIdentityKind | undefined {
+  const index = indexCsvHeaders(headers);
+  // The pilot opportunity template uses generic ID and Name headers.
+  if (headers.length === 4 && ["id", "name", "accountid", "stage"].every((key) => index.has(key))) return "DEAL";
+
+  // Generic identity headers can describe any record type. Avoid guessing from
+  // related-account columns when the primary type is not clear.
+  if ([...genericIds, ...genericTitles].some((key) => index.has(key))) return undefined;
+  const candidates = csvIdentityKinds.filter((kind) =>
+    uniqueCsvHeader(index, csvIdentityHeaders[kind].id) && uniqueCsvHeader(index, csvIdentityHeaders[kind].title));
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+export function suggestCsvColumns(headers: string[], kind: string): Record<string, string> {
+  const index = indexCsvHeaders(headers);
+  const identity = csvIdentityKinds.find((candidate) => candidate === kind);
+  const aliases = identity ? csvIdentityHeaders[identity] : undefined;
+  const fields: Record<string, readonly string[]> = {
+    id: [...genericIds, ...(aliases?.id ?? [])],
+    title: [...genericTitles, ...(aliases?.title ?? []), ...(kind === "CONTACT" ? [] : ["title"])],
+    ...(kind !== "ACCOUNT" && { accountId: csvIdentityHeaders.ACCOUNT.id }),
+    // Accounts, opportunities and contacts can be imported before their related
+    // records exist. Don't auto-map additional links that could block that import.
+    ...(!identity && { dealId: csvIdentityHeaders.DEAL.id, contactId: csvIdentityHeaders.CONTACT.id }),
+    stage: ["stage", "stagename", "dealstage", "opportunitystage"],
+    contactTitle: kind === "CONTACT" ? ["title", "jobtitle", "buyerjobtitle"] : ["buyerjobtitle"],
+    amount: ["amount", "dealamount", "opportunityamount"],
+    owner: ["owner", "recordowner", "dealowner"],
+    forecast: ["forecast", "forecastcategory"],
+    occurredAt: ["occurredat", "activitydate"],
+    updatedAt: ["updatedat", "sourceupdatedate", "lastmodifieddate"],
+    url: ["url", "sourceurl", "sourcelink"],
+    text: ["notes", "excerpt", "notesexcerpt"],
+  };
+  return Object.fromEntries(Object.entries(fields).flatMap(([field, names]) => {
+    const header = uniqueCsvHeader(index, names);
+    return header === undefined ? [] : [[field, header]];
+  }));
+}
+
 export function csvMapping(kind: string, system: string, columns: Record<string, string>) {
   const refs = ([
     ["ACCOUNT", kind === "ACCOUNT" ? "id" : "accountId"],

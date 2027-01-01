@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
-import { csvMapping, readCsvHeaders, type CustomerConnection } from "./customer-context";
+import { csvMapping, guessCsvRecordType, readCsvHeaders, suggestCsvColumns, type CustomerConnection } from "./customer-context";
 import { Field, inputClass, Notice } from "./customer-ui";
 
 const columnFields = [
@@ -38,6 +38,11 @@ export function CsvImport({ connections, busy, mutate }: {
   const connectionId = connections.find(({ id }) => id === selectedId)?.id ?? connections[0]?.id;
   const ready = !!csv && !!connectionId && columnFields.every(([key, , required]) => !required || columns[key]);
 
+  function chooseKind(nextKind: string, fileHeaders: string[]) {
+    setKind(nextKind);
+    setColumns(suggestCsvColumns(fileHeaders, nextKind));
+  }
+
   async function loadFile(file?: File) {
     setCsv("");
     setHeaders([]);
@@ -50,6 +55,7 @@ export function CsvImport({ connections, busy, mutate }: {
       const contents = await file.text();
       const headers = readCsvHeaders(contents);
       setHeaders(headers);
+      chooseKind(guessCsvRecordType(headers) ?? "ACCOUNT", headers);
       setCsv(contents);
     } catch (error) {
       setError(error instanceof Error ? error.message : "The CSV file could not be read.");
@@ -80,8 +86,9 @@ export function CsvImport({ connections, busy, mutate }: {
           {error && <Notice error>{error}</Notice>}
           {headers.length > 0 && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <p className="text-sm text-muted col-span-full">Check the record type and suggested columns before importing. You can change any mapping. Changing the record type refreshes the suggestions.</p>
               <Field title="Record type">
-                <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value)}>
+                <select className={inputClass} value={kind} onChange={(e) => chooseKind(e.target.value, headers)}>
                   <option value="ACCOUNT">Accounts</option>
                   <option value="CONTACT">Contacts</option>
                   <option value="DEAL">Opportunities</option>
