@@ -78,7 +78,7 @@ export async function RepDetail({
   }));
 
   // Dimension breakdown vs team (60 days), kept inside the rubric that scored the work.
-  const grades60 = orgGrades.filter((g) => activityDate(g) >= since60 && repOf(g) != null);
+  const grades60 = orgGrades.filter((g) => activityDate(g) >= since60 && repOf(g) != null && fullScore(g));
   const toSkillGrade = (g: (typeof orgGrades)[number]) => ({
     subjectType: g.subjectType,
     dimensionScoresJson: g.dimensionScoresJson,

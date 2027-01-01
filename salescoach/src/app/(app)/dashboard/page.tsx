@@ -108,7 +108,7 @@ export default async function DashboardPage() {
   const trendHasData = weeks.some((w) => w.call != null || w.roleplay != null);
 
   // ----- Skill heatmaps (last 30 days), grouped by the rubric that scored the work -----
-  const grades30 = grades.filter((g) => activityDate(g) >= last30);
+  const grades30 = grades.filter((g) => activityDate(g) >= last30 && fullScore(g));
   const heatmaps = skillGroups(
     grades30.map((grade) => ({
       subjectType: grade.subjectType,

@@ -229,13 +229,16 @@ function heuristicDimensionScores(input: GradeInput): DimensionScore[] {
     const jitter = (((seedHash >> (idx * 3)) & 3) - 1.5) / 3;
     const score = Math.max(1, Math.min(5, Math.round(signal + jitter)));
 
-    const firstRep = turnsFromSegments(input.segments).find((turn) => turn.speaker === "rep" && turn.startMs != null);
-    const quotes: QuoteRef[] = firstRep && firstRep.startMs != null
+    const repTurns = turnsFromSegments(input.segments).filter((turn) => turn.speaker === "rep" && turn.startMs != null);
+    // Opening skills cite the first rep line. Later skills cite the last rep
+    // line, so a retry can return to that moment instead of the opener.
+    const cited = k.includes("open") ? repTurns[0] : repTurns[repTurns.length - 1];
+    const quotes: QuoteRef[] = cited && cited.startMs != null
       ? [quoteFromEvidence({
-          turnId: firstRep.turnId,
-          speaker: firstRep.speaker,
-          startMs: firstRep.startMs,
-          text: firstRep.text.slice(0, 120),
+          turnId: cited.turnId,
+          speaker: cited.speaker,
+          startMs: cited.startMs,
+          text: cited.text.slice(0, 120),
         })]
       : [];
 

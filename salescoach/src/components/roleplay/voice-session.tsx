@@ -440,10 +440,12 @@ export function VoiceRoleplay({
     // No per-response instructions here. Those replace the session prompt,
     // which is where the scenario and the live-call behavior live.
     const last = history[history.length - 1];
-    // A retry ends on the buyer's line. Asking the prospect to speak again
-    // would skip the moment the rep is here to say.
+    // A retry is the rep's turn: either the kept conversation ends on the
+    // buyer, or an opening retry starts with no history. Asking the prospect
+    // to speak would skip the moment the rep is here to say.
+    if (retry && (!last || last.role === "prospect")) return;
     if (!last || last.role === "rep") sendEvent({ type: "response.create" });
-  }, [messagesForServer, sendEvent]);
+  }, [messagesForServer, retry, sendEvent]);
 
   // --- Connect ----------------------------------------------------------------------
 
@@ -770,7 +772,7 @@ export function VoiceRoleplay({
         <StateOrb state={state} muted={muted} userSpeaking={userSpeaking} personaName={personaName} />
         <div className="text-center">
           <div className="text-base font-medium">{stateTitle(state, muted, userSpeaking, personaName, ending)}</div>
-          <p className="mt-1 max-w-md text-sm text-muted">{stateHint(state, muted, ending, cutoff !== null, minRepTurns)}</p>
+          <p className="mt-1 max-w-md text-sm text-muted">{stateHint(state, muted, ending, cutoff !== null, retry)}</p>
         </div>
 
         {needsTap && inCall && (
@@ -947,15 +949,15 @@ function stateTitle(
   }
 }
 
-function stateHint(state: CallState, muted: boolean, ending: "grading" | "notEnough" | null, cutoff = false, minRepTurns = 2): string {
+function stateHint(state: CallState, muted: boolean, ending: "grading" | "notEnough" | null, cutoff = false, retry = false): string {
   if (ending === "grading") return "Saving the transcript and scoring the call.";
   if (ending === "notEnough" && cutoff) {
-    return minRepTurns <= 1
+    return retry
       ? "Scoring needs you to say the moment again, so this short retry was saved without a score."
       : "Scoring needs at least two of your turns, so this short call was saved without a score.";
   }
   if (ending === "notEnough") {
-    return minRepTurns <= 1
+    return retry
       ? "Scoring needs you to say the moment again. Resume the call to keep going, or come back later. The session stays open."
       : "Scoring needs at least two of your turns. Resume the call to keep going, or come back later. The session stays open.";
   }
