@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
 import { Card, PageHeader } from "@/components/ui";
 import { UploadForm } from "@/components/calls/upload-form";
+import { allowance, startBlockReason } from "@/lib/usage";
+import { parseIngestionPolicy } from "@/lib/types";
 
 const WEBHOOK_EXAMPLE = `curl -X POST https://your-host/api/ingest/webhook \\
   -H "Content-Type: application/json" \\
@@ -21,40 +23,57 @@ export default async function UploadCallPage() {
   const user = await currentUser();
   const reps = isManagerRole(user.role)
     ? await db.user.findMany({
-        where: { orgId: user.orgId, role: "REP" },
+        where: { orgId: user.orgId, role: "REP", removedAt: null },
         orderBy: { name: "asc" },
         select: { id: true, name: true },
       })
     : [];
+  const [callReview, block] = await Promise.all([
+    allowance(user.org, user.id, "call_review"),
+    startBlockReason(user.org, user.id, "call_review"),
+  ]);
+  const policy = parseIngestionPolicy(user.org.ingestionPolicyJson);
+  const subtitle = policy.gradeManualUploads
+    ? "Add a recording or paste a transcript. Calls that are long enough are scored when processing finishes."
+    : "Add a recording or paste a transcript. Uploaded calls are saved without a score. Open the call to ask for scoring.";
 
   return (
     <div className="max-w-3xl">
       <PageHeader
         title="Upload a call"
-        subtitle="Manual uploads are always graded — they bypass the sampling policy."
+        subtitle={subtitle}
       />
 
       <Card>
-        <UploadForm reps={reps} currentUserId={user.id} />
+        <UploadForm
+          reps={reps}
+          currentUserId={user.id}
+          allowance={{
+            remainingSeconds: callReview.remainingSeconds,
+            limitSeconds: callReview.limitSeconds,
+            basis: callReview.basis,
+          }}
+          blockedReason={block?.reason ?? null}
+          manager={isManagerRole(user.role)}
+        />
       </Card>
 
-      <Card title="Automatic ingestion" className="mt-6">
+      <Card title="Automatic call import" className="mt-6">
         <details>
           <summary className="cursor-pointer text-sm text-muted hover:text-foreground transition-colors">
-            Connect a dialer or call provider via the ingestion webhook
+            Connect a phone system so finished calls arrive automatically
           </summary>
           <div className="mt-3 space-y-3 text-sm text-muted">
             <p>
-              Providers push finished calls to the webhook below. Each call is matched to a rep by
-              email, deduplicated on <code className="text-foreground/80">externalId</code>, and run
-              through the sampling policy — the response tells you whether it was graded and why.
-              The <code className="text-foreground/80">transcript</code> field is optional (REP:/PROSPECT:
-              lines or a JSON segments array); without it, audio-less calls fall back to the demo engine.
+              Your phone system or recorder can send finished calls to the address below. Each call is
+              matched to a rep by email, then scored according to your team&apos;s call-scoring rules.
+              The response says whether the call was scored and why. A transcript is optional; calls
+              with audio are transcribed automatically.
             </p>
             <pre className="rounded-lg border border-line bg-surface-2 p-4 text-xs overflow-x-auto text-foreground/90">
               {WEBHOOK_EXAMPLE}
             </pre>
-            <p>The webhook secret for your organization lives in Settings.</p>
+            <p>The import secret for your organization lives in Settings.</p>
           </div>
         </details>
       </Card>

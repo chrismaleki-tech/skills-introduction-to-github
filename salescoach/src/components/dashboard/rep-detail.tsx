@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { parseDimensions } from "@/lib/types";
 import { Card, EmptyState, ScoreBadge, StatusPill, fmtDate } from "@/components/ui";
+import { assignmentDueAt } from "@/lib/pacific-time";
 import { ChartLegend, PairedBars, ScoreTimeline, type TimelinePoint } from "@/components/dashboard/charts";
 import {
   activityDate,
@@ -9,6 +9,7 @@ import {
   daysAgo,
   dimensionAverages,
   effectiveScore,
+  skillGroups,
   monthStart,
   roundOrNull,
 } from "@/components/dashboard/insights";
@@ -33,21 +34,18 @@ export async function RepDetail({
   const since60 = daysAgo(now, 60);
   const earliest = new Date(Math.min(mStart.getTime(), since60.getTime()));
 
-  const org = await db.org.findUniqueOrThrow({ where: { id: orgId } });
-  const [methodology, orgGrades, assignments] = await Promise.all([
-    org.activeMethodologyId
-      ? db.methodology.findUnique({ where: { id: org.activeMethodologyId } })
-      : Promise.resolve(null),
+  const [orgGrades, assignments] = await Promise.all([
     // Windows keyed on activity date (call date / role-play start), since
     // grades can be created later than the activity they score.
     db.grade.findMany({
       where: {
         orgId,
-        OR: [{ call: { callDate: { gte: earliest } } }, { roleplay: { startedAt: { gte: earliest } } }],
+        OR: [{ call: { callDate: { gte: earliest } } }, { roleplay: { startedAt: { gte: earliest }, customerBriefId: null } }],
       },
       include: {
         call: { select: { repId: true, prospectName: true, callType: true, callDate: true } },
-        roleplay: { select: { repId: true, startedAt: true, scenario: { select: { title: true } } } },
+        roleplay: { select: { repId: true, startedAt: true, retryOfId: true, retrySkillName: true, scenario: { select: { title: true } } } },
+        methodology: { select: { id: true, name: true } },
       },
       orderBy: { createdAt: "desc" },
     }),
@@ -65,13 +63,14 @@ export async function RepDetail({
   const whose = selfView ? "your" : "this rep's";
 
   // Month summary vs team
-  const repMonth = repGrades.filter((g) => activityDate(g) >= mStart);
-  const teamMonth = orgGrades.filter((g) => activityDate(g) >= mStart);
+  const fullScore = (g: (typeof orgGrades)[number]) => !g.roleplay?.retryOfId;
+  const repMonth = repGrades.filter((g) => activityDate(g) >= mStart && fullScore(g));
+  const teamMonth = orgGrades.filter((g) => activityDate(g) >= mStart && fullScore(g));
   const repAvg = roundOrNull(avg(repMonth.map(effectiveScore)));
   const teamAvg = roundOrNull(avg(teamMonth.map(effectiveScore)));
 
   // 60-day score history
-  const repGrades60 = repGrades.filter((g) => activityDate(g) >= since60);
+  const repGrades60 = repGrades.filter((g) => activityDate(g) >= since60 && fullScore(g));
   const points: TimelinePoint[] = repGrades60.map((g) => ({
     t: activityDate(g).getTime(),
     score: effectiveScore(g),
@@ -79,12 +78,26 @@ export async function RepDetail({
     label: `${g.subjectType === "CALL" ? `Call · ${g.call?.prospectName || "Unknown prospect"}` : `Role-play · ${g.roleplay?.scenario.title ?? ""}`} — ${effectiveScore(g)} on ${fmtDate(activityDate(g))}`,
   }));
 
-  // Dimension breakdown vs team (60 days)
-  const dims = methodology ? parseDimensions(methodology.dimensionsJson) : [];
-  const repDims = dimensionAverages(repGrades60.map((g) => g.dimensionScoresJson));
-  const teamDims = dimensionAverages(
-    orgGrades.filter((g) => activityDate(g) >= since60 && repOf(g) != null).map((g) => g.dimensionScoresJson),
-  );
+  // Dimension breakdown vs team (60 days), kept inside the rubric that scored the work.
+  const grades60 = orgGrades.filter((g) => activityDate(g) >= since60 && repOf(g) != null && fullScore(g));
+  const toSkillGrade = (g: (typeof orgGrades)[number]) => ({
+    subjectType: g.subjectType,
+    dimensionScoresJson: g.dimensionScoresJson,
+    personId: repOf(g),
+    methodologyId: g.methodology.id,
+    methodologyName: g.methodology.name,
+  });
+  const teamGroups = skillGroups(grades60.map(toSkillGrade));
+  const groups = skillGroups(
+    grades60.filter((g) => repOf(g) === repId).map(toSkillGrade),
+  ).map((group) => {
+    const teamGroup = teamGroups.find((candidate) => candidate.id === group.id);
+    return {
+      ...group,
+      repDims: dimensionAverages(group.grades.map((g) => g.dimensionScoresJson)),
+      teamDims: dimensionAverages((teamGroup?.grades ?? []).map((g) => g.dimensionScoresJson)),
+    };
+  });
 
   const recent = [...repGrades].sort((a, b) => activityDate(b).getTime() - activityDate(a).getTime()).slice(0, 10);
 
@@ -95,20 +108,20 @@ export async function RepDetail({
           <div className="text-xs text-muted uppercase tracking-wider">{selfView ? "Your avg this month" : "Avg this month"}</div>
           <div className="mt-2">{repAvg != null ? <ScoreBadge score={repAvg} size="lg" /> : <span className="text-2xl font-semibold text-muted">–</span>}</div>
           <div className="text-xs text-muted mt-2">
-            {repMonth.length} graded {repMonth.length === 1 ? "activity" : "activities"} this month
+            {repMonth.length} scored {repMonth.length === 1 ? "call or practice" : "calls and practice"} this month
           </div>
         </div>
         <div className="bg-surface border border-line rounded-xl p-4">
           <div className="text-xs text-muted uppercase tracking-wider">Team avg this month</div>
           <div className="mt-2">{teamAvg != null ? <ScoreBadge score={teamAvg} size="lg" /> : <span className="text-2xl font-semibold text-muted">–</span>}</div>
-          <div className="text-xs text-muted mt-2">across all graded calls and role-plays</div>
+          <div className="text-xs text-muted mt-2">across all scored calls and practice calls</div>
         </div>
         <div className="bg-surface border border-line rounded-xl p-4">
           <div className="text-xs text-muted uppercase tracking-wider">Last 60 days</div>
           <div className="text-2xl font-semibold mt-1 tabular-nums">{repGrades60.length}</div>
           <div className="text-xs text-muted mt-2">
             {repGrades60.filter((g) => g.subjectType === "CALL").length} calls ·{" "}
-            {repGrades60.filter((g) => g.subjectType === "ROLEPLAY").length} role-plays graded
+            {repGrades60.filter((g) => g.subjectType === "ROLEPLAY").length} practice calls scored
           </div>
         </div>
       </div>
@@ -116,35 +129,43 @@ export async function RepDetail({
       <Card title="Score history · last 60 days" action={<ChartLegend />}>
         {points.length === 0 ? (
           <EmptyState
-            title="No graded activity in the last 60 days"
-            hint={selfView ? "Run a role-play or upload a call to get scored." : "Graded calls and role-plays will chart here."}
+            title="No scores in the last 60 days"
+            hint={selfView ? "Finish a practice call or upload a call to get a score." : "Scored calls and practice calls will chart here."}
           />
         ) : (
           <ScoreTimeline points={points} start={since60.getTime()} end={now.getTime()} />
         )}
       </Card>
 
-      <Card title="Dimension breakdown · last 60 days">
-        {dims.length === 0 ? (
-          <EmptyState title="No active methodology" hint="Per-dimension comparison needs an active rubric." />
-        ) : repGrades60.length === 0 ? (
-          <EmptyState title="No dimension data yet" hint={`Averages appear once ${whose} calls or role-plays are graded.`} />
+      <Card title="Skill breakdown · last 60 days">
+        <p className="text-sm text-muted mb-4">
+          Practice calls and real calls are shown separately, using the scorecard that scored them.
+        </p>
+        {groups.length === 0 ? (
+          <EmptyState title="No skill scores yet" hint={`Averages appear once ${whose} calls or practice calls are scored.`} />
         ) : (
-          <PairedBars
-            rows={dims.map((d) => ({
-              name: d.name,
-              primary: repDims.get(d.key) ?? null,
-              secondary: teamDims.get(d.key) ?? null,
-            }))}
-            primaryLabel={selfView ? "You" : "Rep"}
-            secondaryLabel="Team"
-          />
+          <div className="space-y-6">
+            {groups.map((group) => (
+              <div key={group.id}>
+                <h3 className="text-sm font-medium mb-2">{group.title}</h3>
+                <PairedBars
+                  rows={group.dimensions.map((dimension) => ({
+                    name: dimension.name,
+                    primary: group.repDims.get(dimension.key) ?? null,
+                    secondary: group.teamDims.get(dimension.key) ?? null,
+                  }))}
+                  primaryLabel={selfView ? "You" : "Rep"}
+                  secondaryLabel="Team"
+                />
+              </div>
+            ))}
+          </div>
         )}
       </Card>
 
-      <Card title="Recent graded activity">
+      <Card title="Recent scores">
         {recent.length === 0 ? (
-          <EmptyState title="Nothing graded yet" hint={`${selfView ? "Your" : "This rep's"} most recent scored calls and role-plays will list here.`} />
+          <EmptyState title="No scores yet" hint={`${selfView ? "Your" : "This rep's"} most recent scored calls and practice calls will list here.`} />
         ) : (
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <table className="min-w-[34rem] w-full text-sm">
@@ -163,9 +184,11 @@ export async function RepDetail({
                 return (
                   <tr key={g.id}>
                     <td className="py-2.5 text-muted whitespace-nowrap">{fmtDate(activityDate(g))}</td>
-                    <td className="py-2.5 text-muted">{g.subjectType === "CALL" ? "Call" : "Role-play"}</td>
+                    <td className="py-2.5 text-muted">{g.subjectType === "CALL" ? "Call" : g.roleplay?.retryOfId ? "Retry" : "Role-play"}</td>
                     <td className="py-2.5">
-                      {g.subjectType === "CALL" ? g.call?.prospectName || "Unknown prospect" : g.roleplay?.scenario.title ?? "–"}
+                      {g.subjectType === "CALL"
+                        ? g.call?.prospectName || "Unknown prospect"
+                        : `${g.roleplay?.scenario.title ?? "–"}${g.roleplay?.retrySkillName ? ` · ${g.roleplay.retrySkillName}` : ""}`}
                     </td>
                     <td className="py-2.5">
                       <ScoreBadge score={effectiveScore(g)} size="sm" />
@@ -206,7 +229,7 @@ export async function RepDetail({
                     {a.status === "COMPLETED" && a.completedAt
                       ? `completed ${fmtDate(a.completedAt)}`
                       : a.dueDate
-                        ? `due ${fmtDate(a.dueDate)}`
+                        ? `due ${fmtDate(assignmentDueAt(a.dueDate))}`
                         : "no due date"}
                   </span>
                 </li>

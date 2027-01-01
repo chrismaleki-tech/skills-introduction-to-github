@@ -88,13 +88,20 @@ export interface TranscriptSegment {
   startSec: number;
   endSec: number;
   text: string;
+  /** Stable id within this conversation. Assigned on read when an older record has none. */
+  turnId?: string;
 }
 
 // ---------- Grades ----------
 
 export interface QuoteRef {
-  atSec: number;
+  /** Seconds on the conversation timeline. Null when the original turn could not be located. */
+  atSec: number | null;
   text: string;
+  /** Milliseconds on the same timeline. Preferred over atSec when present. */
+  atMs?: number | null;
+  turnId?: string;
+  speaker?: "rep" | "prospect";
 }
 
 export interface DimensionScore {
@@ -104,7 +111,12 @@ export interface DimensionScore {
   weight: number;
   rationale: string;
   quotes: QuoteRef[];
+  /** Spoken practice passage for a weak dimension. Absent when the score is 4 or 5. */
+  betterLine?: string;
 }
+
+/** Weak scores listed under Work on next, and the practice passages kept for them. */
+export const WORK_ON_NEXT_COUNT = 3;
 
 export interface Mechanics {
   talkRatio: number; // fraction of words spoken by the rep, 0..1
@@ -129,6 +141,9 @@ export type ScoreBand = "exceptional" | "strong" | "developing" | "needs_coachin
 
 // ---------- Scenarios / role-play ----------
 
+export type ProspectAttitude = "friendly" | "neutral" | "skeptical" | "busy";
+export type ProspectInterest = "low" | "medium" | "high";
+
 export interface ScenarioPersona {
   name: string;
   title: string;
@@ -139,12 +154,27 @@ export interface ScenarioPersona {
   objections: string[]; // objections this persona will raise
   budget: string;
   notes: string;
+  // --- Guided-builder fields (optional; scenarios created before the builder omit them) ---
+  attitude?: ProspectAttitude;
+  interest?: ProspectInterest; // starting level of interest in the rep's offering
+  priorities?: string[]; // what this person is measured on / cares about this quarter
+  businessSize?: string; // e.g. "50-200 employees"
+  authority?: string; // decision authority, e.g. "Can approve up to $25k; larger needs the CFO"
+  offering?: string; // what the rep sells (the seller's side of the call)
+  objective?: string; // the rep's goal for this call
+  situation?: string; // backstory for the call (how it came about, what happened before)
+  facts?: string[]; // verified public facts about the business (website path)
+  assumptions?: string[]; // simulation assumptions, clearly not verified
+  sourceUrl?: string; // business website the scenario was drafted from
+  voice?: string; // Realtime voice id override for this prospect
 }
 
 export interface RoleplayMessage {
   role: "rep" | "prospect";
   text: string;
   atMs: number; // ms since session start
+  /** Stable id within this session. Older records receive one when read. */
+  id?: string;
 }
 
 // ---------- Parse helpers ----------

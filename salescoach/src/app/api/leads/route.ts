@@ -1,7 +1,28 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { demoBookingUrl, sendDemoRequestEmail } from "@/lib/demo-email";
+import { syncLeadToHubSpot } from "@/lib/hubspot";
+import { captureError } from "@/lib/monitoring";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const rate = await checkRateLimit({
+    scope: "lead",
+    identity: ip,
+    limit: 5,
+    windowSeconds: 60 * 60,
+  });
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Try again later." },
+      {
+        status: 429,
+        headers: { "retry-after": String(rate.retryAfterSeconds) },
+      },
+    );
+  }
+
   let body: unknown;
   try {
     body = await req.json();
@@ -29,5 +50,23 @@ export async function POST(req: Request) {
     data: { name, email, company, source },
   });
 
-  return NextResponse.json({ ok: true, id: lead.id });
+  // The visitor already has a saved request. A HubSpot outage must not fail
+  // the form; the error is logged so the deal can be created by hand.
+  try {
+    await syncLeadToHubSpot(lead);
+  } catch (error) {
+    await captureError(error, { scope: "hubspot-lead", leadId: lead.id });
+  }
+
+  // The request is already saved. A mail outage must not fail the form.
+  const bookingUrl = demoBookingUrl();
+  let emailed = false;
+  try {
+    const mail = await sendDemoRequestEmail({ name: lead.name, email: lead.email });
+    emailed = mail.status === "sent";
+  } catch (error) {
+    await captureError(error, { scope: "demo-email", leadId: lead.id });
+  }
+
+  return NextResponse.json({ ok: true, id: lead.id, bookingUrl, emailed });
 }

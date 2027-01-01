@@ -3,21 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Card } from "@/components/ui";
+import { DEFAULT_LEVEL_DESCRIPTIONS } from "@/lib/blank-rubric";
 import type { RubricDimension } from "@/lib/types";
 import { Field, InlineError, InlineSuccess, TextArea, TextInput } from "./fields";
 
 // Editor for an org-owned rubric. Two concerns, each with its own save:
 //  1. Name + description.
-//  2. The dimensions array (weights, removals, company-specific additions),
+//  2. The dimensions array (names, levels, weights, removals, additions),
 //     staged locally and saved as a whole-array replace.
-
-const LEVEL_SCAFFOLD = [
-  "1 = No evidence of this on the call; the rep skips it entirely.",
-  "2 = Attempted, but execution is weak or inconsistent.",
-  "3 = Solid execution with clear room to improve.",
-  "4 = Strong execution with only minor gaps.",
-  "5 = Exemplary execution; could be used as a training example.",
-];
 
 function slugify(name: string): string {
   return name
@@ -77,7 +70,7 @@ export function RubricEditor({
   const [addName, setAddName] = useState("");
   const [addDesc, setAddDesc] = useState("");
   const [addWeight, setAddWeight] = useState("1");
-  const [addLevels, setAddLevels] = useState<string[]>(LEVEL_SCAFFOLD);
+  const [addLevels, setAddLevels] = useState<string[]>(DEFAULT_LEVEL_DESCRIPTIONS);
   const [addError, setAddError] = useState("");
 
   const totalWeight = dims.reduce((s, d) => s + (Number.isFinite(d.weight) ? d.weight : 0), 0);
@@ -93,7 +86,7 @@ export function RubricEditor({
   async function saveDetails() {
     const trimmed = draftName.trim();
     if (!trimmed) {
-      setDetailsError("Rubric name cannot be empty.");
+      setDetailsError("Scorecard name cannot be empty.");
       return;
     }
     setDetailsBusy(true);
@@ -108,15 +101,30 @@ export function RubricEditor({
     router.refresh();
   }
 
-  function setWeight(key: string, value: number) {
-    setDims((ds) => ds.map((d) => (d.key === key ? { ...d, weight: value } : d)));
+  function updateDimension(key: string, patch: Partial<RubricDimension>) {
+    setDims((ds) => ds.map((d) => (d.key === key ? { ...d, ...patch } : d)));
     markDimsChanged();
+  }
+
+  function updateLevel(key: string, score: number, description: string) {
+    setDims((ds) =>
+      ds.map((d) =>
+        d.key === key
+          ? { ...d, levels: d.levels.map((level) => (level.score === score ? { ...level, description } : level)) }
+          : d,
+      ),
+    );
+    markDimsChanged();
+  }
+
+  function setWeight(key: string, value: number) {
+    updateDimension(key, { weight: value });
   }
 
   function removeDimension(key: string) {
     const dim = dims.find((d) => d.key === key);
     if (!dim || dims.length <= 3) return;
-    if (!confirm(`Remove "${dim.name}" from this rubric? It will no longer be scored on future grades.`))
+    if (!confirm(`Remove "${dim.name}" from this scorecard? It will no longer be scored on future calls.`))
       return;
     setDims((ds) => ds.filter((d) => d.key !== key));
     markDimsChanged();
@@ -125,7 +133,7 @@ export function RubricEditor({
   function addDimension() {
     const trimmedName = addName.trim();
     if (!trimmedName) {
-      setAddError("Give the dimension a name.");
+      setAddError("Give the skill a name.");
       return;
     }
     const weight = parseFloat(addWeight);
@@ -153,14 +161,22 @@ export function RubricEditor({
     setAddName("");
     setAddDesc("");
     setAddWeight("1");
-    setAddLevels(LEVEL_SCAFFOLD);
+    setAddLevels(DEFAULT_LEVEL_DESCRIPTIONS);
     setAddError("");
     setShowAdd(false);
   }
 
   async function saveDimensions() {
+    if (dims.some((d) => !d.name.trim())) {
+      setDimsError("Every skill needs a name.");
+      return;
+    }
+    if (dims.some((d) => d.levels.some((level) => !level.description.trim()))) {
+      setDimsError("Every skill needs all five level descriptions.");
+      return;
+    }
     if (dims.some((d) => !Number.isFinite(d.weight) || d.weight <= 0)) {
-      setDimsError("Every dimension needs a weight greater than 0.");
+      setDimsError("Every skill needs a weight greater than 0.");
       return;
     }
     setDimsBusy(true);
@@ -178,7 +194,7 @@ export function RubricEditor({
 
   return (
     <div className="space-y-6">
-      <Card title="Rubric details">
+      <Card title="Scorecard details">
         <div className="space-y-4">
           <Field label="Name">
             <TextInput
@@ -211,25 +227,28 @@ export function RubricEditor({
       </Card>
 
       <Card
-        title="Dimensions"
+        title="Skills"
         action={
           <span className="text-xs text-muted tabular-nums">
-            {dims.length} dimensions · total weight {totalWeight % 1 === 0 ? totalWeight : totalWeight.toFixed(1)}
+            {dims.length} skills · total weight {totalWeight % 1 === 0 ? totalWeight : totalWeight.toFixed(1)}
           </span>
         }
       >
         <p className="text-sm text-muted mb-4">
-          Weight share shows how much of the 0-100 overall score each dimension controls. It recomputes live
-          as you edit weights.
+          Weight share shows how much of the 0-100 overall score each skill controls. It updates as you edit weights.
         </p>
         <div className="space-y-3">
           {dims.map((d) => (
             <div key={d.key} className="border border-line rounded-lg p-4 bg-surface-2/40">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{d.name}</span>
-                <code className="text-[11px] text-muted bg-surface-2 border border-line rounded px-1.5 py-0.5">
-                  {d.key}
-                </code>
+                <div className="min-w-[12rem] flex-1">
+                  <TextInput
+                    aria-label={`Name for ${d.name || "this skill"}`}
+                    value={d.name}
+                    maxLength={80}
+                    onChange={(e) => updateDimension(d.key, { name: e.target.value })}
+                  />
+                </div>
                 {d.companySpecific && (
                   <span className="inline-flex rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand">
                     Company-specific
@@ -259,7 +278,7 @@ export function RubricEditor({
                     onClick={() => removeDimension(d.key)}
                     disabled={dims.length <= 3}
                     title={
-                      dims.length <= 3 ? "A rubric needs at least 3 dimensions" : "Remove this dimension"
+                      dims.length <= 3 ? "A scorecard needs at least 3 skills" : "Remove this skill"
                     }
                     className="text-xs text-rose-700 hover:text-rose-800 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
@@ -267,15 +286,26 @@ export function RubricEditor({
                   </button>
                 </div>
               </div>
-              {d.description && <p className="text-sm text-muted mt-2">{d.description}</p>}
-              <ol className="mt-3 space-y-1">
-                {d.levels.map((l) => (
-                  <li key={l.score} className="flex gap-2 text-xs text-muted">
-                    <span className="w-3 shrink-0 font-medium text-foreground/70 tabular-nums">{l.score}</span>
-                    <span>{l.description}</span>
-                  </li>
+              <div className="mt-3">
+                <Field label="What this skill measures">
+                  <TextArea
+                    value={d.description}
+                    rows={2}
+                    onChange={(e) => updateDimension(d.key, { description: e.target.value })}
+                  />
+                </Field>
+              </div>
+              <div className="mt-3 space-y-3">
+                {d.levels.map((level) => (
+                  <Field key={level.score} label={`Level ${level.score}`}>
+                    <TextArea
+                      value={level.description}
+                      rows={2}
+                      onChange={(e) => updateLevel(d.key, level.score, e.target.value)}
+                    />
+                  </Field>
                 ))}
-              </ol>
+              </div>
             </div>
           ))}
         </div>
@@ -283,11 +313,11 @@ export function RubricEditor({
         <div className="mt-5 border-t border-line pt-4">
           {!showAdd ? (
             <Button variant="secondary" onClick={() => setShowAdd(true)}>
-              Add company-specific dimension
+              Add a company skill
             </Button>
           ) : (
             <div className="space-y-4">
-              <h3 className="text-sm font-medium">New company-specific dimension</h3>
+              <h3 className="text-sm font-medium">New company skill</h3>
               <div className="grid gap-4 sm:grid-cols-[1fr_1fr_auto]">
                 <Field label="Name">
                   <TextInput
@@ -301,7 +331,7 @@ export function RubricEditor({
                   <TextInput
                     value={addDesc}
                     onChange={(e) => setAddDesc(e.target.value)}
-                    placeholder="What this dimension measures"
+                    placeholder="What this skill measures"
                   />
                 </Field>
                 <Field label="Weight" hint="0.5 to 5">
@@ -330,7 +360,7 @@ export function RubricEditor({
                 ))}
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <Button onClick={addDimension}>Add dimension</Button>
+                <Button onClick={addDimension}>Add skill</Button>
                 <Button variant="secondary" onClick={() => setShowAdd(false)}>
                   Cancel
                 </Button>
@@ -342,16 +372,16 @@ export function RubricEditor({
 
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           <Button onClick={saveDimensions} disabled={dimsBusy || !dirty}>
-            {dimsBusy ? "Saving…" : "Save dimensions"}
+            {dimsBusy ? "Saving…" : "Save skills"}
           </Button>
-          {dirty && <span className="text-sm text-amber-700">Unsaved dimension changes</span>}
+          {dirty && <span className="text-sm text-amber-700">Unsaved skill changes</span>}
           <InlineError message={dimsError} />
-          {dimsSaved && !dirty && <InlineSuccess message="Dimensions saved." />}
+          {dimsSaved && !dirty && <InlineSuccess message="Skills saved." />}
         </div>
       </Card>
 
       <p className="text-xs text-muted">
-        Changes apply to future grades only; existing grades keep the rubric they were scored with.
+        Changes apply to future scores only. Existing scores keep the scorecard they were scored with.
       </p>
     </div>
   );

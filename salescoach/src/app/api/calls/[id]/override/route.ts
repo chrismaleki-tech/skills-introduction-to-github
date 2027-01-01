@@ -9,7 +9,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const user = await currentUser();
   if (!isManagerRole(user.role)) {
-    return NextResponse.json({ error: "Only managers can override grades." }, { status: 403 });
+    return NextResponse.json({ error: "Only managers can change a score." }, { status: 403 });
   }
 
   const body = (await req.json().catch(() => null)) as
@@ -36,7 +36,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: "Call not found." }, { status: 404 });
   }
   if (!call.grade) {
-    return NextResponse.json({ error: "This call has no grade to override yet." }, { status: 404 });
+    return NextResponse.json({ error: "This call has no score to change yet." }, { status: 404 });
   }
 
   const grade = await db.grade.update({

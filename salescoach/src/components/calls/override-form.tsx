@@ -39,13 +39,13 @@ export function OverrideForm({
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        setError(data?.error ?? "Could not save the override.");
+        setError(data?.error ?? "Could not save the score or note.");
         return;
       }
       setSaved(true);
       router.refresh();
     } catch {
-      setError("Could not save the override.");
+      setError("Could not save the score or note.");
     } finally {
       setPending(false);
     }
@@ -55,7 +55,7 @@ export function OverrideForm({
     <form onSubmit={submit} className="space-y-3">
       <div>
         <label htmlFor="override-score" className="block text-xs text-muted mb-1">
-          Override score (0-100, leave blank to keep the AI score)
+          New score (0-100). Leave blank to use the original score.
         </label>
         <input
           id="override-score"
@@ -82,7 +82,7 @@ export function OverrideForm({
       </div>
       <div className="flex items-center gap-3">
         <Button type="submit" variant="secondary" disabled={pending}>
-          {pending ? "Saving…" : "Save override"}
+          {pending ? "Saving…" : "Save"}
         </Button>
         {saved && <span className="text-xs text-emerald-700">Saved.</span>}
         {error && <span className="text-xs text-rose-700">{error}</span>}

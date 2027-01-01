@@ -7,24 +7,35 @@ import { currentUser, isManagerRole } from "@/lib/session";
 const practiceTips = [
   "Open Role-Play and choose a scenario.",
   "Read the buyer briefing and the goals for a winning conversation.",
-  "Select Start text role-play, then type your opener.",
-  "Send at least two responses. Enter sends; Shift+Enter starts a new line.",
-  "Select End session & get graded, then review your score, strengths, and next steps.",
+  "Select Start role-play and allow microphone access. The prospect picks up — deliver your opener out loud.",
+  "Talk naturally for at least two turns. You can interrupt, mute, or type a line if you need to.",
+  "Select End call and get your score, then review your score, strengths, and next steps.",
 ];
 
-export default async function GettingStartedPage() {
+export default async function GettingStartedPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ joined?: string }>;
+}) {
   const user = await currentUser();
   const manager = isManagerRole(user.role);
-  const steps = await getGettingStartedSteps(user);
+  const [steps, params] = await Promise.all([getGettingStartedSteps(user), searchParams]);
 
   return (
     <div>
       <PageHeader
         title="Getting Started"
-        subtitle="Follow your live checklist, learn the core workflow, and get useful coaching from your first session."
+        subtitle="Follow the checklist, try a practice call, and see your first score."
       />
 
-      <GettingStartedChecklist steps={steps} />
+      {params.joined === "1" && (
+        <div className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          You&apos;re on the <strong>{user.org.name}</strong> team as a {user.role.toLowerCase()}. Your
+          manager can see your scores and assign practice; start with a role-play below.
+        </div>
+      )}
+
+      <GettingStartedChecklist steps={steps} manager={manager} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Quick walkthrough">
@@ -47,16 +58,22 @@ export default async function GettingStartedPage() {
           {manager ? (
             <div className="space-y-4 text-sm">
               <GuideItem
-                title="Ground the AI in your business"
-                body="Add products, buyer personas, common objections, competitors, and approved responses in Company Profile."
+                title="Describe your business"
+                body="Add products, buyers, common objections, competitors, and approved answers in Company Profile."
                 href="/company"
                 link="Open Company Profile"
               />
               <GuideItem
-                title="Define what good sounds like"
-                body="Review the active rubric. Every real call and role-play uses it for consistent scoring."
+                title="Review how calls are scored"
+                body="A practice call or uploaded call with a known call type uses that call's scorecard. An uploaded call with no call type uses the team's scorecard."
                 href="/rubrics"
-                link="Review Rubrics"
+                link="Review scorecards"
+              />
+              <GuideItem
+                title="Bring in your reps"
+                body="Paste your team's emails to send invites. Each person gets their own seat, and you see every score on the Team Dashboard."
+                href="/team"
+                link="Invite your team"
               />
               <GuideItem
                 title="Give reps focused practice"
@@ -81,15 +98,15 @@ export default async function GettingStartedPage() {
               />
               <GuideItem
                 title="Review your trend"
-                body="Use My Performance to compare recent scores and identify the next skill to improve."
-                href="/me"
-                link="View My Performance"
+                body="Open Home to see which skill improved, which skill needs practice, and the next practice to start."
+                href="/home"
+                link="Open Home"
               />
             </div>
           )}
         </Card>
 
-        <Card title="Grade a real call">
+        <Card title="Score a real call">
           <div className="space-y-3 text-sm text-muted">
             <p>
               Go to <strong className="text-foreground">Calls → Upload call</strong>. Add the call type,
@@ -110,6 +127,10 @@ export default async function GettingStartedPage() {
 
         <Card title="Where to find results">
           <ul className="space-y-3 text-sm">
+            <li>
+              <strong>Home:</strong>{" "}
+              <span className="text-muted">which skill improved, which skill needs practice, and the next practice to start.</span>
+            </li>
             <li>
               <strong>My Performance:</strong>{" "}
               <span className="text-muted">your scores, trends, skill breakdown, and open assignments.</span>
@@ -134,8 +155,8 @@ export default async function GettingStartedPage() {
 
       <div className="mt-6 rounded-xl border border-line bg-surface px-4 py-4 text-sm text-muted sm:px-5">
         Still stuck? Email{" "}
-        <a className="font-medium text-brand hover:underline" href="mailto:hello@erota.io">
-          hello@erota.io
+        <a className="font-medium text-brand hover:underline" href="mailto:support@erota.io">
+          support@erota.io
         </a>
         .
       </div>

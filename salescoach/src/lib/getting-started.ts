@@ -41,30 +41,30 @@ export async function getGettingStartedSteps(user: {
       }),
       db.scenario.count({ where: { orgId: user.orgId } }),
       db.roleplaySession.count({
-        where: { orgId: user.orgId, repId: user.id, status: "GRADED" },
+        where: { orgId: user.orgId, repId: user.id, status: "GRADED", customerBriefId: null },
       }),
       db.call.count({ where: { orgId: user.orgId } }),
     ]);
 
     return [
       {
-        title: "Add your company context",
-        description: "Tell the coach about your products, buyers, objections, and value proposition.",
+        title: "Describe your company",
+        description: "Add your products, buyers, objections, and what makes the offer useful.",
         href: "/company",
         action: "Complete profile",
         complete: hasCompanyProfile(company?.profileJson),
       },
       {
-        title: "Confirm your scoring rubric",
-        description: "Use the active rubric or customize a preset to match your sales process.",
+        title: "Confirm how calls are scored",
+        description: "Each kind of call has its own scorecard. An uploaded call with no call type uses the team's scorecard.",
         href: "/rubrics",
-        action: "Review rubrics",
+        action: "Review scorecards",
         complete: Boolean(user.org.activeMethodologyId),
       },
       {
         title: "Create a practice scenario",
         description: "Build a buyer persona manually or generate one from your company profile.",
-        href: "/scenarios",
+        href: "/scenarios/new",
         action: "Create scenario",
         complete: scenarioCount > 0,
       },
@@ -88,7 +88,7 @@ export async function getGettingStartedSteps(user: {
   const [scenarioCount, roleplayCount, callCount] = await Promise.all([
     db.scenario.count({ where: { orgId: user.orgId } }),
     db.roleplaySession.count({
-      where: { orgId: user.orgId, repId: user.id, status: "GRADED" },
+      where: { orgId: user.orgId, repId: user.id, status: "GRADED", customerBriefId: null },
     }),
     db.call.count({ where: { orgId: user.orgId, repId: user.id } }),
   ]);
@@ -102,8 +102,8 @@ export async function getGettingStartedSteps(user: {
       complete: scenarioCount > 0,
     },
     {
-      title: "Complete a text role-play",
-      description: "Respond as yourself, end the session when finished, and request your grade.",
+      title: "Complete a role-play call",
+      description: "Talk to the AI prospect out loud (or by text), end the call when finished, and get your score.",
       href: "/roleplay",
       action: "Start role-play",
       complete: roleplayCount > 0,
@@ -117,9 +117,9 @@ export async function getGettingStartedSteps(user: {
     },
     {
       title: "Review your performance",
-      description: "See scores, skill trends, feedback, and open assignments in one place.",
-      href: "/me",
-      action: "View performance",
+      description: "See which skill improved, which skill needs practice, and the next practice to start.",
+      href: "/home",
+      action: "Open Home",
       complete: roleplayCount > 0 || callCount > 0,
     },
   ];

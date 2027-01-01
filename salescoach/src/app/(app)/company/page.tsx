@@ -19,7 +19,7 @@ export default async function CompanyPage() {
     <div>
       <PageHeader
         title="Company Profile"
-        subtitle="Everything here feeds every grade and every generated role-play persona: the grader rewards reps who use your value props and approved objection responses, and role-play prospects are built from your personas and competitors."
+        subtitle="Describe your products, buyers, and approved answers. Practice calls and scores use this information."
         actions={
           context ? (
             <span className="text-xs text-muted">Last updated {fmtDateTime(context.updatedAt)}</span>

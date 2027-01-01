@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
+import { endOfPacificDay } from "@/lib/pacific-time";
 
 interface CreateAssignmentBody {
   assignedToId?: string;
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "type must be ROLEPLAY or UPLOAD_CALLS." }, { status: 400 });
   }
 
-  const rep = await db.user.findFirst({ where: { id: assignedToId, orgId: user.orgId } });
+  const rep = await db.user.findFirst({ where: { id: assignedToId, orgId: user.orgId, removedAt: null } });
   if (!rep) return NextResponse.json({ error: "Rep not found in your organization." }, { status: 400 });
 
   if (type === "ROLEPLAY" && !scenarioId) {
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
   const targetCount = Math.max(1, Math.min(50, Math.round(Number(body.targetCount) || 1)));
   let dueDate: Date | null = null;
   if (body.dueDate) {
-    const parsed = new Date(body.dueDate);
+    const parsed = /^\d{4}-\d{2}-\d{2}$/.test(body.dueDate) ? endOfPacificDay(body.dueDate) : new Date(body.dueDate);
     if (Number.isNaN(parsed.getTime())) {
       return NextResponse.json({ error: "Invalid due date." }, { status: 400 });
     }

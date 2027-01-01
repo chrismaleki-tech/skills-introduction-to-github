@@ -16,9 +16,14 @@ export function GradeSessionButton({ sessionId }: { sessionId: string }) {
     setError(null);
     try {
       const res = await fetch(`/api/roleplay/${sessionId}/end`, { method: "POST" });
+      if (res.status === 404) {
+        router.replace("/roleplay");
+        router.refresh();
+        return;
+      }
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        setError(data.error ?? "Grading failed. Try again.");
+        setError(data.error ?? "Scoring failed. Try again.");
         setGrading(false);
         return;
       }
@@ -32,7 +37,7 @@ export function GradeSessionButton({ sessionId }: { sessionId: string }) {
   return (
     <div className="flex flex-col items-start gap-1.5">
       <Button onClick={() => void grade()} disabled={grading}>
-        {grading ? "Grading..." : "Grade session"}
+        {grading ? "Scoring..." : "Score this session"}
       </Button>
       {error && <span className="text-xs text-rose-700">{error}</span>}
     </div>

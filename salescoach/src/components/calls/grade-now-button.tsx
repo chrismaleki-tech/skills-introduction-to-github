@@ -19,19 +19,22 @@ export function GradeNowButton({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [billingUrl, setBillingUrl] = useState<string | null>(null);
 
   async function gradeNow() {
     setPending(true);
     setError(null);
+    setBillingUrl(null);
     try {
       const res = await fetch(`/api/calls/${callId}/grade`, { method: "POST" });
       if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        setError(data?.error ?? "Grading failed. Try again.");
+        const data = (await res.json().catch(() => null)) as { error?: string; billingUrl?: string } | null;
+        setError(data?.error ?? "Scoring failed. Try again.");
+        if (res.status === 402) setBillingUrl(data?.billingUrl ?? "/billing");
       }
       router.refresh();
     } catch {
-      setError("Grading failed. Try again.");
+      setError("Scoring failed. Try again.");
     } finally {
       setPending(false);
     }
@@ -40,9 +43,21 @@ export function GradeNowButton({
   return (
     <div className="space-y-2">
       <Button variant={variant} onClick={gradeNow} disabled={pending}>
-        {pending ? "Grading…" : label}
+        {pending ? "Scoring…" : label}
       </Button>
-      {error && <p className="text-xs text-rose-700">{error}</p>}
+      {error && (
+        <p className="text-xs text-rose-700" role="alert">
+          {error}
+          {billingUrl && (
+            <>
+              {" "}
+              <a href={billingUrl} className="font-semibold underline underline-offset-2">
+                View plan &amp; usage
+              </a>
+            </>
+          )}
+        </p>
+      )}
     </div>
   );
 }

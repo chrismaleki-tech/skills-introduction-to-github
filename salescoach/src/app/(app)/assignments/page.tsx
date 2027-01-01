@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { currentUser, isManagerRole } from "@/lib/session";
 import { Card, EmptyState, PageHeader, StatusPill, fmtDate } from "@/components/ui";
+import { assignmentDueAt } from "@/lib/pacific-time";
 import { NewAssignmentForm } from "@/components/dashboard/assignment-form";
 import { CompleteButton } from "@/components/dashboard/complete-button";
 
@@ -26,7 +27,7 @@ async function loadAssignments(where: { orgId: string; assignedToId?: string }) 
       let computed = 0;
       if (a.type === "ROLEPLAY" && a.scenarioId) {
         computed = await db.roleplaySession.count({
-          where: { repId: a.assignedToId, scenarioId: a.scenarioId, status: "GRADED", startedAt: { gte: a.createdAt } },
+          where: { repId: a.assignedToId, scenarioId: a.scenarioId, customerBriefId: null, retryOfId: null, status: "GRADED", startedAt: { gte: a.createdAt } },
         });
       } else if (a.type === "UPLOAD_CALLS") {
         computed = await db.call.count({
@@ -49,7 +50,7 @@ function AssignmentRow({
   canComplete: boolean;
   now: Date;
 }) {
-  const overdue = a.status !== "COMPLETED" && a.dueDate != null && a.dueDate < now;
+  const overdue = a.status !== "COMPLETED" && a.dueDate != null && assignmentDueAt(a.dueDate) < now;
   const pct = Math.min(100, Math.round((a.done / Math.max(a.targetCount, 1)) * 100));
   return (
     <li className="py-4 flex flex-wrap items-start gap-4">
@@ -84,7 +85,7 @@ function AssignmentRow({
             <> · completed {fmtDate(a.completedAt)}</>
           ) : a.dueDate ? (
             <>
-              {" "}· <span className={overdue ? "text-rose-700 font-medium" : ""}>due {fmtDate(a.dueDate)}{overdue ? " (overdue)" : ""}</span>
+              {" "}· <span className={overdue ? "text-rose-700 font-medium" : ""}>due {fmtDate(assignmentDueAt(a.dueDate))}{overdue ? " (overdue)" : ""}</span>
             </>
           ) : (
             <> · no due date</>
@@ -124,7 +125,7 @@ export default async function AssignmentsPage({
 
   const open = assignments
     .filter((a) => a.status !== "COMPLETED")
-    .sort((a, b) => (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity));
+    .sort((a, b) => (a.dueDate ? assignmentDueAt(a.dueDate).getTime() : Infinity) - (b.dueDate ? assignmentDueAt(b.dueDate).getTime() : Infinity));
   const completed = assignments
     .filter((a) => a.status === "COMPLETED")
     .sort((a, b) => (b.completedAt?.getTime() ?? 0) - (a.completedAt?.getTime() ?? 0));
@@ -134,7 +135,7 @@ export default async function AssignmentsPage({
   if (manager) {
     [reps, scenarios] = await Promise.all([
       db.user.findMany({
-        where: { orgId: user.orgId, role: "REP" },
+        where: { orgId: user.orgId, role: "REP", removedAt: null },
         select: { id: true, name: true, title: true },
         orderBy: { name: "asc" },
       }),
@@ -156,8 +157,8 @@ export default async function AssignmentsPage({
         title="Assignments"
         subtitle={
           manager
-            ? "Practice work across the team. Progress counts graded role-plays and uploaded calls automatically."
-            : "Practice work from your manager. Progress counts your graded role-plays and uploaded calls automatically."
+            ? "Practice work across the team. Progress counts scored role-plays and uploaded calls automatically."
+            : "Practice work from your manager. Progress counts your scored role-plays and uploaded calls automatically."
         }
       />
 
