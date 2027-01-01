@@ -38,7 +38,7 @@ export function RetryMomentButton({ sessionId, skillKey }: { sessionId: string; 
         {busy ? "Starting retry..." : "Retry this moment"}
       </Button>
       <p className="mt-1.5 text-xs text-muted">
-        The earlier conversation stays. You say this moment again, and only this skill is scored.
+        You say this moment again, and only this skill is scored.
       </p>
       {error && <p className="mt-1 text-xs text-rose-700">{error}</p>}
     </div>

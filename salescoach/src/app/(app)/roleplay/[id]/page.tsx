@@ -114,7 +114,9 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
           title={title}
           subtitle={
             retry
-              ? `Retry of ${session.retrySkillName ?? "one skill"}. The earlier conversation is kept. Say that moment again.`
+              ? session.retryContextCount > 0
+                ? `Retry of ${session.retrySkillName ?? "one skill"}. The earlier conversation is kept. Say that moment again.`
+                : `Retry of ${session.retrySkillName ?? "one skill"}. Start from the opening and say that moment again.`
               : voice
                 ? "You are the rep, the AI is the prospect — it's a live call, so just talk."
                 : "You are the rep, the AI is the prospect — start with your opener."
@@ -123,7 +125,9 @@ export default async function RoleplaySessionPage({ params }: { params: Promise<
         />
         {retry && (
           <p className="mb-6 rounded-xl border border-brand/30 bg-brand/5 px-4 py-3 text-sm">
-            This is a retry. The conversation before the weak moment stays as it was. Only {session.retrySkillName ?? "that skill"} is scored, and this retry does not count as a full practice call.
+            {session.retryContextCount > 0
+              ? `This is a retry. The conversation before the weak moment stays as it was. Only ${session.retrySkillName ?? "that skill"} is scored, and this retry does not count as a full practice call.`
+              : `This is a retry from the opening. Only ${session.retrySkillName ?? "that skill"} is scored, and this retry does not count as a full practice call.`}
           </p>
         )}
         {briefing}
