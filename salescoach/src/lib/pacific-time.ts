@@ -104,6 +104,11 @@ export function pacificPrevMonthStart(value: Date): Date {
   return startOfPacificDay(`${prevYear}-${String(prevMonth).padStart(2, "0")}-01`);
 }
 
+/** Pacific midnight `days` calendar days after the Pacific date containing `value`. */
+export function pacificCalendarDaysFrom(value: Date, days: number): Date {
+  return startOfPacificDay(shiftCalendarDate(pacificCalendarDate(value), days));
+}
+
 /** Pacific midnight on the Monday of the week containing `value`. */
 export function pacificWeekMonday(value: Date): Date {
   const offset = (pacificWeekday(value) + 6) % 7;

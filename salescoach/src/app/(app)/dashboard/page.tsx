@@ -9,7 +9,7 @@ import { GettingStartedChecklist } from "@/components/getting-started-checklist"
 import { getGettingStartedSteps } from "@/lib/getting-started";
 import { trialStatus } from "@/lib/usage";
 import { TrialStatusCard } from "@/components/billing/trial-status";
-import { assignmentDueAt } from "@/lib/pacific-time";
+import { assignmentDueAt, pacificCalendarDaysFrom } from "@/lib/pacific-time";
 import {
   activityDate,
   avg,
@@ -31,7 +31,7 @@ export default async function DashboardPage() {
   const now = new Date();
   const mStart = monthStart(now);
   const pStart = prevMonthStart(now);
-  const trendStart = daysAgo(weekMonday(now), 7 * 7); // Monday of the earliest of 8 weeks
+  const trendStart = pacificCalendarDaysFrom(weekMonday(now), -7 * 7); // Monday of the earliest of 8 weeks
   const last30 = daysAgo(now, 30);
   const last14 = daysAgo(now, 14);
   const earliest = new Date(Math.min(pStart.getTime(), trendStart.getTime(), last30.getTime()));
@@ -89,8 +89,8 @@ export default async function DashboardPage() {
   // ----- Weekly trend (last 8 ISO-ish weeks) -----
   const weeks: WeekPoint[] = [];
   for (let i = 7; i >= 0; i--) {
-    const ws = daysAgo(weekMonday(now), i * 7);
-    const we = new Date(ws.getTime() + 7 * 86400000);
+    const ws = pacificCalendarDaysFrom(weekMonday(now), -i * 7);
+    const we = pacificCalendarDaysFrom(ws, 7);
     const inWeek = grades.filter((g) => activityDate(g) >= ws && activityDate(g) < we);
     weeks.push({
       label: fmtDate(ws),

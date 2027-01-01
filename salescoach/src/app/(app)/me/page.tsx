@@ -33,6 +33,11 @@ export default async function MePage() {
     trialStatus(user.org),
   ]);
 
+  openAssignments.sort((a, b) => {
+    const due = (value: Date | null) => (value ? assignmentDueAt(value).getTime() : Infinity);
+    return due(a.dueDate) - due(b.dueDate) || b.createdAt.getTime() - a.createdAt.getTime();
+  });
+
   return (
     <div>
       <PageHeader

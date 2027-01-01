@@ -125,7 +125,7 @@ export default async function AssignmentsPage({
 
   const open = assignments
     .filter((a) => a.status !== "COMPLETED")
-    .sort((a, b) => (a.dueDate?.getTime() ?? Infinity) - (b.dueDate?.getTime() ?? Infinity));
+    .sort((a, b) => (a.dueDate ? assignmentDueAt(a.dueDate).getTime() : Infinity) - (b.dueDate ? assignmentDueAt(b.dueDate).getTime() : Infinity));
   const completed = assignments
     .filter((a) => a.status === "COMPLETED")
     .sort((a, b) => (b.completedAt?.getTime() ?? 0) - (a.completedAt?.getTime() ?? 0));

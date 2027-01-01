@@ -6,6 +6,7 @@ import {
   formatPacificDate,
   formatPacificDateTime,
   pacificCalendarDate,
+  pacificCalendarDaysFrom,
   pacificDayOfMonth,
   pacificDaysInMonth,
   pacificMonthStart,
@@ -59,9 +60,25 @@ describe("Pacific time", () => {
     assert.equal(pacificWeekMonday(new Date("2027-01-01T07:06:00.000Z")).toISOString(), "2026-12-28T08:00:00.000Z");
   });
 
+  it("keeps week boundaries on Pacific Monday across daylight saving", () => {
+    const mondayAfterFallback = pacificWeekMonday(new Date("2026-11-04T20:00:00.000Z"));
+    assert.equal(mondayAfterFallback.toISOString(), "2026-11-02T08:00:00.000Z");
+    assert.equal(pacificCalendarDaysFrom(mondayAfterFallback, -7).toISOString(), "2026-10-26T07:00:00.000Z");
+    assert.equal(formatPacificDate(pacificCalendarDaysFrom(mondayAfterFallback, -7), { month: "short", day: "numeric" }), "Oct 26");
+
+    const mondayAfterSpring = pacificWeekMonday(new Date("2026-03-11T20:00:00.000Z"));
+    assert.equal(mondayAfterSpring.toISOString(), "2026-03-09T07:00:00.000Z");
+    assert.equal(pacificCalendarDaysFrom(mondayAfterSpring, -7).toISOString(), "2026-03-02T08:00:00.000Z");
+    assert.equal(formatPacificDate(pacificCalendarDaysFrom(mondayAfterSpring, -7), { month: "short", day: "numeric" }), "Mar 2");
+  });
+
   it("keeps a legacy UTC-midnight due date on the day the manager picked", () => {
     const legacy = new Date("2026-12-15T00:00:00.000Z");
     assert.equal(assignmentDueAt(legacy).toISOString(), "2026-12-16T07:59:59.000Z");
     assert.equal(formatPacificDate(assignmentDueAt(legacy), { month: "short", day: "numeric" }), "Dec 15");
+    const laterLegacy = new Date("2026-12-16T00:00:00.000Z");
+    const earlierNew = endOfPacificDay("2026-12-15");
+    assert.ok(assignmentDueAt(earlierNew).getTime() < assignmentDueAt(laterLegacy).getTime());
+    assert.ok(earlierNew.getTime() > laterLegacy.getTime());
   });
 });
