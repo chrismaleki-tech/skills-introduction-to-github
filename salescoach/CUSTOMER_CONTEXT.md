@@ -44,7 +44,7 @@ Customer Context is a read-only preparation workspace for a client's accounts, c
 
 Managed connections do not accept arbitrary API origins, SQL, or database credentials from the browser. Rotate or refresh access tokens through the client's approved secret provisioning process. For CSV mappings and extraction limits see the [import reference](src/lib/customer-context/imports/README.md). The web importer accepts up to 500 CSV rows or 512 KB per import. Files up to 4 MB can be sent inline; larger supported files up to 24 MB require private S3/R2 and a browser CORS policy allowing the Erota origin to `PUT` with `Content-Type`. Individual file format limits can be lower.
 
-When you select a file under **Import mapped CSV**, Erota reads the headers and suggests matching columns. Review the record type and mappings before clicking **Import CSV**. Ambiguous or unfamiliar columns stay unmapped. For opportunity rows, check that **Account ID** points to the same IDs used in the account import.
+When you select a file under **Import mapped CSV**, Erota reads the headers and suggests matching columns. Choose the record type if Erota cannot infer it, then review the mappings before clicking **Import CSV**. Ambiguous or unfamiliar columns stay unmapped. Map dates and source links manually if needed; dates must be ISO and links must be HTTP(S). For opportunity rows, check that **Account ID** points to the same IDs used in the account import.
 
 ## Sync lifecycle and access
 

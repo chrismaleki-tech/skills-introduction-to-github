@@ -62,12 +62,13 @@ test("CSV import sends identity references and fields in the API mapping shape",
 test("pilot CSV suggestions pass server validation and link both opportunities to the imported account", () => {
   const accountsCsv = "ID,Name\npilot-acme,Pilot Acme";
   const opportunitiesCsv = "ID,Name,Account ID,Stage\npilot-renewal,Pilot renewal,pilot-acme,Negotiation\npilot-expansion,Pilot expansion,pilot-acme,Discovery";
-  const parseWithSuggestions = (csv: string) => {
+  const parseWithSuggestions = (csv: string, selectedKind?: string) => {
     const headers = readCsvHeaders(csv);
-    const kind = guessCsvRecordType(headers) ?? "ACCOUNT";
+    const kind = selectedKind ?? guessCsvRecordType(headers);
+    assert.ok(kind);
     return parseMappedCsv(csv, csvMapping(kind, "CSV", suggestCsvColumns(headers, kind)));
   };
-  const [account] = parseWithSuggestions(accountsCsv);
+  const [account] = parseWithSuggestions(accountsCsv, "ACCOUNT");
   const deals = parseWithSuggestions(opportunitiesCsv);
 
   assert.equal(account.title, "Pilot Acme");
@@ -101,6 +102,24 @@ test("ambiguous headers and unknown aliases stay unmapped", () => {
   const manual = { ...suggestCsvColumns(["My key", "My headline"], "EVIDENCE"), id: "My key", title: "My headline" };
   const [record] = parseMappedCsv("My key,My headline\nabc,An approved note", csvMapping("EVIDENCE", "CSV", manual));
   assert.equal(record.title, "An approved note");
+});
+
+test("generic names with deal or contact IDs do not trigger account imports", () => {
+  for (const [kind, primary] of [["DEAL", "Deal ID"], ["CONTACT", "Contact ID"]]) {
+    const headers = [primary, "Name", "Account ID"];
+    assert.equal(guessCsvRecordType(headers), undefined);
+    assert.deepEqual(suggestCsvColumns(headers, kind), { id: primary, title: "Name", accountId: "Account ID" });
+  }
+});
+
+test("optional dates and URLs with invalid values do not break a suggested import", () => {
+  const csv = "Deal ID,Deal Name,Account ID,Activity Date,Last Modified Date,Source Link\nd1,Renewal,a1,12/20/2026,1/1/2027,not a URL";
+  const headers = readCsvHeaders(csv);
+  assert.equal(guessCsvRecordType(headers), "DEAL");
+  const columns = suggestCsvColumns(headers, "DEAL");
+  assert.deepEqual(columns, { id: "Deal ID", title: "Deal Name", accountId: "Account ID" });
+  assert.equal(parseMappedCsv(csv, csvMapping("DEAL", "CSV", columns))[0].id, "d1");
+  assert.throws(() => parseMappedCsv(csv, csvMapping("DEAL", "CSV", { ...columns, occurredAt: "Activity Date" })), /ISO date/);
 });
 
 test("Gong media actions are offered only for calls with explicit media availability", () => {

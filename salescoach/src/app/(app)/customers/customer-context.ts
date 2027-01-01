@@ -210,9 +210,7 @@ export function suggestCsvColumns(headers: string[], kind: string): Record<strin
     amount: ["amount", "dealamount", "opportunityamount"],
     owner: ["owner", "recordowner", "dealowner"],
     forecast: ["forecast", "forecastcategory"],
-    occurredAt: ["occurredat", "activitydate"],
-    updatedAt: ["updatedat", "sourceupdatedate", "lastmodifieddate"],
-    url: ["url", "sourceurl", "sourcelink"],
+    // Dates and URLs have value-level format requirements the header can't verify.
     text: ["notes", "excerpt", "notesexcerpt"],
   };
   return Object.fromEntries(Object.entries(fields).flatMap(([field, names]) => {

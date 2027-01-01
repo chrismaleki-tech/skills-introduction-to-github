@@ -30,17 +30,17 @@ export function CsvImport({ connections, busy, mutate }: {
   const [selectedId, setSelectedId] = useState("");
   const [csv, setCsv] = useState("");
   const [headers, setHeaders] = useState<string[]>([]);
-  const [kind, setKind] = useState("ACCOUNT");
+  const [kind, setKind] = useState("");
   const [system, setSystem] = useState("CSV");
   const [columns, setColumns] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
   const connectionId = connections.find(({ id }) => id === selectedId)?.id ?? connections[0]?.id;
-  const ready = !!csv && !!connectionId && columnFields.every(([key, , required]) => !required || columns[key]);
+  const ready = !!csv && !!connectionId && !!kind && columnFields.every(([key, , required]) => !required || columns[key]);
 
   function chooseKind(nextKind: string, fileHeaders: string[]) {
     setKind(nextKind);
-    setColumns(suggestCsvColumns(fileHeaders, nextKind));
+    setColumns(nextKind ? suggestCsvColumns(fileHeaders, nextKind) : {});
   }
 
   async function loadFile(file?: File) {
@@ -55,7 +55,7 @@ export function CsvImport({ connections, busy, mutate }: {
       const contents = await file.text();
       const headers = readCsvHeaders(contents);
       setHeaders(headers);
-      chooseKind(guessCsvRecordType(headers) ?? "ACCOUNT", headers);
+      chooseKind(guessCsvRecordType(headers) ?? "", headers);
       setCsv(contents);
     } catch (error) {
       setError(error instanceof Error ? error.message : "The CSV file could not be read.");
@@ -86,9 +86,10 @@ export function CsvImport({ connections, busy, mutate }: {
           {error && <Notice error>{error}</Notice>}
           {headers.length > 0 && (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <p className="text-sm text-muted col-span-full">Check the record type and suggested columns before importing. You can change any mapping. Changing the record type refreshes the suggestions.</p>
+              <p className="text-sm text-muted col-span-full">Confirm or choose the record type, then review the suggested columns. Changing the record type refreshes the suggestions. Map dates and source links separately if needed.</p>
               <Field title="Record type">
-                <select className={inputClass} value={kind} onChange={(e) => chooseKind(e.target.value, headers)}>
+                <select className={inputClass} required value={kind} onChange={(e) => chooseKind(e.target.value, headers)}>
+                  <option value="">Select a record type</option>
                   <option value="ACCOUNT">Accounts</option>
                   <option value="CONTACT">Contacts</option>
                   <option value="DEAL">Opportunities</option>
@@ -104,7 +105,7 @@ export function CsvImport({ connections, busy, mutate }: {
                   <option value="DYNAMICS">Microsoft Dynamics</option>
                 </select>
               </Field>
-              {columnFields.filter(([key]) => (kind !== "ACCOUNT" || key !== "accountId") && (kind !== "DEAL" || key !== "dealId") && (kind !== "CONTACT" || key !== "contactId")).map(([key, title, required]) => (
+              {kind && columnFields.filter(([key]) => (kind !== "ACCOUNT" || key !== "accountId") && (kind !== "DEAL" || key !== "dealId") && (kind !== "CONTACT" || key !== "contactId")).map(([key, title, required]) => (
                 <Field key={key} title={title}>
                   <select className={inputClass} required={required} value={columns[key] ?? ""} onChange={(e) => setColumns((previous) => ({ ...previous, [key]: e.target.value }))}>
                     <option value="">{required ? "Select a column" : "Not mapped"}</option>
